@@ -1091,7 +1091,7 @@ class Api:
                     st = os.stat(fp)
                     if st.st_size > 40 * 1024 * 1024:
                         continue
-                    th, tw, tht = self._app.studio.thumb_info(fp, st.st_mtime)      # cached on disk
+                    th, tw, tht = self._app.studio.thumb_info(fp, st.st_mtime, quick=True)      # the rest load after
                     title = os.path.splitext(f)[0]
                     nm, _, desc = title.partition(" - ")
                     items.append({"path": fp, "name": nm.strip(), "desc": desc.strip(), "thumb": th, "w": tw, "h": tht})
@@ -1116,6 +1116,9 @@ class Api:
 
     def studio_library(self):
         return self._app.studio.library()
+
+    def studio_thumbs(self, paths):
+        return self._app.studio.thumbs(paths)
 
     def studio_to_upscale(self, path):
         path = self._app.studio.real_path(path)

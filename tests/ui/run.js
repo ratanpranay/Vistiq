@@ -332,6 +332,19 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.keyboard.type("refi"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
     check("typing picks a tool: a Refine window opens, joined to the tile", await p.evaluate(() => (window.VSBoard._state().nodes || []).length === 1 && !!document.querySelector(".b-node") && document.querySelectorAll("#b-links path.on").length === 1),
       await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes)));
+    {
+      const tid2 = await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; let t2 = st.tiles.find((k) => k.path && k.id !== n.from);
+        if (!t2) { t2 = { id: "t2x", kind: "image", path: "C:/s/second.png", name: "second.png", w: 1600, h: 900, x: n.x - 700, y: n.y + 400, made: 1 }; st.tiles.push(t2); }
+        st.sel = t2.id; window.VSBoard.render(); return t2.id; });
+      await p.waitForTimeout(100);
+      const pp = await p.evaluate((id) => { const r = document.querySelector('.b-tile[data-id="' + id + '"] .b-port').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, tid2);
+      const nb = await p.evaluate(() => { const r = document.querySelector(".b-node .bn-b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + 40]; });
+      await p.mouse.move(pp[0], pp[1]); await p.mouse.down(); await p.mouse.move(nb[0], nb[1], { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(150);
+      check("dropping another picture's + on a window connects it as @2", await p.evaluate((id) => { const n = window.VSBoard._state().nodes[0]; return n.ins.length === 2 && n.ins[1] === id && document.querySelectorAll(".b-node .bn-in").length === 2 && document.querySelectorAll("#b-links path.on").length === 2 && !document.querySelector("#b-acts:not([hidden])"); }, tid2),
+        await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0])));
+      await p.evaluate((id) => document.querySelector('.b-node [data-nin="' + id + '"]').click(), tid2); await p.waitForTimeout(100);
+      check("× disconnects that picture from the window", await p.evaluate(() => window.VSBoard._state().nodes[0].ins.length === 1 && document.querySelectorAll("#b-links path.on").length === 1), "");
+    }
     check("Refine needs words before it runs", await p.evaluate(() => document.querySelector(".b-node [data-nr]").disabled), "");
     await p.fill(".b-node textarea", "golden hour light");
     await p.click('.b-node [data-nv="2"]');

@@ -546,6 +546,35 @@
     save(); render();
   }
 
+  // A tool window's pictures (Nov 29 2026): Refine, Relight and Variations take up to 4 (@1 is the one worked on,
+  // @2–@4 are references); 3D and Upscale take one. Drag a tile's + onto a window to connect it.
+  var MULTI = { refine: 1, relight: 1, variations: 1 };
+  function insOf(n) {
+    var a = (n.ins && n.ins.length ? n.ins : (n.from ? [n.from] : [])).filter(function (id) { return !!byId(id); });
+    n.ins = a; n.from = a[0] || n.from || null;
+    return a;
+  }
+  function connect(n, t) {
+    if (!n || !t || !t.path) return;
+    var a = insOf(n);
+    if (!MULTI[n.kind]) { snap(); n.ins = [t.id]; n.from = t.id; }
+    else if (a.indexOf(t.id) >= 0) { VS().toast("That picture is already in this window (@" + (a.indexOf(t.id) + 1) + ")"); return; }
+    else if (a.length >= 4) { VS().toast("Four pictures at most: disconnect one first (×)"); return; }
+    else { snap(); n.ins = a.concat([t.id]); n.from = n.ins[0]; VS().toast("Connected as @" + n.ins.length + " · use @" + n.ins.length + " in the words"); }
+    B.selNode = n.id; save(); render();
+  }
+  function disconnect(n, id) {
+    var a = insOf(n); if (a.indexOf(id) < 0) return;
+    snap(); n.ins = a.filter(function (x) { return x !== id; }); n.from = n.ins[0] || null; save(); render();
+  }
+  function insHTML(n) {
+    if (!MULTI[n.kind]) return "";
+    var a = insOf(n);
+    return '<div class="bn-ins">' + a.map(function (id, i) {
+      var t = byId(id), th = t && thumbs[t.path];
+      return '<span class="bn-in' + (i ? "" : " main") + '" title="' + (i ? "Reference" : "The picture worked on") + ' · type @' + (i + 1) + ' in the words"><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (i + 1) + '</i><button type="button" data-nin="' + id + '" title="Disconnect">×</button></span>';
+    }).join("") + (a.length < 4 ? '<span class="bn-inadd" title="Drag the + of another picture onto this window to add it (up to 4)">+</span>' : "") + "</div>";
+  }
   function seg(attr, list, on) {
     return '<span class="bn-seg">' + list.map(function (o) { return '<button type="button" data-' + attr + '="' + o[0] + '"' + (String(on) === String(o[0]) ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>";
   }
@@ -553,14 +582,14 @@
     var tl = toolOf(n.kind) || ["", "•", n.kind], body = "", label = "Run", can = true;
     var vars = '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars) + "</div>";
     if (n.kind === "refine") {
-      body = '<textarea rows="3" data-nt placeholder="What to change, e.g. tan leather seats, matte black wheels">' + esc(n.text || "") + "</textarea>" + vars;
+      body = insHTML(n) + '<textarea rows="3" data-nt placeholder="What to change, e.g. tan leather seats, matte black wheels' + (insOf(n).length > 1 ? " · @2 is the second picture" : "") + '">' + esc(n.text || "") + "</textarea>" + vars;
       label = "Refine"; can = !!(n.text || "").trim();
     } else if (n.kind === "relight") {
-      body = '<div class="bn-chips">' + LIGHTS.map(function (l) { return '<button type="button" data-nl="' + l[0] + '"' + (n.light === l[0] ? ' class="on"' : "") + ">" + l[1] + "</button>"; }).join("") + "</div>" +
+      body = insHTML(n) + '<div class="bn-chips">' + LIGHTS.map(function (l) { return '<button type="button" data-nl="' + l[0] + '"' + (n.light === l[0] ? ' class="on"' : "") + ">" + l[1] + "</button>"; }).join("") + "</div>" +
         '<textarea rows="2" data-nt placeholder="Anything more (optional)">' + esc(n.text || "") + "</textarea>" + vars;
       label = "Relight";
     } else if (n.kind === "variations") {
-      body = '<textarea rows="2" data-nt placeholder="Which part, or a direction (optional), e.g. the door handle, sportier">' + esc(n.text || "") + "</textarea>" + vars;
+      body = insHTML(n) + '<textarea rows="2" data-nt placeholder="Which part, or a direction (optional), e.g. the door handle, sportier">' + esc(n.text || "") + "</textarea>" + vars;
       label = "Make variations";
     } else if (n.kind === "3d") {
       // Nov 2026: a small navigator: drag the dot round the ring (or pick an angle), Advanced folded.
@@ -694,16 +723,20 @@
     var d = "";
     // one dot where the lines leave each tile (they all start from the same point, as in Vizcom)
     var from = {};
-    nodes().forEach(function (n) { var p = byId(n.from); if (p) from[p.id] = p; });
+    nodes().forEach(function (n) { insOf(n).forEach(function (id) { from[id] = byId(id); }); });
     Object.keys(from).forEach(function (id) {
       var p = from[id];
       d += '<circle class="b-jn" cx="' + (p.x + tileW(p)) + '" cy="' + (p.y + tileH(p) / 2) + '" r="4.5"/>';
     });
     nodes().forEach(function (n) {
-      var p = byId(n.from); if (!p) return;
-      var x1 = p.x + tileW(p), y1 = p.y + tileH(p) / 2, x2 = n.x, y2 = n.y + 22, mx = (x1 + x2) / 2;
-      var cls = n.id === selNodeId() ? "on dk" : "on gr";
-      d += '<path class="' + cls + '" d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + "," + mx + " " + y2 + "," + x2 + " " + y2 + '"/>';
+      var ins = insOf(n); if (!ins.length) return;
+      ins.forEach(function (id, i) {
+        var p = byId(id);
+        var x1 = p.x + tileW(p), y1 = p.y + tileH(p) / 2, x2 = n.x, y2 = n.y + 22, mx = (x1 + x2) / 2;
+        var cls = (n.id === selNodeId() ? "on dk" : "on gr") + (i ? " ref" : "");
+        d += '<path class="' + cls + '" d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + "," + mx + " " + y2 + "," + x2 + " " + y2 + '"/>';
+        if (ins.length > 1) { var lx = (x1 + x2) / 2, ly = (y1 + y2) / 2; d += '<g class="b-wtag"><circle cx="' + lx + '" cy="' + ly + '" r="10"/><text x="' + lx + '" y="' + (ly + 3.5) + '" text-anchor="middle">@' + (i + 1) + "</text></g>"; }
+      });
       var g0 = ghosts(n)[0];
       if (g0 && !B.tiles.some(function (k) { return k.via === n.id; })) {
         var a1 = n.x + NODE_W, b1 = n.y + 22, a2 = g0.x, b2 = g0.y + (g0.h + 30) / 2, am = (a1 + a2) / 2;
@@ -821,12 +854,14 @@
     call("studio_image", t.path).then(function (info) {
       if (!info) { runNode = null; n.busy = false; n.err = "That file was moved or deleted."; render(); return; }
       S.create.source = "image"; V.setImage(p, "src", info); S.boardFrom = t.id; p.refs = [];
-      var extra = { mask: null, refs: [], instant: false };
+      var more = MULTI[n0.kind] ? insOf(n0).slice(1).map(function (id) { var k = byId(id); return k && k.path ? { path: k.path, use: "describe", desc: "" } : null; }).filter(Boolean) : [];
+      var extra = { mask: null, refs: more, instant: false };
       if (n.kind === "3d") {
         var hgt = m.pitch != null ? +m.pitch : ({ eye: 0, high: 25, low: -20 }[m.height] || 0);
         extra = Object.assign(extra, { view: { yaw: 0, pitch: hgt, dist: +(m.dist || 0), lens: m.lens || "normal", target: m.view || "front-left", cabin: null }, text: "", preset: "", variations: m.vars || 1,
                                        res: p.res === "512" ? "1k" : p.res });
       } else {
+        text = text.replace(/@([1-4])\b/g, "picture $1");      // @1 is the picture worked on, @2… the references (as Nano Banana counts them)
         p.text = text; p.vars = m.vars; extra = Object.assign(extra, { text: text, variations: m.vars });
         if (n.kind === "relight") extra = Object.assign(extra, { light: m.light || "golden", light_more: (m.text || "").trim() });
       }
@@ -1081,6 +1116,7 @@
         var n = nodeById(ne.getAttribute("data-nid")), nb = e.target.closest("button");
         if (!n || !nb) return;
         if (nb.hasAttribute("data-nx")) nodeClose(n);
+        else if (nb.hasAttribute("data-nin")) disconnect(n, nb.getAttribute("data-nin"));
         else if (nb.hasAttribute("data-nback")) {           // back to the tool list, where the window was
           if (n.busy) return;
           var tt = byId(n.from), rr = root.getBoundingClientRect(), vz = B.view, wx = n.x, wy = n.y;
@@ -1250,6 +1286,8 @@
       if (portDrag) {
         var pd2 = portDrag; portDrag = null;
         try { cv.releasePointerCapture(e.pointerId); } catch (x) {}
+        var dn = pd2.moved && document.elementFromPoint(e.clientX, e.clientY), dnn = dn && dn.closest && dn.closest(".b-node");
+        if (dnn) { connect(nodeById(dnn.getAttribute("data-nid")), pd2.t); svgEl.innerHTML = linksSVG(); return; }
         if (pd2.moved) { svgEl.innerHTML = linksSVG(); actsOpen(pd2.t, e.clientX, e.clientY, pd2.wx, pd2.wy - 22); }
         else VS().toast("Drag the + out to a free spot to pick a tool");
         return;

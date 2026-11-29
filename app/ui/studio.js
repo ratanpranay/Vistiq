@@ -551,6 +551,7 @@
         '<button type="button" class="pj-more" data-pj="more" title="Rename, delete">⋯</button></div>';
     }).join("") + '<button type="button" class="pj-card pj-new" data-pj="new"><i>＋</i>New project</button>';
     if (g.getAttribute("data-h") !== h) { g.innerHTML = h; g.setAttribute("data-h", h); }
+    pumpThumbs();
   }
   // New project: a small floating window with the name.
   // Settings › Delete everything: two checks, the second needs DELETE typed.
@@ -2065,6 +2066,7 @@
     }   // When an image is chosen, the live app keeps running quietly: the Live tab brings it back.
     var el = $("c-ps");
     if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
+    pumpThumbs();
   }
 
   // Largest size: say which one fits this computer; on a Mac, bigger ones are off.
@@ -3065,6 +3067,28 @@
     return { klein9b: "FLUX.2 Klein 9B", klein4b: "FLUX.2 Klein 4B", flux1: "Flux.1", sdxl: "SDXL", sd15: "SD 1.5" }[f] || "an unknown model";
   }
 
+  // Thumbnails arrive a few at a time after the page shows (grey boxes in the right shape first).
+  var TH = {}, thBusy = false, BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+  function thImg(i, extra) {
+    var t = i.thumb || TH[i.path];
+    return '<img src="' + (t || BLANK) + '" data-tp="' + esc(i.path) + '"' + (t ? "" : ' class="tph"') + ' alt="" ' + (extra || "") + ">";
+  }
+  function pumpThumbs() {
+    if (thBusy || !api() || !api().studio_thumbs) return;
+    var want = [];
+    document.querySelectorAll("img.tph[data-tp]").forEach(function (im) { var pth = im.getAttribute("data-tp"); if (want.indexOf(pth) < 0 && TH[pth] === undefined) want.push(pth); });
+    if (!want.length) return;
+    thBusy = true;
+    api().studio_thumbs(want.slice(0, 6)).then(function (got) {
+      thBusy = false;
+      Object.keys(got || {}).forEach(function (pth) {
+        TH[pth] = got[pth];
+        [S.lib.items].concat(((S.assets && S.assets.cats) || []).map(function (c) { return c.items; })).forEach(function (L) { L.forEach(function (i) { if (i.path === pth) i.thumb = got[pth]; }); });
+        document.querySelectorAll("img.tph[data-tp]").forEach(function (im) { if (im.getAttribute("data-tp") === pth && got[pth]) { im.src = got[pth]; im.classList.remove("tph"); } });
+      });
+      pumpThumbs();
+    }, function () { thBusy = false; });
+  }
   function renderLibrary() {
     var f = S.lib.filter === "assets" ? (S.lib.filter = "all") : S.lib.filter, items = S.lib.items.filter(function (i) { return f === "all" || i.kind === f; });
     var so = S.lib.sort || "new";
@@ -3076,7 +3100,7 @@
     var h = items.length ? items.map(function (i) {
       var r = (i.w && i.h) ? i.w / i.h : 1.6, pill = i.kind.charAt(0).toUpperCase() + i.kind.slice(1);
       return '<div class="s-card lj" data-path="' + esc(i.path) + '" title="' + esc(i.text || i.name) + '" style="flex:' + r.toFixed(3) + " 1 " + Math.round(r * 230) + 'px">' +
-        '<img src="' + i.thumb + '" alt="" loading="lazy" style="aspect-ratio:' + r.toFixed(3) + '">' +
+        thImg(i, 'style="aspect-ratio:' + r.toFixed(3) + '"') +
         '<span class="lj-name">' + esc(short(i.name)) + " · " + pill + "</span>" +
         '<div class="lj-side"><button type="button" data-act="folder" title="Show in folder">' + svg("projects") + "</button>" +
         (S.psOn ? '<button type="button" data-act="ps" title="To Photoshop"><span class="m-ico ps">Ps</span></button>' : "") + "</div>" +
@@ -3102,7 +3126,7 @@
       return '<button type="button" data-ac="' + esc(n) + '"' + ((cat || "All") === n ? ' class="on"' : "") + ">" + esc(n) + " <small>" + k + "</small></button>";
     }).join("") + "</div>";
     var grid = items.length ? '<div class="as-grid">' + items.map(function (i) {
-      return '<div class="as-card" data-apath="' + esc(i.path) + '" title="' + esc(i.name + (i.desc ? " · " + i.desc : "")) + '"><img src="' + i.thumb + '" alt="" loading="lazy">' +
+      return '<div class="as-card" data-apath="' + esc(i.path) + '" title="' + esc(i.name + (i.desc ? " · " + i.desc : "")) + '">' + thImg(i) +
         (pick ? '<span class="as-add">+ Reference</span>' : '<div class="as-hover"><button type="button" data-aact="ref">Use as reference</button><button type="button" data-aact="edit">Open in Create</button><button type="button" data-aact="folder">Folder</button></div>') +
         "</div>";
     }).join("") + "</div>" : '<div class="s-none">' + (A.loading ? "Loading…" : "No pictures here yet. Put pictures in the Assets folder, one folder per category.") + "</div>";
@@ -3122,7 +3146,7 @@
       var cats = A.cats || [];
       h = cats.length ? '<div class="as-folders">' + cats.map(function (c) {
         var cov = c.items.slice(0, 3);
-        return '<button type="button" class="as-folder" data-ac="' + esc(c.name) + '"><span class="as-fcov n' + cov.length + '">' + cov.map(function (i) { return '<img src="' + i.thumb + '" alt="" loading="lazy">'; }).join("") +
+        return '<button type="button" class="as-folder" data-ac="' + esc(c.name) + '"><span class="as-fcov n' + cov.length + '">' + cov.map(function (i) { return thImg(i); }).join("") +
           (cov.length ? "" : '<i class="as-fic">' + svg("folder") + "</i>") + '</span><b><i class="as-fdot">' + svg("folder") + "</i>" + esc(c.name) + "</b><small>" + c.items.length + (c.items.length === 1 ? " picture" : " pictures") + "</small></button>";
       }).join("") + "</div>" : '<div class="s-none">' + (A.loading ? "Loading…" : "No folders yet. Open the Assets folder and add one folder per category.") + "</div>";
     } else {
@@ -3130,7 +3154,7 @@
       h = '<div class="as-crumb"><button type="button" class="s-link" data-ac="All">Assets</button> › <b>' + esc(S.assetCat) + "</b><small>" + cat.items.length + " pictures</small></div>" +
         (cat.items.length ? '<div class="as-just">' + cat.items.map(function (i) {
           var r = (i.w && i.h) ? i.w / i.h : 1.5;
-          return '<div class="as-card lj" data-apath="' + esc(i.path) + '" title="' + esc(i.name + (i.desc ? " · " + i.desc : "")) + '" style="flex:' + r.toFixed(3) + " 1 " + Math.round(r * 220) + 'px"><img src="' + i.thumb + '" alt="" loading="lazy">' +
+          return '<div class="as-card lj" data-apath="' + esc(i.path) + '" title="' + esc(i.name + (i.desc ? " · " + i.desc : "")) + '" style="flex:' + r.toFixed(3) + " 1 " + Math.round(r * 220) + 'px">' + thImg(i) +
             '<div class="as-hover"><button type="button" data-aact="ref">' + svg("image") + 'Use as reference</button><button type="button" data-aact="edit">' + svg("sketch") + 'Open in Create</button><button type="button" data-aact="folder">' + svg("folder") + "</button></div></div>";
         }).join("") + '<i class="lj-fill"></i></div>' : '<div class="s-none">No pictures in this folder yet.</div>');
     }
@@ -3146,7 +3170,7 @@
       var m = document.createElement("div"); m.className = "as-modal"; m.id = "as-modal";
       m.innerHTML = '<div class="as-dlg" role="dialog" aria-label="Assets"><div class="as-h"><b>Assets</b><small>Click a picture to add it as a reference (up to 6)</small><button type="button" class="as-x" data-asx>×</button></div><div class="as-body"></div></div>';
       document.body.appendChild(m);
-      var paint = function () { m.querySelector(".as-body").innerHTML = assetGrid(S.assetCat, true); };
+      var paint = function () { m.querySelector(".as-body").innerHTML = assetGrid(S.assetCat, true); pumpThumbs(); };
       paint();
       m.addEventListener("click", function (e) {
         if (e.target === m || e.target.closest("[data-asx]")) { m.remove(); return; }

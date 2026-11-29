@@ -1987,7 +1987,7 @@ class Studio:
         out = []
         for mtime, p in found[:limit]:
             meta = _read_meta(p)
-            th, w, h = self.thumb_info(p, mtime)
+            th, w, h = self.thumb_info(p, mtime, quick=True)
             out.append({"path": p, "name": os.path.basename(p), "kind": meta.get("kind") or kind_of(p), "w": w, "h": h,
                         "made": mtime * 1000, "text": meta.get("text", ""), "thumb": th})
         return out
@@ -2023,7 +2023,31 @@ class Studio:
     def thumb(self, path, mtime):
         return self.thumb_info(path, mtime)[0]
 
-    def thumb_info(self, path, mtime):
+    def thumbs(self, paths):
+        """Thumbnails for a few pictures at a time: the Library asks for them one batch after another."""
+        out = {}
+        for p in (paths or [])[:12]:
+            try:
+                out[p] = self.thumb_info(p, os.path.getmtime(p))[0]
+            except OSError:
+                out[p] = ""
+        return out
+
+    def _thumb_index(self, folder, refresh=False):
+        idx = getattr(self, "_thidx", None)
+        if idx is None or refresh:
+            idx = {}
+            try:
+                for f in os.listdir(folder):
+                    if f.endswith(".jpg") and f.count("_") >= 2:
+                        idx[f.rsplit("_", 1)[0]] = f
+            except OSError:
+                pass
+            self._thidx = idx
+        return idx
+
+    def thumb_info(self, path, mtime, quick=False):
+        """quick: only what is ready (memory or disk); otherwise no picture yet, just the size."""
         """(data URL, width, height) of a picture's library thumbnail. Kept on disk (.thumbs) so the
         Library opens at once after the first time (Nov 2026: it took ~20 s for a full library)."""
         key = (path, mtime)
@@ -2034,15 +2058,22 @@ class Studio:
         folder = os.path.join(self.home_dir(), ".thumbs")
         stem = hashlib.sha1(path.encode("utf-8", "ignore")).hexdigest()[:20] + "_" + str(int(mtime))
         try:
-            for f in os.listdir(folder) if os.path.isdir(folder) else []:
-                if f.startswith(stem + "_") and f.endswith(".jpg"):
-                    w, h = (int(x) for x in f[len(stem) + 1:-4].split("x"))
-                    with open(os.path.join(folder, f), "rb") as fh:
-                        got = ("data:image/jpeg;base64," + base64.b64encode(fh.read()).decode("ascii"), w, h)
-                    self._thumbs[key] = got
-                    return got
+            f = self._thumb_index(folder).get(stem)
+            if f:
+                w, h = (int(x) for x in f[len(stem) + 1:-4].split("x"))
+                with open(os.path.join(folder, f), "rb") as fh:
+                    got = ("data:image/jpeg;base64," + base64.b64encode(fh.read()).decode("ascii"), w, h)
+                self._thumbs[key] = got
+                return got
         except Exception:
             pass
+        if quick:
+            try:
+                from . import imaging
+                w, h = imaging.size_of(path)
+            except Exception:
+                w, h = 16, 10
+            return ("", w, h)
         try:
             im = Image.open(path)
             w, h = im.size
@@ -2056,6 +2087,7 @@ class Studio:
                 os.makedirs(folder, exist_ok=True)
                 with open(os.path.join(folder, "%s_%dx%d.jpg" % (stem, w, h)), "wb") as fh:
                     fh.write(data)
+                self._thumb_index(folder)[stem] = "%s_%dx%d.jpg" % (stem, w, h)
             except OSError:
                 pass
             got = ("data:image/jpeg;base64," + base64.b64encode(data).decode("ascii"), w, h)
