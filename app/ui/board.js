@@ -655,7 +655,7 @@
   // Where the pictures of a run will land: a placeholder each, at the end of the line, until they come.
   function ghosts(n) {
     if (!n.busy) return [];
-    var want = n.kind === "upscale" ? 1 : (n.vars || 1), got = n.got || 0, out = [];
+    var want = n.kind === "upscale" ? 1 : (n.runVars || n.vars || 1), got = n.got || 0, out = [];
     if (!n.slots || n.slots.length < want) planRun(n, want);
     for (var i = got; i < want; i++) out.push({ x: n.slots[i].x, y: n.slots[i].y, w: n.slots[i].w, h: n.slots[i].h, first: i === got, i: i });
     return out;
@@ -764,23 +764,30 @@
     return w;
   }
   // A run asked for while Studio is busy waits its turn (Nov 2026), then starts by itself.
-  function queueNode(n) {
-    B.q = (B.q || []).concat([n.id]); n.queued = (n.queued || 0) + 1;
+  // The settings a run uses, kept with each queued run, so the window can be changed while it works.
+  var RUNK = ["vars", "engine", "light", "view", "height", "pitch", "dist", "lens", "scale", "text"];
+  function runSet(n) { var o = {}; RUNK.forEach(function (k) { if (n[k] !== undefined) o[k] = n[k]; }); return o; }
+  function queueNode(n, s) {
+    B.q = (B.q || []).concat([{ id: n.id, s: s || runSet(n) }]); n.queued = (n.queued || 0) + 1;
     VS().toast("Queued · " + B.q.length + (B.q.length > 1 ? " runs" : " run") + " waiting"); renderNodes();
   }
   function nextQueued() {
     setTimeout(function () {
       var p = VS().S.create;
       if (p.job || runNode || !(B.q || []).length) { if ((B.q || []).length && (p.job || runNode)) nextQueued(); return; }
-      var n = nodeById(B.q.shift()); if (!n) { nextQueued(); return; }
-      n.queued = Math.max(0, (n.queued || 0) - 1); nodeRun(n);
+      var q = B.q.shift(), n = nodeById(q && q.id != null ? q.id : q); if (!n) { nextQueued(); return; }
+      n.queued = Math.max(0, (n.queued || 0) - 1); nodeRun(n, q && q.s);
     }, 600);
   }
-  function nodeRun(n) {
-    var V = VS(), S = V.S, p = S.create, t = byId(n.from);
+  function nodeRun(n0, qs) {
+    var V = VS(), S = V.S, p = S.create, t = byId(n0.from);
+    var n = n0, R = qs || runSet(n0);
+    if (n0.busy || p.job || runNode) { queueNode(n0, R); return; }
+    // this run's own settings: changing the window while it works only affects the next run
+    var m = Object.assign({ kind: n0.kind }, R); n0.runVars = m.vars || 1;
     if (!t || !t.path) { V.toast("The picture for this is gone from the board."); return; }
     n.err = "";
-    if (n.kind === "upscale" && nodeEngine(n) && !n.enhPath) {
+    if (n.kind === "upscale" && nodeEngine(m) && !n.enhPath) {
       // Enhance first (Nano Banana repaints it at 2K, same design), then the free upscaler takes it further.
       if (p.job || runNode) { queueNode(n); return; }
       hook(); runNode = n; n.enhancing = true; n.busy = true; n.frac = 0; n.got = 0; n.status = "Enhancing"; n.job = null; n.seen = false; n.wait = 0;
@@ -788,7 +795,7 @@
       call("studio_image", t.path).then(function (info) {
         if (!info) { runNode = null; n.busy = false; n.enhancing = false; n.err = "That file was moved or deleted."; render(); return; }
         S.create.source = "image"; V.setImage(p, "src", info); S.boardFrom = t.id; p.refs = [];
-        V.job("c", { mask: null, refs: [], instant: false, text: "", preset: "", variations: 1, res: "2k", enhance: true, engine: nodeEngine(n) });
+        V.job("c", { mask: null, refs: [], instant: false, text: "", preset: "", variations: 1, res: "2k", enhance: true, engine: nodeEngine(m) });
         if (!p.job) { runNode = null; n.busy = false; n.enhancing = false; n.err = "Studio is busy: try again in a moment."; render(); return; }
         nodeWatch(n);
       });
@@ -807,23 +814,23 @@
       return;
     }
     if (p.job || runNode) { queueNode(n); return; }
-    var text = nodeText(n);
+    var text = nodeText(m);
     if (n.kind === "refine" && !text) { V.toast("Type what to change first"); return; }
     hook(); runNode = n; n.busy = true; n.frac = 0; n.got = 0; n.status = "Starting"; n.job = null; n.seen = false; n.wait = 0;
-    B.selNode = n.id; planRun(n, n.vars || 1); render();
+    B.selNode = n.id; planRun(n, m.vars || 1); render();
     call("studio_image", t.path).then(function (info) {
       if (!info) { runNode = null; n.busy = false; n.err = "That file was moved or deleted."; render(); return; }
       S.create.source = "image"; V.setImage(p, "src", info); S.boardFrom = t.id; p.refs = [];
       var extra = { mask: null, refs: [], instant: false };
       if (n.kind === "3d") {
-        var hgt = n.pitch != null ? +n.pitch : ({ eye: 0, high: 25, low: -20 }[n.height] || 0);
-        extra = Object.assign(extra, { view: { yaw: 0, pitch: hgt, dist: +(n.dist || 0), lens: n.lens || "normal", target: n.view || "front-left", cabin: null }, text: "", preset: "", variations: n.vars || 1,
+        var hgt = m.pitch != null ? +m.pitch : ({ eye: 0, high: 25, low: -20 }[m.height] || 0);
+        extra = Object.assign(extra, { view: { yaw: 0, pitch: hgt, dist: +(m.dist || 0), lens: m.lens || "normal", target: m.view || "front-left", cabin: null }, text: "", preset: "", variations: m.vars || 1,
                                        res: p.res === "512" ? "1k" : p.res });
       } else {
-        p.text = text; p.vars = n.vars; extra = Object.assign(extra, { text: text, variations: n.vars });
-        if (n.kind === "relight") extra = Object.assign(extra, { light: n.light || "golden", light_more: (n.text || "").trim() });
+        p.text = text; p.vars = m.vars; extra = Object.assign(extra, { text: text, variations: m.vars });
+        if (n.kind === "relight") extra = Object.assign(extra, { light: m.light || "golden", light_more: (m.text || "").trim() });
       }
-      if (V.S.status && V.S.status.online && V.S.status.online.on) extra.engine = nodeEngine(n);
+      if (V.S.status && V.S.status.online && V.S.status.online.on) extra.engine = nodeEngine(m);
       V.job("c", extra);
       if (!p.job) {           // Create couldn't start (still setting up, or busy)
         runNode = null; n.busy = false; n.err = (S.status && S.status.create_ready) ? "Studio is busy: try again in a moment." : "Image making isn't set up yet: open Create once.";
@@ -1003,7 +1010,7 @@
     if (tl.length) removeTiles(tl, true); else { save(); render(); VS().toast("Removed · Ctrl Z brings it back"); }
   }
   function navPick(el, ev) {
-    var n = nodeById(el.closest(".b-node").getAttribute("data-nid")); if (!n || n.busy) return;
+    var n = nodeById(el.closest(".b-node").getAttribute("data-nid")); if (!n) return;
     var r = el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200 - 100, y = ((ev.clientY - r.top) / r.height * 110 - 74) * 3.5;
     var a = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, best = null, bd = 999;
     Object.keys(ANG3).forEach(function (k) { var d = Math.abs(((a - ANG3[k]) + 540) % 360 - 180); if (d < bd) { bd = d; best = k; } });
@@ -1082,7 +1089,6 @@
           return;
         }
         else if (nb.hasAttribute("data-nr")) nodeRun(n);
-        else if (n.busy) return;
         else if (nb.hasAttribute("data-nv")) n.vars = +nb.getAttribute("data-nv");
         else if (nb.hasAttribute("data-nl")) n.light = nb.getAttribute("data-nl");
         else if (nb.hasAttribute("data-n3")) n.view = nb.getAttribute("data-n3");

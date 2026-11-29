@@ -257,7 +257,12 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
         const L = [[2448, 1376, "#c9b49a"], [1376, 768, "#9fb3c8"], [1024, 1024, "#b8c4a8"], [2448, 1376, "#d8c0a8"], [900, 1600, "#a89cc8"], [3168, 1344, "#c8b0a0"], [1600, 900, "#bbb"], [2448, 1376, "#7a8aa0"]];
         window.pywebview.api.studio_library = () => Promise.resolve(L.map((x, i) => ({ path: "C:/o/p" + i + ".png", name: "Vistiq_interior_v" + i + ".png", kind: ["create", "upscale", "reference"][i % 3], w: x[0], h: x[1], thumb: mk(x[0], x[1], x[2]), made: i }))); });
       await p.evaluate(() => window.VS.go("library")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/library.png" });
-      await p.evaluate(() => document.querySelector('.s-nav [data-f="assets"]').click()); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WSHOT + "/assets.png" });
+      await p.evaluate(() => { const mk = (a, b, w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, w, h); return c.toDataURL(); };
+        const cols = [["#b9a58c", "#2b2b2b"], ["#8fa3b8", "#222"], ["#a7b39a", "#333"], ["#9e8fb8", "#222"], ["#c9b49a", "#333"]];
+        const cat = (name, n) => ({ name, items: Array.from({ length: n }, (_, k) => { const cc = cols[(k + name.length) % 5]; return { path: "C:/A/" + name + "/" + k + ".jpg", name: name + k, desc: "", w: 300, h: 200, thumb: mk(cc[0], cc[1], 300, 200) }; }) });
+        window.VS.S.assets = { dir: "C:/A", cats: [cat("Architecture", 12), cat("CGI", 4), cat("CMF", 9), cat("Design", 6), cat("Details", 3), cat("Exterior", 20), cat("Furniture", 7), cat("Interior", 31), cat("Lighting", 5), cat("Products", 0)], prompts: [] };
+        window.pywebview.api.studio_assets = () => Promise.resolve(window.VS.S.assets); window.VS.go("assets"); });
+      await p.waitForTimeout(400); await p.screenshot({ path: process.env.WSHOT + "/assets.png" });
       await p.evaluate(() => window.VS.go("trash")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/trash.png" });
       await p.dblclick('.b-tile:not([data-id="live"])').catch(() => {}); await p.evaluate(() => window.VS.go("create")); await p.waitForTimeout(300); await p.setViewportSize({ width: 1280, height: 800 }); }
     await p.ev("studio-result", { id: "", index: 0, of: 1, result: { path: "C:/o/r1.png", name: "r1.png", w: 1600, h: 900, preview: img } });
@@ -344,6 +349,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("while working, the window's button queues another run", await p.evaluate(() => /Queue another/.test(document.querySelector(".b-node [data-nr]").textContent) && !document.querySelector(".b-node [data-nr]").disabled), "");
     await p.click(".b-node [data-nr]"); await p.waitForTimeout(100);
     check("a second run waits in the queue", await p.evaluate(() => (window.VSBoard._state().q || []).length === 1 && /1 waiting/.test(document.querySelector(".b-node [data-nr]").textContent)), await p.evaluate(() => document.querySelector(".b-node [data-nr]").textContent));
+    await p.click('.b-node [data-nv="4"]'); await p.waitForTimeout(80);
+    check("while working, variations can still change (for the next run)", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.vars === 4 && n.busy && !!document.querySelector('.b-node [data-nv="4"].on'); }), "");
+    await p.click(".b-node [data-nr]"); await p.waitForTimeout(80);
+    check("the queued run keeps the settings it was queued with", await p.evaluate(() => { const q = window.VSBoard._state().q; return q.length === 2 && q[0].s.vars !== 4 && q[1].s.vars === 4; }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().q)));
     await p.evaluate(() => { window.VSBoard._state().q = []; window.VSBoard._state().nodes.forEach((n) => { n.queued = 0; }); window.VSBoard.render(); });
     // removing a tile takes its tool windows with it; Ctrl Z brings both back
     await p.evaluate(() => { const st = window.VSBoard._state(); window.__nb = st.nodes.slice(); window.__busy = st.nodes.map((n) => n.busy); st.nodes.forEach((n) => { n.busy = false; }); st.sel = st.nodes[0].from; st.nodeLast = false; window.VSBoard.render(); });
@@ -670,11 +679,15 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       window.pywebview.api.studio_assets = () => Promise.resolve({ dir: "C:/A", cats: [{ name: "Seats", items: [it("s1"), it("s2"), it("s3"), it("s4"), it("s5"), it("s6"), it("s7")] }, { name: "Empty", items: [] }],
         prompts: [{ cat: "Interior", name: "Cognac CMF", text: "cognac leather everywhere", mine: false }, { cat: "Mine", name: "night", text: "night lines", mine: true }] });
       window.pywebview.api.studio_image = (path) => Promise.resolve({ path, name: path.split("/").pop(), w: 400, h: 300, preview: u });
-      window.VS.S.create.refs = []; window.VS.go("library"); });
+      window.VS.S.create.refs = []; window.VS.go("assets"); });
     await p.waitForTimeout(150);
-    await p.click('#l-filters [data-v="assets"]'); await p.waitForTimeout(250);
-    check("Library › Assets shows the categories and pictures", await p.evaluate(() => document.querySelectorAll("#l-assets .as-card").length === 7 && /Seats/.test(document.querySelector("#l-assets .as-chips").textContent) && !/Empty/.test(document.querySelector("#l-assets .as-chips").textContent)), "");
-    check("Library › Assets lists the prompts", await p.evaluate(() => document.querySelectorAll("#l-assets .as-pr").length === 2), "");
+    await p.waitForTimeout(250);
+    check("Assets shows the folders", await p.evaluate(() => document.querySelectorAll("#l-assets .as-folder").length === 2 && /Seats/.test(document.querySelector("#l-assets").textContent)), "");
+    await p.click('#l-assets [data-ac="Seats"]'); await p.waitForTimeout(200);
+    check("Assets folder opens its pictures", await p.evaluate(() => document.querySelectorAll("#l-assets .as-card").length === 7), "");
+    await p.click('#as-tabs [data-at="prompts"]'); await p.waitForTimeout(200);
+    check("Assets › Prompts lists the prompts", await p.evaluate(() => document.querySelectorAll("#l-assets .as-pr").length === 2), "");
+    check("Library has no Assets filter", await p.evaluate(() => !document.querySelector('#l-filters [data-v="assets"]')), "");
     await p.screenshot({ path: (process.env.SHOT_DIR || "/tmp") + "/assets_lib.png" });
     await p.evaluate(() => window.VS.go("create")); await p.waitForTimeout(150);
     await p.click("#c-refs [data-radd]"); await p.waitForTimeout(80); await p.click('.s-pop [data-p="assets"]'); await p.waitForTimeout(150);
@@ -703,16 +716,16 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 16; c.height = 9; const g = c.getContext("2d"); g.fillStyle = "#c00"; g.fillRect(0, 0, 16, 9);
       const S = window.VS.S.create; S.results.push({ path: "C:/o/k_create_v1.png", name: "k_create_v1.png", w: 1600, h: 900, preview: c.toDataURL(), srcKey: "C:/s/k.png" }); S.sel = S.results.length - 1; window.VS.render(); });
     await p.waitForTimeout(100);
-    check("a result shows Add and Export on the picture", await p.evaluate(() => !!document.querySelector("#c-view .s-ra [data-ra=add]") && !!document.querySelector("#c-view .s-ra [data-ra=export]")), "missing");
+    check("a result shows Add on the picture, Export sits in the panel", await p.evaluate(() => !!document.querySelector("#c-view .s-ra [data-ra=add]") && !document.querySelector("#c-view [data-ra=export]") && /Export/.test(document.querySelector("#c-up").textContent)), "missing");
     await p.evaluate(() => { window.pywebview.api.studio_save_copy = (path) => { window.__exp = [path, "orig"]; return Promise.resolve("x.png"); };
       window.pywebview.api.studio_to_upscale = (path) => { window.__up = path; return Promise.resolve(true); }; });
-    await p.click("#c-view .s-ra [data-ra=export]"); await p.waitForTimeout(80);
+    await p.click("#c-up"); await p.waitForTimeout(80);
     check("Export offers original and upscale", await p.evaluate(() => !!document.querySelector(".s-pop [data-p=orig]") && !!document.querySelector(".s-pop [data-p=up]")), "");
     await p.click(".s-pop [data-p=orig]"); await p.waitForTimeout(80);
     check("Export original saves the result as it is", JSON.stringify(await p.evaluate(() => window.__exp)) === JSON.stringify(["C:/o/k_create_v1.png", "orig"]), JSON.stringify(await p.evaluate(() => window.__exp)));
     await p.evaluate(() => { const S = window.VS.S.create; S.sel = -1; window.VS.render(); });
     await p.waitForTimeout(80);
-    check("the original shows Export too", await p.evaluate(() => !!document.querySelector("#c-view .s-ra [data-ra=export]")), "missing");
+    check("the original can be exported too", await p.evaluate(() => !document.querySelector("#c-up").disabled), "disabled");
     await p.evaluate(() => { const S = window.VS.S.create; S.sel = S.results.length - 1; window.VS.render(); });
     await p.waitForTimeout(80);
     await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 16; c.height = 9; c.getContext("2d").fillRect(0, 0, 16, 9); const u = c.toDataURL();
@@ -725,7 +738,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     // Upscale (and the rest of the bar) gets the picture flattened with its layers.
     await p.evaluate(() => { const a = window.pywebview.api; a.studio_flatten = (path, spec) => { window.__flat = [path, spec.layers.length]; return Promise.resolve({ path: "C:/s/k · flat.png", name: "k · flat.png", w: 1600, h: 900, preview: "x" }); };
       a.studio_to_upscale = (path) => { window.__up = path; return Promise.resolve(true); }; });
-    await p.click("#c-up"); await p.waitForTimeout(150);
+    await p.click("#c-up"); await p.waitForTimeout(80); await p.click('.s-pop [data-p="up"]'); await p.waitForTimeout(150);
     check("Upscale gets the flattened picture when there are layers", await p.evaluate(() => window.__up) === "C:/s/k · flat.png" && (await p.evaluate(() => window.__flat[0])) === "C:/s/k.png", JSON.stringify(await p.evaluate(() => [window.__up, window.__flat])));
     await p.evaluate(() => window.VS.go("create")); await p.waitForTimeout(100);
     check("the layers are kept (with a flattened look for the board)", await p.evaluate(() => { const d = window.__docs["C:/s/k.png"]; return !!(d && d.flat && d.layers.some((L) => L.png)); }), "not saved");

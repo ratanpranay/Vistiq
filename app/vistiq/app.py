@@ -1091,14 +1091,10 @@ class Api:
                     st = os.stat(fp)
                     if st.st_size > 40 * 1024 * 1024:
                         continue
-                    k = (fp, st.st_mtime)
-                    th = self._asset_thumbs.get(k)
-                    if th is None:
-                        th = imaging.preview_small(fp, side=360)
-                        self._asset_thumbs[k] = th
+                    th, tw, tht = self._app.studio.thumb_info(fp, st.st_mtime)      # cached on disk
                     title = os.path.splitext(f)[0]
                     nm, _, desc = title.partition(" - ")
-                    items.append({"path": fp, "name": nm.strip(), "desc": desc.strip(), "thumb": th})
+                    items.append({"path": fp, "name": nm.strip(), "desc": desc.strip(), "thumb": th, "w": tw, "h": tht})
                 except Exception as exc:
                     log.info("asset %s: %s", f, exc)
             cats.append({"name": name, "items": items})

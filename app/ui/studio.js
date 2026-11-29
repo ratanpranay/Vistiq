@@ -12,6 +12,8 @@
 
   var ICON = {
     chev: '<path d="M6 15l6-6 6 6"/>',
+    sort: '<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     "3d": '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
     trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5M14 11v5"/>',
     projects: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -177,7 +179,7 @@
   var S = {
     page: "create", status: null, engine: { state: "idle", message: "" },
     setup: { run: null, error: "", done: "" },
-    lib: { items: [], filter: "all", loading: false },
+    lib: { items: [], filter: "all", loading: false, sort: load("libSort", "new") },
     create: page({ source: load("c.source", "image"), area: "whole", preset: ["sketch", "cmf", "lighting", "photo"].indexOf(load("c.preset", "sketch")) >= 0 ? load("c.preset", "sketch") : "sketch", text: "", keep: load("c.keep", 0.8), vars: load("c.vars", 2), res: load("c.res", "2k"),
                    blend: load("c.blend2", 0.15), lora: load("c.lora", ""), juice: load("c.juice", 0), juiceLora: load("c.juiceLora", ""), refs: [] }),
     ref: page({ refimg: null, preset: load("r.preset", "camera"), text: "", keep: load("r.keep", 0.8), vars: load("r.vars", 1) }),
@@ -196,7 +198,7 @@
       // Nov 2026: Upscale · Photoshop · 3D (To board left out: add to the board from the layers)
       (id === "c" ? '<div id="c-layers"></div>' : "") +
       '<div class="s-acts3">' +
-      '<button type="button" class="s-btn" id="' + id + '-up" title="Upscale this result" disabled>' + svg("upscale") + '<span>Upscale</span></button>' +
+      '<button type="button" class="s-btn" id="' + id + '-up" data-ra="export" title="Export the original, or upscale and export" disabled>' + svg("download") + '<span>Export</span></button>' +
       '<button type="button" class="s-btn" id="' + id + '-tops" title="Send this result to Photoshop as a new layer" disabled><span class="m-ico ps">Ps</span><span>Photoshop</span></button>' +
       (id === "c" ? '<button type="button" class="s-btn" id="c-to3d" title="Turn the camera around this picture">' + svg("3d") + '<span>3D</span></button>' +
         '<button type="button" class="s-btn" id="' + id + '-refine-this" hidden disabled></button>' :
@@ -351,7 +353,7 @@
     // Nov 27 2026: a side bar with words; Upscale and 3D views live on the board (tile windows), not as tabs.
     nav.innerHTML = '<div class="s-logo" title="Vistiq Studio"><img src="assets/mark.png" alt=""><b>Vistiq Studio</b></div>' +
       ["projects", "library", "assets"].map(function (p) {
-        return '<button type="button" data-page="' + (p === "assets" ? "library" : p) + '"' + (p === "assets" ? ' data-f="assets"' : "") + ">" + svg(p) + "<span>" + p.charAt(0).toUpperCase() + p.slice(1) + "</span></button>";
+        return '<button type="button" data-page="' + p + '"' + (p === "assets" ? ' class="s-asnav"' : "") + ">" + svg(p) + "<span>" + p.charAt(0).toUpperCase() + p.slice(1) + "</span></button>";
       }).join("") + '<div class="s-sp"></div><button type="button" data-page="trash">' + svg("trash") + 'Trash</button><button type="button" data-page="settings">' + svg("settings") + "Settings</button>" +
       '<button type="button" class="s-min s-navmin" data-min="nav" title="Collapse / expand"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>';
     document.body.insertBefore(nav, document.body.firstChild);
@@ -396,10 +398,16 @@
     lib.className = "s-page"; lib.id = "p-library";
     lib.innerHTML = '<div class="s-scroll"><div class="s-ttl">Library<small id="l-sub"></small></div>' +
       '<div class="s-acts"><button type="button" id="l-open">Open folder</button></div>' +
-      '<div class="s-filters" id="l-filters">' + ["all", "create", "reference", "upscale", "assets"].map(function (f) {
-        return '<button type="button" data-v="' + f + '"' + (f === "assets" ? ' class="l-astab"' : "") + ">" + f.charAt(0).toUpperCase() + f.slice(1) + "</button>";
-      }).join("") + '</div><div class="s-grid" id="l-grid"></div><div id="l-assets" hidden></div></div>';
+      '<div class="s-filters" id="l-filters">' + ["all", "create", "reference", "upscale"].map(function (f) {
+        return '<button type="button" data-v="' + f + '">' + f.charAt(0).toUpperCase() + f.slice(1) + "</button>";
+      }).join("") + '<span class="l-sortw"><button type="button" class="l-sort" id="l-sort">' + svg("sort") + '<span id="l-sortl">Newest first</span></button></span></div><div class="s-grid" id="l-grid"></div></div>';
     document.body.appendChild(lib);
+    var asp = document.createElement("div");
+    asp.className = "s-page"; asp.id = "p-assets";
+    asp.innerHTML = '<div class="s-scroll"><div class="pj-top"><div class="s-ttl">Assets<small id="as-sub">Your reference pictures and prompts · add folders and pictures in the Assets folder</small></div>' +
+      '<button type="button" class="s-btn" id="as-open">Open Assets folder</button></div>' +
+      '<div class="s-filters as-tabs" id="as-tabs"><button type="button" data-at="images">Images</button><button type="button" data-at="prompts">Prompts</button></div><div id="l-assets"></div></div>';
+    document.body.appendChild(asp);
 
     var set = document.createElement("div");
     set.className = "s-page"; set.id = "p-settings";
@@ -702,7 +710,7 @@
   function go(p) {
     if (document.body.classList.contains("s-gated")) p = "create";      // only the setup page until it's done
     if (p === "reference") p = "create";          // references live in Create now
-    if (["projects", "board", "3d", "create", "upscale", "library", "settings", "trash"].indexOf(p) < 0) p = "projects";
+    if (["projects", "board", "3d", "create", "upscale", "library", "assets", "settings", "trash"].indexOf(p) < 0) p = "projects";
     S.page = p; keep("page", p);
     if (p === "board" || (p === "create" && S.create.src)) S.lastWork = p;      // where Projects brings you back to
     else if (p === "projects") S.lastWork = null;
@@ -711,6 +719,7 @@
     document.querySelectorAll(".s-page").forEach(function (el) { el.classList.toggle("on", el.id === "p-" + p); });
     if (api()) api().studio_drop_target(p);
     if (p === "library") loadLibrary();
+    if (p === "assets") loadAssets();
     if (p === "projects") loadProjects();
     if (p === "trash") loadTrash();
     if (p === "settings" || p === "create" || p === "reference" || p === "board") refresh();
@@ -737,10 +746,10 @@
   }
 
   function navOn() {
-    var p = S.page, asv = p === "library" && S.lib && S.lib.filter === "assets";
+    var p = S.page;
     document.querySelectorAll(".s-nav button[data-page]").forEach(function (b) {
-      var bp = b.getAttribute("data-page"), f = b.getAttribute("data-f");
-      b.classList.toggle("on", f ? asv : (bp === p && !(bp === "library" && asv)) || (bp === "projects" && (p === "board" || p === "create" || p === "3d" || p === "upscale")));
+      var bp = b.getAttribute("data-page");
+      b.classList.toggle("on", bp === p || (bp === "projects" && (p === "board" || p === "create" || p === "3d" || p === "upscale")));
     });
   }
   function loadLibrary() {
@@ -1140,8 +1149,6 @@
         var back = S.lastWork && S.page !== "create" && S.page !== "board" && S.page !== "projects" ? S.lastWork : "projects";
         go(back);
       }
-      else if (b && b.getAttribute("data-f")) { S.lib.filter = "assets"; loadAssets(); go("library"); }
-      else if (b && b.getAttribute("data-page") === "library") { if (S.lib.filter === "assets") S.lib.filter = "all"; go("library"); }
       else if (b) go(b.getAttribute("data-page"));
     });
     // Create
@@ -1236,9 +1243,6 @@
       $(id + "-cancel").addEventListener("click", function () { p.queue = []; api().studio_cancel(); });
       $(id + "-refine-go").addEventListener("click", function () { refine(id); });
       $(id + "-refine").addEventListener("keydown", function (e) { if (e.key === "Enter") refine(id); });
-      $(id + "-up").addEventListener("click", function () {
-        withTarget(p, function (c) { api().studio_to_upscale(c.path).then(function () { go("upscale"); }); });
-      });
       // (No Clear: each picture always keeps everything made from it.)
       $(id + "-reveal").addEventListener("click", function () { withTarget(p, function (c) { api().reveal(c.path); }); });
       $(id + "-refine-this").addEventListener("click", function () {
@@ -1258,7 +1262,7 @@
       });
       $(id + "-tops").addEventListener("click", function () { withTarget(p, function (c) { sendPS(c.path); }); });
       // Floating on a result: Add (as a layer over your picture) and Export (PNG / JPEG).
-      $(id + "-view").addEventListener("click", function (e) {
+      var raClick = function (e) {
         var b = e.target.closest("[data-ra]"); if (!b) return;
         var c = current(p) || (p.src && !p.src.frozen && p.src.path ? p.src : null); if (!c) return;
         if (b.getAttribute("data-ra") === "add") { if (id === "c" && current(p)) addAsLayer(); return; }
@@ -1279,7 +1283,9 @@
           };
           if (current(p)) run(c); else withTarget(p, function (t) { run(t); });   // the original, with its layers
         });
-      });
+      };
+      $(id + "-view").addEventListener("click", raClick);
+      $(id + "-up").addEventListener("click", function (e) { e.stopPropagation(); raClick(e); });
       var addAsLayer = function () {
         var c = current(p); if (!c || !p.src || !window.VSSketch) return;
         // The layer gets the result at full preview size, never the small strip thumbnail.
@@ -1338,9 +1344,17 @@
     });
     // Library
     $("l-filters").addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return; S.lib.filter = b.getAttribute("data-v"); if (S.lib.filter === "assets") loadAssets(); navOn(); render();
+      var b = e.target.closest("button"); if (!b) return; if (!b.getAttribute("data-v")) return; S.lib.filter = b.getAttribute("data-v"); render();
     });
-    $("l-open").addEventListener("click", function () { if (S.lib.filter === "assets") api().studio_open_assets(); else api().studio_open_outputs(); });
+    $("l-open").addEventListener("click", function () { api().studio_open_outputs(); });
+    $("as-open").addEventListener("click", function () { api().studio_open_assets(); });
+    $("as-tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-at]"); if (!b) return; S.assetTab = b.getAttribute("data-at"); render(); });
+    $("l-sort").addEventListener("click", function (e) {
+      e.stopPropagation();
+      pop($("l-sort"), [["new", "Newest first"], ["old", "Oldest first"], ["az", "Name A–Z"], ["za", "Name Z–A"]].map(function (o) {
+        return '<button type="button" class="it' + ((S.lib.sort || "new") === o[0] ? " on" : "") + '" data-p="' + o[0] + '"><span>' + o[1] + "</span></button>"; }).join(""),
+        function (v) { S.lib.sort = v; keep("libSort", v); render(); });
+    });
     $("l-assets").addEventListener("click", function (e) {
       var b = e.target.closest("[data-ac]");
       if (b) { S.assetCat = b.getAttribute("data-ac"); render(); return; }
@@ -2113,6 +2127,7 @@
     var mt = view.querySelector(":scope > .s-tag"); if (mt) mt.hidden = !!what;
     // the original (with its layers) can be exported too, when no result is showing
     var oe = view.querySelector(":scope > .s-oexp"), wantOe = !what && p.src && !p.src.frozen && !!p.src.path && !p.job;
+    wantOe = false;
     if (wantOe && !oe) { oe = document.createElement("div"); oe.className = "s-ra s-oexp"; oe.innerHTML = '<button type="button" data-ra="export" title="Export the original, or upscale and export">' + svg("download") + "Export</button>"; view.appendChild(oe); }
     else if (!wantOe && oe) oe.remove();
     if (!what) { if (pane) { pane.remove(); layout(); } return; }
@@ -2123,8 +2138,7 @@
       var n = c ? mine.indexOf(p.sel) + 1 : 0;
       pane.innerHTML = '<div class="s-pfit"><img class="' + (what.res ? "s-res" : "") + '" src="' + what.img + '" alt=""></div>' +
         '<span class="s-tag">' + (what.res ? "Result" + (n ? " " + n + " of " + mine.length : "") + " · click it again for your picture" : what.job ? "Making…" : "Sketch these were made from") + "</span>" +
-        (what.res ? '<div class="s-ra">' + '<button type="button" data-ra="add" title="Put this result on a layer over your picture">' + svg("plus") + "Add</button>" +
-          '<button type="button" data-ra="export" title="Export the original, or upscale and export">' + svg("download") + "Export</button></div>" : "");
+        (what.res ? '<div class="s-ra">' + '<button type="button" data-ra="add" title="Put this result on a layer over your picture">' + svg("plus") + "Add</button>" + "</div>" : "");
       layout();
     }
     // While making: the sketch blurred, the steps coming through, a progress ring and the stage.
@@ -2381,9 +2395,8 @@
           ? '<div class="s-selov" style="-webkit-mask-image:url(' + S.psSel.preview + ');mask-image:url(' + S.psSel.preview + ')"></div>' : "";
         view.innerHTML = '<div class="s-fit" data-w="' + info.w + '" data-h="' + info.h + '"><img class="' + (mode === "result" ? "s-res" : "") + '" src="' + info.preview + '" alt="">' + dev + selOv + "</div>" +
           (mode === "result" ? '<span class="s-tag">Result · hold to see the original</span>' +
-            '<div class="s-ra">' + (id === "c" ? '<button type="button" data-ra="add" title="Put this result on a layer over your picture">' + svg("plus") + "Add</button>" : "") +
-            '<button type="button" data-ra="export" title="Export the original, or upscale and export">' + svg("download") + "Export</button></div>" : '<span class="s-tag' + (info.live ? " s-livetag" : "") + '">' + (info.live ? '<i class="s-ldot"></i>' : "") + (info.live ? "Live from " + ((APPS[info.app] || APPS.photoshop)[1]) : info.frozen ? (mode === "orig" && p.job ? "Making…" : mode === "orig" && !p.job ? "Sketch · what these results were made from" : "Sketch · frozen while creating") : "Original") + "</span>" +
-            (mode === "src" && !info.frozen && info.path ? '<div class="s-ra"><button type="button" data-ra="export" title="Export the original, or upscale and export">' + svg("download") + "Export</button></div>" : ""));
+            '<div class="s-ra">' + (id === "c" ? '<button type="button" data-ra="add" title="Put this result on a layer over your picture">' + svg("plus") + "Add</button>" : "") + "</div>" : '<span class="s-tag' + (info.live ? " s-livetag" : "") + '">' + (info.live ? '<i class="s-ldot"></i>' : "") + (info.live ? "Live from " + ((APPS[info.app] || APPS.photoshop)[1]) : info.frozen ? (mode === "orig" && p.job ? "Making…" : mode === "orig" && !p.job ? "Sketch · what these results were made from" : "Sketch · frozen while creating") : "Original") + "</span>" +
+            "");
       }
     }
     if (mode === "paint") {
@@ -3053,7 +3066,10 @@
   }
 
   function renderLibrary() {
-    var f = S.lib.filter, items = S.lib.items.filter(function (i) { return f === "all" || i.kind === f; });
+    var f = S.lib.filter === "assets" ? (S.lib.filter = "all") : S.lib.filter, items = S.lib.items.filter(function (i) { return f === "all" || i.kind === f; });
+    var so = S.lib.sort || "new";
+    items = items.slice().sort(function (a, b) { return so === "old" ? (a.made || 0) - (b.made || 0) : so === "az" ? a.name.localeCompare(b.name) : so === "za" ? b.name.localeCompare(a.name) : (b.made || 0) - (a.made || 0); });
+    $("l-sortl").textContent = { "new": "Newest first", old: "Oldest first", az: "Name A–Z", za: "Name Z–A" }[so];
     on($("l-filters"), "data-v", f);
     $("l-sub").textContent = S.status ? "Everything you made, newest first · " + S.status.home + "\\Outputs" : "";
     // Nov 29 2026: each picture in its own shape (rows like a photo library), tools on hover with icons.
@@ -3069,9 +3085,6 @@
         '<button type="button" data-act="upscale">' + svg("upscale") + "Upscale</button></div></div>";
     }).join("") + '<i class="lj-fill"></i>' : '<div class="s-none">' + (S.lib.loading ? "Loading…" : "Nothing here yet. What you create and upscale shows up here.") + "</div>";
     var g = $("l-grid");
-    var asv = f === "assets";
-    g.hidden = asv; $("l-assets").hidden = !asv; $("l-open").textContent = asv ? "Open Assets folder" : "Open folder";
-    if (asv) { $("l-sub").textContent = "References and prompts to use in Create · " + ((S.assets && S.assets.dir) || "Vistiq Studio\\Assets") + " · add folders and pictures there"; renderAssets(); return; }
     if (g.getAttribute("data-h") !== h) { g.innerHTML = h; g.setAttribute("data-h", h); }
   }
   // -- Assets (Nov 2026): Documents\Vistiq Studio\Assets — one folder per category, plus prompts ------
@@ -3096,12 +3109,31 @@
     return chips + grid;
   }
   function renderAssets() {
-    var A = S.assets || {}, el = $("l-assets");
-    var pr = (A.prompts || []).map(function (p, i) {
-      return '<button type="button" class="as-pr" data-apr="' + i + '"><span><b>' + esc(p.name) + "</b><em>" + esc(p.cat) + (p.mine ? " · mine" : "") + "</em></span><small>" + esc(p.text) + "</small></button>";
-    }).join("");
-    var h = assetGrid(S.assetCat, false) + '<div class="as-sec">Prompts <small>Click one to use it in Create · save your own from Create › Save prompt</small></div>' +
-      (pr ? '<div class="as-prs">' + pr + "</div>" : '<div class="s-none">No prompts yet. Save one from Create, or add Prompts.txt to the Assets folder.</div>');
+    var A = S.assets || {}, el = $("l-assets"), tab = S.assetTab || "images";
+    document.querySelectorAll("#as-tabs [data-at]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-at") === tab); });
+    var h;
+    if (tab === "prompts") {
+      var pr = (A.prompts || []).map(function (p, i) {
+        return '<button type="button" class="as-pr" data-apr="' + i + '"><span><b>' + esc(p.name) + "</b><em>" + esc(p.cat) + (p.mine ? " · mine" : "") + "</em></span><small>" + esc(p.text) + "</small></button>";
+      }).join("");
+      h = pr ? '<div class="as-prs">' + pr + "</div>" : '<div class="s-none">No prompts yet. Save one from Create (💾 Save), or add Prompts.txt to the Assets folder.</div>';
+    } else if (!S.assetCat || S.assetCat === "All") {
+      // the folders, like in Explorer / Finder: a cover, the name, how many pictures
+      var cats = A.cats || [];
+      h = cats.length ? '<div class="as-folders">' + cats.map(function (c) {
+        var cov = c.items.slice(0, 3);
+        return '<button type="button" class="as-folder" data-ac="' + esc(c.name) + '"><span class="as-fcov n' + cov.length + '">' + cov.map(function (i) { return '<img src="' + i.thumb + '" alt="" loading="lazy">'; }).join("") +
+          (cov.length ? "" : '<i class="as-fic">' + svg("folder") + "</i>") + '</span><b><i class="as-fdot">' + svg("folder") + "</i>" + esc(c.name) + "</b><small>" + c.items.length + (c.items.length === 1 ? " picture" : " pictures") + "</small></button>";
+      }).join("") + "</div>" : '<div class="s-none">' + (A.loading ? "Loading…" : "No folders yet. Open the Assets folder and add one folder per category.") + "</div>";
+    } else {
+      var cat = (A.cats || []).filter(function (c) { return c.name === S.assetCat; })[0] || { items: [] };
+      h = '<div class="as-crumb"><button type="button" class="s-link" data-ac="All">Assets</button> › <b>' + esc(S.assetCat) + "</b><small>" + cat.items.length + " pictures</small></div>" +
+        (cat.items.length ? '<div class="as-just">' + cat.items.map(function (i) {
+          var r = (i.w && i.h) ? i.w / i.h : 1.5;
+          return '<div class="as-card lj" data-apath="' + esc(i.path) + '" title="' + esc(i.name + (i.desc ? " · " + i.desc : "")) + '" style="flex:' + r.toFixed(3) + " 1 " + Math.round(r * 220) + 'px"><img src="' + i.thumb + '" alt="" loading="lazy">' +
+            '<div class="as-hover"><button type="button" data-aact="ref">' + svg("image") + 'Use as reference</button><button type="button" data-aact="edit">' + svg("sketch") + 'Open in Create</button><button type="button" data-aact="folder">' + svg("folder") + "</button></div></div>";
+        }).join("") + '<i class="lj-fill"></i></div>' : '<div class="s-none">No pictures in this folder yet.</div>');
+    }
     if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
   }
   function usePrompt(text) {
@@ -3137,6 +3169,7 @@
     else if (S.page === "create") renderCreate();
     else if (S.page === "reference") renderReference();
     else if (S.page === "library") renderLibrary();
+    else if (S.page === "assets") renderAssets();
     else if (S.page === "settings") renderSettings();
     saveStrip();
   }

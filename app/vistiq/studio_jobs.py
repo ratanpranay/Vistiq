@@ -1987,13 +1987,9 @@ class Studio:
         out = []
         for mtime, p in found[:limit]:
             meta = _read_meta(p)
-            try:
-                with Image.open(p) as im:
-                    w, h = im.size
-            except Exception:
-                w, h = 16, 10
+            th, w, h = self.thumb_info(p, mtime)
             out.append({"path": p, "name": os.path.basename(p), "kind": meta.get("kind") or kind_of(p), "w": w, "h": h,
-                        "made": mtime * 1000, "text": meta.get("text", ""), "thumb": self.thumb(p, mtime)})
+                        "made": mtime * 1000, "text": meta.get("text", ""), "thumb": th})
         return out
 
     def results_for(self, name):
@@ -2025,19 +2021,48 @@ class Studio:
         return out
 
     def thumb(self, path, mtime):
+        return self.thumb_info(path, mtime)[0]
+
+    def thumb_info(self, path, mtime):
+        """(data URL, width, height) of a picture's library thumbnail. Kept on disk (.thumbs) so the
+        Library opens at once after the first time (Nov 2026: it took ~20 s for a full library)."""
         key = (path, mtime)
-        t = self._thumbs.get(key)
-        if t is None:
+        got = self._thumbs.get(key)
+        if got is not None and isinstance(got, tuple):
+            return got
+        import hashlib
+        folder = os.path.join(self.home_dir(), ".thumbs")
+        stem = hashlib.sha1(path.encode("utf-8", "ignore")).hexdigest()[:20] + "_" + str(int(mtime))
+        try:
+            for f in os.listdir(folder) if os.path.isdir(folder) else []:
+                if f.startswith(stem + "_") and f.endswith(".jpg"):
+                    w, h = (int(x) for x in f[len(stem) + 1:-4].split("x"))
+                    with open(os.path.join(folder, f), "rb") as fh:
+                        got = ("data:image/jpeg;base64," + base64.b64encode(fh.read()).decode("ascii"), w, h)
+                    self._thumbs[key] = got
+                    return got
+        except Exception:
+            pass
+        try:
+            im = Image.open(path)
+            w, h = im.size
+            im.draft("RGB", (1120, 1120))
+            im = im.convert("RGB")
+            im.thumbnail((560, 560), Image.BILINEAR)
+            buf = io.BytesIO()
+            im.save(buf, "JPEG", quality=82)
+            data = buf.getvalue()
             try:
-                im = load_rgb(path)
-                im.thumbnail((720, 720), Image.LANCZOS)
-                buf = io.BytesIO()
-                im.save(buf, "JPEG", quality=80)
-                t = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-            except Exception:
-                t = ""
-            self._thumbs[key] = t
-        return t
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, "%s_%dx%d.jpg" % (stem, w, h)), "wb") as fh:
+                    fh.write(data)
+            except OSError:
+                pass
+            got = ("data:image/jpeg;base64," + base64.b64encode(data).decode("ascii"), w, h)
+        except Exception:
+            got = ("", 16, 10)
+        self._thumbs[key] = got
+        return got
 
     def shutdown(self):
         self._cancel.set()
