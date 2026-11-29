@@ -218,11 +218,10 @@
     var u = undoStack.pop(); if (!u) { VS().toast("Nothing to undo"); return; }
     var o = JSON.parse(u); B.tiles = o.tiles; B.nodes = o.nodes; multi = []; lastHTML = null; save(); render(); VS().toast("Undone");
   }
-  function removeTiles(tiles) {
+  function removeTiles(tiles, noSnap) {
     var ids = tiles.filter(function (t) { return t.kind !== "live"; }).map(function (t) { return t.id; });
     if (!ids.length) return;
-    snap();
-    B.nodes = nodes().filter(function (n) { return ids.indexOf(n.from) < 0 || n.busy; });      // their tool windows go too
+    if (!noSnap) snap();
     B.tiles.forEach(function (k) { if (ids.indexOf(k.from) >= 0) { var p = byId(k.from); k.from = p && p.from || null; } });
     B.tiles = B.tiles.filter(function (k) { return ids.indexOf(k.id) < 0; });
     multi = []; if (ids.indexOf(B.sel) >= 0) B.sel = null; mixClose();
@@ -991,7 +990,18 @@
 
   // ---------------------------------------------------------------- input
 
-  function markNodeSel() { root.querySelectorAll(".b-node").forEach(function (el) { el.classList.toggle("sel", el.getAttribute("data-nid") === B.selNode); }); }
+  var multiNodes = [];
+  function markNodeSel() { root.querySelectorAll(".b-node").forEach(function (el) { var id = el.getAttribute("data-nid"); el.classList.toggle("sel", id === B.selNode || multiNodes.indexOf(id) >= 0); }); }
+  // Delete: only what is selected — tiles and/or tool windows (a window never goes with its tile).
+  function deleteSelection() {
+    var tl = multi.length ? multi.map(byId).filter(Boolean) : (!B.nodeLast && B.sel && B.sel !== "live" && byId(B.sel) ? [byId(B.sel)] : []);
+    var nl = (multiNodes.length ? multiNodes : (B.nodeLast && B.selNode ? [B.selNode] : [])).map(nodeById).filter(function (n) { return n && !n.busy; });
+    if (!tl.length && !nl.length) return;
+    snap();
+    if (nl.length) { var ids = nl.map(function (n) { return n.id; }); B.nodes = nodes().filter(function (n) { return ids.indexOf(n.id) < 0; }); B.tiles.forEach(function (k) { if (ids.indexOf(k.via) >= 0) delete k.via; }); }
+    multiNodes = []; B.selNode = null; B.nodeLast = false;
+    if (tl.length) removeTiles(tl, true); else { save(); render(); VS().toast("Removed · Ctrl Z brings it back"); }
+  }
   function navPick(el, ev) {
     var n = nodeById(el.closest(".b-node").getAttribute("data-nid")); if (!n || n.busy) return;
     var r = el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200 - 100, y = ((ev.clientY - r.top) / r.height * 110 - 74) * 3.5;
@@ -1168,7 +1178,8 @@
       var group = t && multi.length > 1 && multi.indexOf(t.id) >= 0 ? multi.map(byId).filter(Boolean).map(function (k) { return { k: k, x: k.x, y: k.y }; }) : null;
       drag = { t: t, group: group, box: !t && !pan, add: e.shiftKey || e.ctrlKey, keep: multi.slice(), sx: e.clientX, sy: e.clientY,
                x: t ? t.x : B.view.x, y: t ? t.y : B.view.y, moved: false };
-      if (drag.box && !drag.add) { if (multi.length) { multi = []; lastHTML = null; render(); } B.sel = null; world.querySelectorAll(".b-tile.sel").forEach(function (n) { n.classList.remove("sel"); }); }
+      if (drag.box) drag.keepN = drag.add ? multiNodes.slice() : [];
+      if (drag.box && !drag.add) { multiNodes = []; B.selNode = null; markNodeSel(); if (multi.length) { multi = []; lastHTML = null; render(); } B.sel = null; world.querySelectorAll(".b-tile.sel").forEach(function (n) { n.classList.remove("sel"); }); }
       cv.setPointerCapture(e.pointerId);
     });
     cv.addEventListener("pointermove", function (e) {
@@ -1208,6 +1219,10 @@
         var inBox = B.tiles.filter(function (k) { return k.kind !== "live" && k.kind !== "frame" && k.x < wx1 && k.x + tileW(k) > wx0 && k.y < wy1 && k.y + tileH(k) > wy0; }).map(function (k) { return k.id; });
         var next = drag.add ? drag.keep.concat(inBox.filter(function (id) { return drag.keep.indexOf(id) < 0; })) : inBox;
         if (next.join() !== multi.join()) { multi = next; lastHTML = null; render(); }
+        var nIn = nodes().filter(function (n) { var el = root.querySelector('.b-node[data-nid="' + n.id + '"]'), h = el ? el.offsetHeight : 300;
+          return n.x < wx1 && n.x + NODE_W > wx0 && n.y < wy1 && n.y + h > wy0; }).map(function (n) { return n.id; });
+        multiNodes = drag.add ? (drag.keepN || []).concat(nIn.filter(function (id) { return (drag.keepN || []).indexOf(id) < 0; })) : nIn;
+        markNodeSel();
         return;
       }
       if (drag.group) {
@@ -1262,7 +1277,7 @@
       if (inText) return;
       if (e.key === " " && !spaceDown) { spaceDown = true; cv.classList.add("pan"); e.preventDefault(); return; }
       if ((e.key === "q" || e.key === "Q") && !e.ctrlKey && multi.length > 1) { e.preventDefault(); groupAction("mix"); return; }
-      if ((e.key === "Delete" || e.key === "Backspace") && multi.length > 1) { removeTiles(multi.map(byId).filter(Boolean)); return; }
+      if ((e.key === "Delete" || e.key === "Backspace") && (multi.length > 1 || multiNodes.length)) { deleteSelection(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { var sel = multi.length ? multi.map(byId).filter(Boolean) : (B.sel && byId(B.sel) ? [byId(B.sel)] : []); if (sel.length) { e.preventDefault(); copyTiles(sel); } return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
         e.preventDefault();
@@ -1271,8 +1286,7 @@
         else call("studio_clip_seq").then(function (n) { if (clip.seq > 0 && n && n !== clip.seq) { VS().S.tileClip = null; img(); } else pasteTiles(); });
       }
       else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
-      else if ((e.key === "Delete" || e.key === "Backspace") && B.selNode && nodeById(B.selNode) && (!B.sel || B.nodeLast)) { nodeClose(nodeById(B.selNode)); B.selNode = null; }
-      else if ((e.key === "Delete" || e.key === "Backspace") && B.sel && B.sel !== "live") { var t = byId(B.sel); if (t) menuAction("remove", t); }
+      else if (e.key === "Delete" || e.key === "Backspace") deleteSelection();
       else if (e.key === "Enter" && B.sel) { var s = byId(B.sel); if (s) open(s); }
     });
   }

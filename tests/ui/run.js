@@ -343,9 +343,13 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     // removing a tile takes its tool windows with it; Ctrl Z brings both back
     await p.evaluate(() => { const st = window.VSBoard._state(); window.__nb = st.nodes.slice(); window.__busy = st.nodes.map((n) => n.busy); st.nodes.forEach((n) => { n.busy = false; }); st.sel = st.nodes[0].from; st.nodeLast = false; window.VSBoard.render(); });
     await p.keyboard.press("Delete"); await p.waitForTimeout(100);
-    check("Delete removes the tile and its tool window", await p.evaluate(() => window.VSBoard._state().nodes.length === 0), String(await p.evaluate(() => window.VSBoard._state().nodes.length)));
+    check("Delete removes the tile but not its tool window", await p.evaluate(() => window.VSBoard._state().nodes.length === 1 && !window.VSBoard._state().tiles.some((t) => t.path === "C:/a/truck.png")), String(await p.evaluate(() => window.VSBoard._state().nodes.length)));
     await p.keyboard.press("Control+z"); await p.waitForTimeout(100);
-    check("Ctrl Z brings them back", await p.evaluate(() => window.VSBoard._state().nodes.length === 1 && window.VSBoard._state().tiles.some((t) => t.path === "C:/a/truck.png")), "");
+    check("Ctrl Z brings the tile back", await p.evaluate(() => window.VSBoard._state().tiles.some((t) => t.path === "C:/a/truck.png")), "");
+    await p.evaluate(() => { const st = window.VSBoard._state(); st.selNode = st.nodes[0].id; st.nodeLast = true; });
+    await p.keyboard.press("Delete"); await p.waitForTimeout(100);
+    check("a selected tool window is removed with Delete", await p.evaluate(() => window.VSBoard._state().nodes.length === 0 && window.VSBoard._state().tiles.some((t) => t.path === "C:/a/truck.png")), "");
+    await p.keyboard.press("Control+z"); await p.waitForTimeout(100);
     await p.evaluate(() => { const st = window.VSBoard._state(); st.nodes = window.__nb; st.nodes.forEach((n, i) => { n.busy = window.__busy[i]; }); window.VSBoard.render(); });
     check("the board stays open", await p.evaluate(() => document.body.getAttribute("data-page")) === "board", "");
     await p.ev("studio-result", { id: "j1", index: 0, of: 2, result: { path: "C:/o/g1.png", name: "g1.png", w: 1600, h: 900, preview: img } });

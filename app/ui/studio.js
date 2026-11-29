@@ -375,6 +375,9 @@
       '<div id="c-look-w" hidden><div class="s-label">Style</div><select class="s-select" id="c-lora"></select></div>' +
       optionsRow("c"), "Create") + stage("c");
     document.body.appendChild(create);
+    // Nov 29 2026, panel order as in the mockup: words · references · keep · variations & size · engine · layers;
+    // then Upscale · Photoshop · 3D and the button at the bottom.
+    (function () { var bd = create.querySelector(".s-rail-body"), e = create.querySelector("#c-eng"), l = create.querySelector("#c-layers"); if (bd && e) bd.appendChild(e); if (bd && l) bd.appendChild(l); })();
 
     var ref = document.createElement("div");
     ref.className = "s-page"; ref.id = "p-reference";

@@ -1587,3 +1587,6 @@ body.studio .s-btn{min-height:30px;font-size:12.5px}
 #p-create .s-acts3 .s-btn[hidden]{display:none}
 #p-create .s-rail-body{gap:12px}
 #p-create #c-text{min-height:0;height:84px}#p-create .s-locks button[hidden]{display:none}
+#p-create .s-rail-body #c-layers{max-height:none;overflow:visible;margin:0}
+#p-create .s-rail-foot{gap:8px}
+#p-create .s-rail-body>*{margin-top:0!important;margin-bottom:0!important}#p-create .s-refd:empty{display:none}
