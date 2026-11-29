@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.6.4
+- Assets is its own page (purple in the sidebar): Images shows your category folders, Prompts lists your prompts.
+- Library: All, Create, Reference, Upscale, plus a sort button (newest, oldest, name A–Z, Z–A). Thumbnails are cached, so it opens fast.
+- Create: the panel's Export button offers Export original or Upscale and export; no floating Export on the picture.
+- Board: change engine, variations and settings while a window runs; each queued run keeps its own settings.
+
 ## 0.6.3
 - Board: drag-select picks tool windows too; Delete removes only what is selected (a window never goes with its tile); Ctrl/Cmd Z undoes a removal; a clicked window is highlighted; the tool list moves with the board when you scroll or zoom.
 - 3D view window: drag the dot round the ring or pick one of 8 angles; Advanced holds height, distance and lens.
