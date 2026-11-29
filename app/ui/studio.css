@@ -1590,3 +1590,21 @@ body.studio .s-btn{min-height:30px;font-size:12.5px}
 #p-create .s-rail-body #c-layers{max-height:none;overflow:visible;margin:0}
 #p-create .s-rail-foot{gap:8px}
 #p-create .s-rail-body>*{margin-top:0!important;margin-bottom:0!important}#p-create .s-refd:empty{display:none}
+/* Projects: landscape covers */
+.pj-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.pj-col{height:auto;aspect-ratio:16/10;grid-template-rows:1fr 1fr}
+/* Library: pictures in their own shape, justified rows, tools on hover */
+#l-grid{display:flex!important;flex-wrap:wrap;gap:8px}
+#l-grid .lj-fill{flex:100 1 0;height:0}
+#l-grid .s-card.lj{position:relative;min-width:0;border:0;border-radius:10px;overflow:hidden;background:#e9e9ef;box-shadow:none;padding:0}
+#l-grid .s-card.lj img{display:block;width:100%;height:auto;object-fit:cover}
+#l-grid .lj-name,#l-grid .lj-side,#l-grid .lj-acts{position:absolute;opacity:0;transition:opacity .15s}
+#l-grid .s-card.lj:hover .lj-name,#l-grid .s-card.lj:hover .lj-side,#l-grid .s-card.lj:hover .lj-acts{opacity:1}
+#l-grid .lj-name{left:8px;top:8px;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:#fff;background:rgba(0,0,0,.45);border-radius:6px;padding:2px 7px}
+#l-grid .lj-side{right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+#l-grid .lj-side button{width:32px;height:32px;border-radius:9px;background:rgba(20,20,26,.72);color:#fff;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#l-grid .lj-side svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+#l-grid .lj-acts{right:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;left:8px}
+#l-grid .lj-acts button{height:30px;border-radius:8px;background:rgba(20,20,26,.78);color:#fff;border:0;padding:0 10px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer}
+#l-grid .lj-acts button:hover,#l-grid .lj-side button:hover{background:#6d5df5}
+#l-grid .lj-acts svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}

@@ -1987,7 +1987,12 @@ class Studio:
         out = []
         for mtime, p in found[:limit]:
             meta = _read_meta(p)
-            out.append({"path": p, "name": os.path.basename(p), "kind": meta.get("kind") or kind_of(p),
+            try:
+                with Image.open(p) as im:
+                    w, h = im.size
+            except Exception:
+                w, h = 16, 10
+            out.append({"path": p, "name": os.path.basename(p), "kind": meta.get("kind") or kind_of(p), "w": w, "h": h,
                         "made": mtime * 1000, "text": meta.get("text", ""), "thumb": self.thumb(p, mtime)})
         return out
 
@@ -2025,7 +2030,7 @@ class Studio:
         if t is None:
             try:
                 im = load_rgb(path)
-                im.thumbnail((360, 360), Image.LANCZOS)
+                im.thumbnail((720, 720), Image.LANCZOS)
                 buf = io.BytesIO()
                 im.save(buf, "JPEG", quality=80)
                 t = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")

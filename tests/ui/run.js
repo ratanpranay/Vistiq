@@ -253,7 +253,12 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/projects.png" });
       await p.board(); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/board.png" });
       await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/settings.png" });
+      await p.evaluate(() => { const mk = (w, h, c) => { const k = document.createElement("canvas"); k.width = w / 8; k.height = h / 8; const g = k.getContext("2d"); const gr = g.createLinearGradient(0, 0, k.width, k.height); gr.addColorStop(0, c); gr.addColorStop(1, "#222"); g.fillStyle = gr; g.fillRect(0, 0, k.width, k.height); return k.toDataURL(); };
+        const L = [[2448, 1376, "#c9b49a"], [1376, 768, "#9fb3c8"], [1024, 1024, "#b8c4a8"], [2448, 1376, "#d8c0a8"], [900, 1600, "#a89cc8"], [3168, 1344, "#c8b0a0"], [1600, 900, "#bbb"], [2448, 1376, "#7a8aa0"]];
+        window.pywebview.api.studio_library = () => Promise.resolve(L.map((x, i) => ({ path: "C:/o/p" + i + ".png", name: "Vistiq_interior_v" + i + ".png", kind: ["create", "upscale", "reference"][i % 3], w: x[0], h: x[1], thumb: mk(x[0], x[1], x[2]), made: i }))); });
       await p.evaluate(() => window.VS.go("library")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/library.png" });
+      await p.evaluate(() => document.querySelector('.s-nav [data-f="assets"]').click()); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WSHOT + "/assets.png" });
+      await p.evaluate(() => window.VS.go("trash")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/trash.png" });
       await p.dblclick('.b-tile:not([data-id="live"])').catch(() => {}); await p.evaluate(() => window.VS.go("create")); await p.waitForTimeout(300); await p.setViewportSize({ width: 1280, height: 800 }); }
     await p.ev("studio-result", { id: "", index: 0, of: 1, result: { path: "C:/o/r1.png", name: "r1.png", w: 1600, h: 900, preview: img } });
     await p.evaluate(() => { window.VS.S.create.results = [{ path: "C:/o/r1.png", name: "r1.png", w: 1600, h: 900, preview: "x" }]; window.VS.S.create.sel = 0; window.VS.render(); });
@@ -327,7 +332,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click('.b-node [data-nv="2"]');
     await p.evaluate(() => { const S = window.VS.S; S.status = Object.assign(S.status || {}, { local_ready: true, online: { on: true, has_key: true, limit: 10, usage: { n: 0, usd: 0 }, engines: { standard: { label: "Standard", usd: { "1K": 0.0336, "2K": 0.0504 }, credits: { "1K": 1, "2K": 1.5 } }, pro: { label: "Pro", usd: { "1K": 0.134, "2K": 0.134 }, credits: { "1K": 4, "2K": 4 } } } } }); window.VSBoard.render(); });
     await p.waitForTimeout(100);
-    await p.locator(".b-node").screenshot({ path: (process.env.SHOT_DIR || "/tmp") + "/node.png" });
+    await p.locator(".b-node").screenshot({ path: (process.env.WSHOT || process.env.SHOT_DIR || "/tmp") + "/node_refine.png" });
     check("tool window: engine as tiles", await p.evaluate(() => document.querySelectorAll(".b-node [data-neng]").length === 3), "");
     await p.evaluate(() => { window.VS.S.status.online = null; window.VSBoard.render(); });
     await p.evaluate(() => { window.__lastJob = null; });

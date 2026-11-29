@@ -3056,13 +3056,18 @@
     var f = S.lib.filter, items = S.lib.items.filter(function (i) { return f === "all" || i.kind === f; });
     on($("l-filters"), "data-v", f);
     $("l-sub").textContent = S.status ? "Everything you made, newest first · " + S.status.home + "\\Outputs" : "";
+    // Nov 29 2026: each picture in its own shape (rows like a photo library), tools on hover with icons.
     var h = items.length ? items.map(function (i) {
-      var pill = i.kind.charAt(0).toUpperCase() + i.kind.slice(1);
-      return '<div class="s-card" data-path="' + esc(i.path) + '" title="' + esc(i.text || i.name) + '"><img src="' + i.thumb + '" alt="" loading="lazy">' +
-        '<div class="s-hover"><button type="button" data-act="edit">Create</button><button type="button" data-act="ref">Reference</button><button type="button" data-act="upscale">Upscale</button><button type="button" data-act="folder">Folder</button>' +
-        (S.psOn ? '<button type="button" data-act="ps" class="s-psb">To Photoshop</button>' : "") + "</div>" +
-        '<div class="s-cap"><span>' + esc(short(i.name)) + '</span><span class="s-pill">' + pill + "</span></div></div>";
-    }).join("") : '<div class="s-none">' + (S.lib.loading ? "Loading…" : "Nothing here yet. What you create and upscale shows up here.") + "</div>";
+      var r = (i.w && i.h) ? i.w / i.h : 1.6, pill = i.kind.charAt(0).toUpperCase() + i.kind.slice(1);
+      return '<div class="s-card lj" data-path="' + esc(i.path) + '" title="' + esc(i.text || i.name) + '" style="flex:' + r.toFixed(3) + " 1 " + Math.round(r * 230) + 'px">' +
+        '<img src="' + i.thumb + '" alt="" loading="lazy" style="aspect-ratio:' + r.toFixed(3) + '">' +
+        '<span class="lj-name">' + esc(short(i.name)) + " · " + pill + "</span>" +
+        '<div class="lj-side"><button type="button" data-act="folder" title="Show in folder">' + svg("projects") + "</button>" +
+        (S.psOn ? '<button type="button" data-act="ps" title="To Photoshop"><span class="m-ico ps">Ps</span></button>' : "") + "</div>" +
+        '<div class="lj-acts"><button type="button" data-act="edit">' + svg("sketch") + "Create</button>" +
+        '<button type="button" data-act="ref">' + svg("image") + "Reference</button>" +
+        '<button type="button" data-act="upscale">' + svg("upscale") + "Upscale</button></div></div>";
+    }).join("") + '<i class="lj-fill"></i>' : '<div class="s-none">' + (S.lib.loading ? "Loading…" : "Nothing here yet. What you create and upscale shows up here.") + "</div>";
     var g = $("l-grid");
     var asv = f === "assets";
     g.hidden = asv; $("l-assets").hidden = !asv; $("l-open").textContent = asv ? "Open Assets folder" : "Open folder";
