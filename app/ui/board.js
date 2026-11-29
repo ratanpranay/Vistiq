@@ -572,7 +572,7 @@
     var a = insOf(n);
     return '<div class="bn-ins">' + a.map(function (id, i) {
       var t = byId(id), th = t && thumbs[t.path];
-      return '<span class="bn-in' + (i ? "" : " main") + '" title="' + (i ? "Reference" : "The picture worked on") + ' · type @' + (i + 1) + ' in the words"><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (i + 1) + '</i><button type="button" data-nin="' + id + '" title="Disconnect">×</button></span>';
+      return '<span class="bn-in' + (i ? "" : " main") + '" draggable="true" data-inid="' + id + '" title="Drag to change the order · ' + (i ? "Reference" : "The picture worked on") + ' · type @' + (i + 1) + ' in the words"><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (i + 1) + '</i><button type="button" data-nin="' + id + '" title="Disconnect">×</button></span>';
     }).join("") + (a.length < 4 ? '<span class="bn-inadd" title="Drag the + of another picture onto this window to add it (up to 4)">+</span>' : "") + "</div>";
   }
   // Typing @ in a window's words: a list of its pictures to pick from (↑ ↓ Enter, or click).
@@ -594,8 +594,26 @@
     var ta = atM.ta, n = atM.n, c = ta.selectionStart, v = ta.value;
     var at = v.lastIndexOf("@", c - 1);
     if (at >= 0) { v = v.slice(0, at) + "@" + k + " " + v.slice(c); c = at + String(k).length + 2; }
-    ta.value = v; n.text = v; save(); atClose(); ta.focus(); ta.setSelectionRange(c, c);
+    ta.value = v; n.text = v; save(); hlSync(ta); atClose(); ta.focus(); ta.setSelectionRange(c, c);
     var rb = ta.closest(".b-node").querySelector("[data-nr]"); if (rb && n.kind === "refine" && !n.busy) rb.disabled = !v.trim();
+  }
+  function hlHTML(v) { return esc(v || "").replace(/@([1-4])\b/g, "<b>@$1</b>") + "\n"; }
+  function ntArea(n, rows, ph) {
+    if (!MULTI[n.kind]) return '<textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea>";
+    return '<div class="bn-tw"><div class="bn-hl" aria-hidden="true">' + hlHTML(n.text) + '</div><textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea></div>";
+  }
+  function hlSync(ta) { var w = ta.parentNode, h = w && w.classList.contains("bn-tw") && w.querySelector(".bn-hl"); if (h) { h.innerHTML = hlHTML(ta.value); h.scrollTop = ta.scrollTop; h.style.height = ta.offsetHeight + "px"; } }
+  // Drag a picture before or after another: the numbers follow, and so do the @ in the words.
+  function reorder(n, id, beforeId) {
+    var a = insOf(n).slice(), from = a.indexOf(id); if (from < 0 || id === beforeId) return;
+    a.splice(from, 1);
+    var to = beforeId ? a.indexOf(beforeId) : a.length; if (to < 0) to = a.length;
+    a.splice(to, 0, id);
+    var old = insOf(n), map = {};
+    old.forEach(function (x, i) { map[i + 1] = a.indexOf(x) + 1; });
+    snap(); n.ins = a; n.from = a[0];
+    n.text = (n.text || "").replace(/@([1-4])\b/g, function (m, k) { return map[k] ? "@" + map[k] : m; });
+    save(); render();
   }
   function seg(attr, list, on) {
     return '<span class="bn-seg">' + list.map(function (o) { return '<button type="button" data-' + attr + '="' + o[0] + '"' + (String(on) === String(o[0]) ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>";
@@ -604,14 +622,14 @@
     var tl = toolOf(n.kind) || ["", "•", n.kind], body = "", label = "Run", can = true;
     var vars = '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars) + "</div>";
     if (n.kind === "refine") {
-      body = insHTML(n) + '<textarea rows="3" data-nt placeholder="What to change, e.g. tan leather seats, matte black wheels' + (insOf(n).length > 1 ? " · @2 is the second picture" : "") + '">' + esc(n.text || "") + "</textarea>" + vars;
+      body = insHTML(n) + ntArea(n, 3, "What to change, e.g. tan leather seats, matte black wheels" + (insOf(n).length > 1 ? " · type @ for a picture" : "")) + vars;
       label = "Refine"; can = !!(n.text || "").trim();
     } else if (n.kind === "relight") {
       body = insHTML(n) + '<div class="bn-chips">' + LIGHTS.map(function (l) { return '<button type="button" data-nl="' + l[0] + '"' + (n.light === l[0] ? ' class="on"' : "") + ">" + l[1] + "</button>"; }).join("") + "</div>" +
-        '<textarea rows="2" data-nt placeholder="Anything more (optional)">' + esc(n.text || "") + "</textarea>" + vars;
+        ntArea(n, 2, "Anything more (optional)") + vars;
       label = "Relight";
     } else if (n.kind === "variations") {
-      body = insHTML(n) + '<textarea rows="2" data-nt placeholder="Which part, or a direction (optional), e.g. the door handle, sportier">' + esc(n.text || "") + "</textarea>" + vars;
+      body = insHTML(n) + ntArea(n, 2, "Which part, or a direction (optional), e.g. the door handle, sportier") + vars;
       label = "Make variations";
     } else if (n.kind === "3d") {
       // Nov 2026: a small navigator: drag the dot round the ring (or pick an angle), Advanced folded.
@@ -1091,6 +1109,7 @@
           var cc = e.target.selectionStart, ch = e.target.value.charAt(cc - 1);
           if (ch === "@" && MULTI[nn.kind]) atOpen(e.target, nn); else atClose();
         }
+        hlSync(e.target);
         if (nn) { nn.text = e.target.value; save(); var rb = e.target.closest(".b-node").querySelector("[data-nr]"); if (rb && nn.kind === "refine" && !nn.busy) rb.disabled = !nn.text.trim(); }
       }
     });
@@ -1115,6 +1134,19 @@
       }
     });
     root.addEventListener("change", function (e) { var u = e.target.getAttribute && e.target.getAttribute("data-use"); if (u && mix) mix.use[u] = e.target.value; });
+    root.addEventListener("scroll", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-nt")) hlSync(e.target); }, true);
+    var inDrag = null;
+    root.addEventListener("dragstart", function (e) { var c = e.target.closest && e.target.closest("[data-inid]"); if (!c) return; inDrag = { id: c.getAttribute("data-inid"), nid: c.closest(".b-node").getAttribute("data-nid") }; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", "@"); } catch (x) {} });
+    root.addEventListener("dragover", function (e) { if (!inDrag) return; var c = e.target.closest && e.target.closest(".bn-ins"); if (c) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } });
+    root.addEventListener("drop", function (e) {
+      if (!inDrag) return; var d = inDrag; inDrag = null;
+      var c = e.target.closest && e.target.closest(".bn-ins"); if (!c) return; e.preventDefault();
+      var n = nodeById(d.nid); if (!n || c.closest(".b-node").getAttribute("data-nid") !== d.nid) return;
+      var chips = [].slice.call(c.querySelectorAll("[data-inid]")), before = null;
+      for (var i = 0; i < chips.length; i++) { var r = chips[i].getBoundingClientRect(); if (e.clientX < r.left + r.width / 2) { before = chips[i].getAttribute("data-inid"); break; } }
+      reorder(n, d.id, before);
+    });
+    root.addEventListener("dragend", function () { inDrag = null; });
     root.addEventListener("pointerdown", function (e) {
       var ab = e.target.closest && e.target.closest(".bn-at [data-at]");
       if (ab) { e.preventDefault(); e.stopPropagation(); atPick(+ab.getAttribute("data-at")); return; }

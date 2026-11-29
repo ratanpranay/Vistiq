@@ -1652,3 +1652,10 @@ img.tph{background:linear-gradient(100deg,#e6e7ee 30%,#f1f2f6 50%,#e6e7ee 70%);b
 .bn-at button.on,.bn-at button:hover{background:#efedfe}
 .bn-at .bn-inim{position:static;display:block;width:40px;height:28px;border-radius:5px;flex:none}
 .bn-at b{font-size:12.5px;color:#5b4bf5}.bn-at small{font-size:11.5px;color:#888}
+/* @ tags shown bold and purple in the words */
+.bn-tw{position:relative}
+.bn-tw textarea{position:relative;background:transparent;color:transparent;caret-color:#16161d;width:100%;box-sizing:border-box;display:block}
+.bn-tw textarea::placeholder{color:#a3a6b4}
+.bn-hl{position:absolute;inset:0;border:1px solid transparent;padding:7px 8px;font-size:12px;line-height:normal;white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;color:var(--ink,#16161d);pointer-events:none;box-sizing:border-box}
+.bn-hl b{color:#6d5df5;font-weight:inherit;text-shadow:.35px 0 0 #6d5df5,-.35px 0 0 #6d5df5;background:#ece9fe;border-radius:3px}
+.bn-in{cursor:grab}

@@ -346,6 +346,12 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       check("typing @ lists the window's pictures", await p.evaluate(() => document.querySelectorAll(".bn-at [data-at]").length === 2), "");
       await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.waitForTimeout(60);
       check("picking one puts @2 in the words", await p.evaluate(() => /from @2 $/.test(window.VSBoard._state().nodes[0].text) && !document.querySelector(".bn-at")), await p.evaluate(() => window.VSBoard._state().nodes[0].text));
+      check("@2 shows purple in the words", await p.evaluate(() => /<b>@2<\/b>/.test(document.querySelector(".b-node .bn-hl").innerHTML)), "");
+      await p.locator(".b-node").screenshot({ path: (process.env.WSHOT || "/tmp") + "/node_at.png" });
+      await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.text = "seat of @1, door of @2"; window.VSBoard.render(); });
+      { const ch = await p.evaluate(() => [...document.querySelectorAll(".b-node [data-inid]")].map((c) => { const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
+        await p.dragAndDrop(".b-node .bn-in:nth-of-type(2)", ".b-node .bn-in:nth-of-type(1)", { targetPosition: { x: 3, y: 10 } }); await p.waitForTimeout(100); }
+      check("dragging a picture first swaps the numbers, and the words follow", await p.evaluate((id) => { const n = window.VSBoard._state().nodes[0]; return n.ins[0] === id && n.from === id && n.text === "seat of @2, door of @1"; }, tid2), await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0])));
       await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.text = ""; window.VSBoard.render(); });
       await p.evaluate((id) => document.querySelector('.b-node [data-nin="' + id + '"]').click(), tid2); await p.waitForTimeout(100);
       check("× disconnects that picture from the window", await p.evaluate(() => window.VSBoard._state().nodes[0].ins.length === 1 && document.querySelectorAll("#b-links path.on").length === 1), "");
