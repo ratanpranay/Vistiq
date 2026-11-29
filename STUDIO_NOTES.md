@@ -1,5 +1,12 @@
 # Vistiq Studio (test build)
 
+## 0.6.3
+- Board: drag-select picks tool windows too; Delete removes only what is selected (a window never goes with its tile); Ctrl/Cmd Z undoes a removal; a clicked window is highlighted; the tool list moves with the board when you scroll or zoom.
+- 3D view window: drag the dot round the ring or pick one of 8 angles; Advanced holds height, distance and lens.
+- Upscale window: the free engine is called Local, like everywhere else.
+- Create panel reordered and tidied: words, references, keep, variations and size, engine, layers; then Upscale · Photoshop · 3D.
+- Projects: landscape covers. Library: every picture in its own shape, bigger, with Create / Reference / Upscale on hover.
+
 ## 0.6.2
 - New look: a side bar with words (Projects, Library, Assets, Trash, Settings) in the same grey as the page; smaller, calmer text and buttons.
 - Upscale and 3D views are no longer tabs: use them from a tile on the board (right-click or drag its +).
