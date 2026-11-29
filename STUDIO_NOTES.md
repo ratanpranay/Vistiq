@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.6.5
+- Library and Assets open at once: grey boxes first, the pictures fill in a few at a time.
+- Board: Refine, Relight and Variations windows take up to 4 pictures. Drop a picture's + on a window to connect it, × to disconnect, drag to reorder.
+- Type @ in a window's words to pick a picture (@1 is the one changed, @2–@4 are references); @ tags show in purple and follow a reorder.
+
 ## 0.6.4
 - Assets is its own page (purple in the sidebar): Images shows your category folders, Prompts lists your prompts.
 - Library: All, Create, Reference, Upscale, plus a sort button (newest, oldest, name A–Z, Z–A). Thumbnails are cached, so it opens fast.
