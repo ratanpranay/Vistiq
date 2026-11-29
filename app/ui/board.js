@@ -575,6 +575,28 @@
       return '<span class="bn-in' + (i ? "" : " main") + '" title="' + (i ? "Reference" : "The picture worked on") + ' · type @' + (i + 1) + ' in the words"><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (i + 1) + '</i><button type="button" data-nin="' + id + '" title="Disconnect">×</button></span>';
     }).join("") + (a.length < 4 ? '<span class="bn-inadd" title="Drag the + of another picture onto this window to add it (up to 4)">+</span>' : "") + "</div>";
   }
+  // Typing @ in a window's words: a list of its pictures to pick from (↑ ↓ Enter, or click).
+  var atM = null;
+  function atClose() { if (atM) { atM.el.remove(); atM = null; } }
+  function atOpen(ta, n) {
+    atClose();
+    var a = insOf(n); if (!a.length) return;
+    var el = document.createElement("div"); el.className = "bn-at";
+    el.innerHTML = a.map(function (id, i) {
+      var t = byId(id), th = t && thumbs[t.path];
+      return '<button type="button" data-at="' + (i + 1) + '"' + (i ? "" : ' class="on"') + '><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + "></span><b>@" + (i + 1) + "</b><small>" + (i ? "reference" : "the picture worked on") + "</small></button>";
+    }).join("");
+    ta.parentNode.insertBefore(el, ta.nextSibling);
+    atM = { el: el, ta: ta, n: n, i: 0 };
+  }
+  function atPick(k) {
+    if (!atM) return;
+    var ta = atM.ta, n = atM.n, c = ta.selectionStart, v = ta.value;
+    var at = v.lastIndexOf("@", c - 1);
+    if (at >= 0) { v = v.slice(0, at) + "@" + k + " " + v.slice(c); c = at + String(k).length + 2; }
+    ta.value = v; n.text = v; save(); atClose(); ta.focus(); ta.setSelectionRange(c, c);
+    var rb = ta.closest(".b-node").querySelector("[data-nr]"); if (rb && n.kind === "refine" && !n.busy) rb.disabled = !v.trim();
+  }
   function seg(attr, list, on) {
     return '<span class="bn-seg">' + list.map(function (o) { return '<button type="button" data-' + attr + '="' + o[0] + '"' + (String(on) === String(o[0]) ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>";
   }
@@ -1065,6 +1087,10 @@
       if (e.target.id === "ba-q") actsFilter(e.target.value);
       if (e.target.hasAttribute && e.target.hasAttribute("data-nt")) {
         var nn = nodeById(e.target.closest(".b-node").getAttribute("data-nid"));
+        if (nn) {
+          var cc = e.target.selectionStart, ch = e.target.value.charAt(cc - 1);
+          if (ch === "@" && MULTI[nn.kind]) atOpen(e.target, nn); else atClose();
+        }
         if (nn) { nn.text = e.target.value; save(); var rb = e.target.closest(".b-node").querySelector("[data-nr]"); if (rb && nn.kind === "refine" && !nn.busy) rb.disabled = !nn.text.trim(); }
       }
     });
@@ -1078,11 +1104,22 @@
         if (e.key === "Enter") { var f = actsFilter(e.target.value); if (f) actsPick(f.getAttribute("data-tool")); e.preventDefault(); }
         else if (e.key === "Escape") { actsClose(); e.stopPropagation(); }
       }
+      if (atM && e.target === atM.ta) {
+        var bs = atM.el.querySelectorAll("[data-at]");
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { atM.i = (atM.i + (e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length; bs.forEach(function (b, i) { b.classList.toggle("on", i === atM.i); }); e.preventDefault(); return; }
+        if (e.key === "Enter" || e.key === "Tab") { atPick(atM.i + 1); e.preventDefault(); return; }
+        if (e.key === "Escape") { atClose(); e.preventDefault(); e.stopPropagation(); return; }
+      }
       if (e.target.hasAttribute && e.target.hasAttribute("data-nt") && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
         var n2 = nodeById(e.target.closest(".b-node").getAttribute("data-nid")); if (n2) nodeRun(n2); e.preventDefault();
       }
     });
     root.addEventListener("change", function (e) { var u = e.target.getAttribute && e.target.getAttribute("data-use"); if (u && mix) mix.use[u] = e.target.value; });
+    root.addEventListener("pointerdown", function (e) {
+      var ab = e.target.closest && e.target.closest(".bn-at [data-at]");
+      if (ab) { e.preventDefault(); e.stopPropagation(); atPick(+ab.getAttribute("data-at")); return; }
+      if (atM && !e.target.closest(".bn-at")) atClose();
+    }, true);
     root.addEventListener("click", function (e) {
       var b = e.target.closest("[data-b]");
       if (b) {

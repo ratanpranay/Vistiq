@@ -342,6 +342,11 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       await p.mouse.move(pp[0], pp[1]); await p.mouse.down(); await p.mouse.move(nb[0], nb[1], { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(150);
       check("dropping another picture's + on a window connects it as @2", await p.evaluate((id) => { const n = window.VSBoard._state().nodes[0]; return n.ins.length === 2 && n.ins[1] === id && document.querySelectorAll(".b-node .bn-in").length === 2 && document.querySelectorAll("#b-links path.on").length === 2 && !document.querySelector("#b-acts:not([hidden])"); }, tid2),
         await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0])));
+      await p.click(".b-node textarea"); await p.keyboard.press("End"); await p.keyboard.type(" from @"); await p.waitForTimeout(80);
+      check("typing @ lists the window's pictures", await p.evaluate(() => document.querySelectorAll(".bn-at [data-at]").length === 2), "");
+      await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.waitForTimeout(60);
+      check("picking one puts @2 in the words", await p.evaluate(() => /from @2 $/.test(window.VSBoard._state().nodes[0].text) && !document.querySelector(".bn-at")), await p.evaluate(() => window.VSBoard._state().nodes[0].text));
+      await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.text = ""; window.VSBoard.render(); });
       await p.evaluate((id) => document.querySelector('.b-node [data-nin="' + id + '"]').click(), tid2); await p.waitForTimeout(100);
       check("× disconnects that picture from the window", await p.evaluate(() => window.VSBoard._state().nodes[0].ins.length === 1 && document.querySelectorAll("#b-links path.on").length === 1), "");
     }
