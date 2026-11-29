@@ -1558,3 +1558,32 @@ body.studio .s-btn{min-height:30px;font-size:12.5px}
 .w-links>span{text-align:center}.w-links .s-link{font-weight:600;color:#5b4bf5}
 .w-code{display:flex;gap:8px;justify-content:center;margin-top:14px}.w-code input{height:32px;border:1px solid #e3e3ea;border-radius:8px;padding:0 10px;font:inherit;width:220px}
 .w-codemsg{text-align:center;color:#1a9a4a;font-size:12.5px;margin-top:10px}
+.b-node.sel{border-color:#6d5df5;box-shadow:0 0 0 2px rgba(109,93,245,.35),0 8px 26px rgba(14,16,32,.14)}
+/* board 3D view window: navigator */
+.b-node .bn-nav{position:relative;height:118px;border-radius:9px;background:#d9d3cb center/cover;overflow:hidden;cursor:grab}
+.b-node .bn-nav:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.35))}
+.b-node .bn-nav svg{position:absolute;inset:0;width:100%;height:100%}
+.b-node .bn-nav span{position:absolute;right:8px;top:8px;font-size:10px;color:#333;background:rgba(255,255,255,.9);border-radius:10px;padding:2px 7px}
+.b-node .bn-ang{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.b-node .bn-ang button{height:26px;border-radius:6px;background:#f1f1f5;font-size:10.5px;color:#444;white-space:nowrap;overflow:hidden;padding:0 2px}
+.b-node .bn-ang button.on{background:#ece9fd;color:#5b4bf5;font-weight:600;box-shadow:inset 0 0 0 1.5px #6d5df5}
+.b-node .bn-col{display:flex;flex-direction:column;gap:4px}.b-node .bn-col .bn-seg{width:100%}.b-node .bn-col .bn-seg button{flex:1}
+.b-node .bn-adv{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f0f0f4;padding-top:8px;font-size:12px;color:#444;background:none}
+.b-node .bn-advb{display:flex;flex-direction:column;gap:6px}
+.b-node .bn-sl{display:grid;grid-template-columns:56px minmax(0,1fr) 34px;gap:6px;align-items:center;font-size:11px;color:#555}
+.b-node .bn-sl input{width:100%;accent-color:#6d5df5}.b-node .bn-sl em{font-style:normal;text-align:right;color:#777}
+/* Create panel, compact like the mockup (Nov 29 2026) */
+#p-create .s-work{padding:6px 8px;gap:8px;min-height:0}
+#p-create .s-work img,#p-create .s-work .s-wthumb{display:none}
+#p-create #c-refs-hint{display:none}
+#p-create .s-lockl em{display:none}
+#p-create .s-locks{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;background:#e9e9ef;border-radius:8px;padding:3px}
+#p-create .s-locks button{height:28px;min-height:0;padding:0 4px;border:0!important;border-radius:6px;background:transparent;box-shadow:none;justify-content:center;font-size:12px;flex-direction:row}
+#p-create .s-locks button svg,#p-create .s-locks button small{display:none!important}
+#p-create .s-locks button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#p-create .s-acts3{background:none;padding:0;gap:6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#p-create .s-acts3 .s-btn{height:30px;min-height:0;flex-direction:row;border-radius:8px;background:#e9e9ef;font-size:12px;font-weight:500;padding:0}
+#p-create .s-acts3 .s-btn svg,#p-create .s-acts3 .s-btn .m-ico{display:none}
+#p-create .s-acts3 .s-btn[hidden]{display:none}
+#p-create .s-rail-body{gap:12px}
+#p-create #c-text{min-height:0;height:84px}#p-create .s-locks button[hidden]{display:none}

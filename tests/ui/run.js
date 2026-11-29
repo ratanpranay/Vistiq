@@ -340,6 +340,13 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click(".b-node [data-nr]"); await p.waitForTimeout(100);
     check("a second run waits in the queue", await p.evaluate(() => (window.VSBoard._state().q || []).length === 1 && /1 waiting/.test(document.querySelector(".b-node [data-nr]").textContent)), await p.evaluate(() => document.querySelector(".b-node [data-nr]").textContent));
     await p.evaluate(() => { window.VSBoard._state().q = []; window.VSBoard._state().nodes.forEach((n) => { n.queued = 0; }); window.VSBoard.render(); });
+    // removing a tile takes its tool windows with it; Ctrl Z brings both back
+    await p.evaluate(() => { const st = window.VSBoard._state(); window.__nb = st.nodes.slice(); window.__busy = st.nodes.map((n) => n.busy); st.nodes.forEach((n) => { n.busy = false; }); st.sel = st.nodes[0].from; st.nodeLast = false; window.VSBoard.render(); });
+    await p.keyboard.press("Delete"); await p.waitForTimeout(100);
+    check("Delete removes the tile and its tool window", await p.evaluate(() => window.VSBoard._state().nodes.length === 0), String(await p.evaluate(() => window.VSBoard._state().nodes.length)));
+    await p.keyboard.press("Control+z"); await p.waitForTimeout(100);
+    check("Ctrl Z brings them back", await p.evaluate(() => window.VSBoard._state().nodes.length === 1 && window.VSBoard._state().tiles.some((t) => t.path === "C:/a/truck.png")), "");
+    await p.evaluate(() => { const st = window.VSBoard._state(); st.nodes = window.__nb; st.nodes.forEach((n, i) => { n.busy = window.__busy[i]; }); window.VSBoard.render(); });
     check("the board stays open", await p.evaluate(() => document.body.getAttribute("data-page")) === "board", "");
     await p.ev("studio-result", { id: "j1", index: 0, of: 2, result: { path: "C:/o/g1.png", name: "g1.png", w: 1600, h: 900, preview: img } });
     await p.waitForTimeout(100);
@@ -377,6 +384,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("right-click → 3D views opens a window next to that result", await p.evaluate((id) => window.VSBoard._state().nodes.some((n) => n.kind === "3d" && n.from === id), rid), "");
     await p.evaluate(() => { window.__lastJob = null; });
     const n3 = '.b-node[data-nid="' + await p.evaluate(() => window.VSBoard._state().nodes.find((n) => n.kind === "3d").id) + '"]';
+    await p.evaluate((sel) => document.querySelector(sel + " [data-nadv]").click(), n3); await p.waitForTimeout(80);
+    check("3D window: navigator, 8 angles, Advanced opens", await p.evaluate((sel) => !!document.querySelector(sel + " [data-nnav]") && document.querySelectorAll(sel + " .bn-ang button").length === 8 && !!document.querySelector(sel + " [data-n3p]"), n3), "");
+    if (process.env.WSHOT) await p.locator(n3).screenshot({ path: process.env.WSHOT + "/node3d.png" });
     await p.evaluate((sel) => { document.querySelector(sel + ' [data-n3="rear"]').click(); document.querySelector(sel + " [data-nr]").click(); }, n3); await p.waitForTimeout(300);
     const j3 = await p.evaluate(() => window.__lastJob);
     check("3D views runs that result to the view picked", !!j3 && j3.image === "C:/o/g2.png" && j3.view && j3.view.target === "rear", JSON.stringify(j3));

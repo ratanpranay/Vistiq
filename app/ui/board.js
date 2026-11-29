@@ -211,14 +211,23 @@
     if (a === "compare") { compare(tiles); return; }
     if (a === "mix" || a === "create") mixOpen(tiles);
   }
+  // Undo for removals (Ctrl/Cmd Z): the board as it was just before.
+  var undoStack = [];
+  function snap() { undoStack.push(JSON.stringify({ tiles: B.tiles, nodes: B.nodes || [] })); if (undoStack.length > 30) undoStack.shift(); }
+  function undo() {
+    var u = undoStack.pop(); if (!u) { VS().toast("Nothing to undo"); return; }
+    var o = JSON.parse(u); B.tiles = o.tiles; B.nodes = o.nodes; multi = []; lastHTML = null; save(); render(); VS().toast("Undone");
+  }
   function removeTiles(tiles) {
     var ids = tiles.filter(function (t) { return t.kind !== "live"; }).map(function (t) { return t.id; });
     if (!ids.length) return;
+    snap();
+    B.nodes = nodes().filter(function (n) { return ids.indexOf(n.from) < 0 || n.busy; });      // their tool windows go too
     B.tiles.forEach(function (k) { if (ids.indexOf(k.from) >= 0) { var p = byId(k.from); k.from = p && p.from || null; } });
     B.tiles = B.tiles.filter(function (k) { return ids.indexOf(k.id) < 0; });
     multi = []; if (ids.indexOf(B.sel) >= 0) B.sel = null; mixClose();
     lastHTML = null; save(); render();
-    if (ids.length > 1) VS().toast("Removed " + ids.length + " from the board (the files stay)");
+    VS().toast((ids.length > 1 ? "Removed " + ids.length : "Removed") + " · Ctrl Z brings it back");
   }
 
   // ---------------------------------------------------------------- mix
@@ -310,6 +319,10 @@
     cv.style.backgroundSize = (22 * v.z) + "px " + (22 * v.z) + "px";
     cv.style.backgroundPosition = v.x + "px " + v.y + "px";
     root.querySelector("#b-zoom").textContent = Math.round(v.z * 100) + "%";
+    if (acts && acts.x != null) {        // the tool list stays at the end of its line
+      var ael = root.querySelector("#b-acts");
+      if (ael && !ael.hidden) { ael.style.left = Math.round(v.x + acts.x * v.z) + "px"; ael.style.top = Math.round(v.y + acts.y * v.z - 20) + "px"; }
+    }
     // sharp zoom: tiles shown bigger than their small preview get the on-screen part from the full picture
     if (VS().sharpen) root.querySelectorAll(".b-pic > img[data-p]:not(.s-sharp)").forEach(function (im) { VS().sharpen(im.parentNode, im.getAttribute("data-p"), 0, 0, im); });
   }
@@ -472,6 +485,7 @@
                 ["sunset", "Sunset", "sunset light"], ["city", "Cityscape", "city lights at dusk"], ["night", "Night", "night lighting"]];
   var VIEWS3 = [["front-left", "Front ¾ L"], ["front", "Front"], ["front-right", "Front ¾ R"], ["left", "Side L"],
                 ["right", "Side R"], ["rear-left", "Rear ¾ L"], ["rear", "Rear"], ["rear-right", "Rear ¾ R"]];
+  var ANG3 = { front: 90, "front-left": 135, left: 180, "rear-left": 225, rear: 270, "rear-right": 315, right: 0, "front-right": 45 };
   var UPS = [["2", "2×"], ["4", "4×"], ["max", "Max"]];
   function nodes() { if (!B.nodes) B.nodes = []; return B.nodes; }
   function nodeById(id) { return nodes().filter(function (n) { return n.id === id; })[0] || null; }
@@ -527,6 +541,7 @@
   }
   function nodeClose(n) {
     if (n.busy) { VS().toast("Still working: it closes when done"); return; }
+    snap();
     B.nodes = nodes().filter(function (k) { return k !== n; });
     B.tiles.forEach(function (k) { if (k.via === n.id) delete k.via; });
     save(); render();
@@ -549,9 +564,17 @@
       body = '<textarea rows="2" data-nt placeholder="Which part, or a direction (optional), e.g. the door handle, sportier">' + esc(n.text || "") + "</textarea>" + vars;
       label = "Make variations";
     } else if (n.kind === "3d") {
-      body = '<div class="bn-chips">' + VIEWS3.map(function (v) { return '<button type="button" data-n3="' + v[0] + '"' + (n.view === v[0] ? ' class="on"' : "") + ">" + v[1] + "</button>"; }).join("") + "</div>" +
-        '<div class="bn-row"><span>Height</span>' + seg("nh", [["eye", "Eye"], ["high", "Above"], ["low", "Low"]], n.height) + "</div>" +
-        '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars || 1) + "</div>";
+      // Nov 2026: a small navigator: drag the dot round the ring (or pick an angle), Advanced folded.
+      var srcT = byId(n.from), th3 = srcT && thumbs[srcT.path], a3 = ANG3[n.view || "front-left"] || 135, rd = a3 * Math.PI / 180;
+      body = '<div class="bn-nav" data-nnav="1"' + (th3 && th3 !== "missing" ? ' style="background-image:url(' + th3 + ')"' : "") + '><svg viewBox="0 0 200 110"><ellipse cx="100" cy="74" rx="70" ry="20" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>' +
+        '<circle cx="' + (100 + 70 * Math.cos(rd)).toFixed(1) + '" cy="' + (74 + 20 * Math.sin(rd)).toFixed(1) + '" r="7" fill="#6d5df5" stroke="#fff" stroke-width="2.5"/></svg><span>drag to turn</span></div>' +
+        '<div class="bn-ang">' + VIEWS3.map(function (v) { return '<button type="button" data-n3="' + v[0] + '"' + ((n.view || "front-left") === v[0] ? ' class="on"' : "") + ">" + v[1] + "</button>"; }).join("") + "</div>" +
+        '<div class="bn-col"><span class="bn-lab">Height</span>' + seg("nh", [["eye", "Eye"], ["high", "Above"], ["low", "Low"]], n.height || "eye") + "</div>" +
+        '<div class="bn-col"><span class="bn-lab">Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars || 1) + "</div>" +
+        '<button type="button" class="bn-adv" data-nadv="1">Advanced<span>' + (n.adv ? "▴" : "▾") + "</span></button>" +
+        (n.adv ? '<div class="bn-advb"><label class="bn-sl"><span>Height</span><input type="range" min="-30" max="75" step="1" data-n3p value="' + (n.pitch != null ? n.pitch : ({ eye: 0, high: 25, low: -20 }[n.height || "eye"])) + '"><em>' + (n.pitch != null ? n.pitch : ({ eye: 0, high: 25, low: -20 }[n.height || "eye"])) + "°</em></label>" +
+          '<label class="bn-sl"><span>Distance</span><input type="range" min="-1" max="1" step="0.1" data-n3d value="' + (n.dist || 0) + '"><em>' + (n.dist || 0) + "</em></label>" +
+          '<div class="bn-col"><span class="bn-lab">Lens</span>' + seg("nlens", [["wide", "Wide"], ["normal", "Normal"], ["tele", "Tele"]], n.lens || "normal") + "</div></div>" : "");
       label = "Make view";
     } else if (n.kind === "upscale") {
       body = '<div class="bn-row"><span>Size</span>' + seg("nu", UPS, n.scale) + "</div>";
@@ -562,7 +585,7 @@
       // the engine as three tiles (Nov 2026: was a plain dropdown)
       var en = nodeEngine(n), up = n.kind === "upscale", k = up ? 1 : (n.vars || 1);
       var opts = [];
-      if (up || VS().S.status.local_ready) opts.push(["", up ? "Only upscale" : "Local", "Free"]);
+      if (up || VS().S.status.local_ready) opts.push(["", "Local", up ? "Upscale · free" : "Free"]);
       ["standard", "pro"].forEach(function (e) {
         var cr = oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
         opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
@@ -574,7 +597,7 @@
     var st = n.busy ? '<div class="bn-prog"><i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(n.status || "Working") + "</div>" :
       (n.err ? '<div class="bn-err">' + esc(n.err) + "</div>" : '<div class="bn-est">' + esc(nodeEta(n)) + "</div>");
     var done = (n.made || 0) > 0;
-    return '<div class="b-node' + (n.busy ? " busy" : "") + '" data-nid="' + n.id + '" style="left:' + n.x + "px;top:" + n.y + "px;width:" + NODE_W + 'px">' +
+    return '<div class="b-node' + (n.busy ? " busy" : "") + (B.selNode === n.id ? " sel" : "") + '" data-nid="' + n.id + '" style="left:' + n.x + "px;top:" + n.y + "px;width:" + NODE_W + 'px">' +
       '<div class="bn-h" data-nh="' + n.id + '"><button type="button" class="bn-back" data-nback title="Back to the tools (pick another)"' + (n.busy ? " disabled" : "") + '>‹</button><span class="bn-ic">' + tl[1] + "</span><b>" + tl[2] +
       '</b><button type="button" class="bn-x" data-nx title="Close">×</button></div>' +
       '<div class="bn-b">' + body + '<button type="button" class="bn-run" data-nr' + ((n.busy && n.kind === "upscale") || !can ? " disabled" : "") + ">" +
@@ -794,8 +817,8 @@
       S.create.source = "image"; V.setImage(p, "src", info); S.boardFrom = t.id; p.refs = [];
       var extra = { mask: null, refs: [], instant: false };
       if (n.kind === "3d") {
-        var hgt = { eye: 0, high: 25, low: -20 }[n.height] || 0;
-        extra = Object.assign(extra, { view: { yaw: 0, pitch: hgt, dist: 0, lens: "normal", target: n.view, cabin: null }, text: "", preset: "", variations: n.vars || 1,
+        var hgt = n.pitch != null ? +n.pitch : ({ eye: 0, high: 25, low: -20 }[n.height] || 0);
+        extra = Object.assign(extra, { view: { yaw: 0, pitch: hgt, dist: +(n.dist || 0), lens: n.lens || "normal", target: n.view || "front-left", cabin: null }, text: "", preset: "", variations: n.vars || 1,
                                        res: p.res === "512" ? "1k" : p.res });
       } else {
         p.text = text; p.vars = n.vars; extra = Object.assign(extra, { text: text, variations: n.vars });
@@ -868,7 +891,7 @@
     else if (a === "copy") copyTiles(chosen(t));
     else if (a === "cover") call("studio_project_cover", P.id, t.path).then(function () { V.toast("Cover of “" + P.name + "”"); });
     else if (a === "move") moveMenu(chosen(t));
-    else if (a === "remove") { B.tiles = B.tiles.filter(function (k) { return k !== t; }); B.tiles.forEach(function (k) { if (k.from === t.id) k.from = t.from || null; }); save(); render(); }
+    else if (a === "remove") { removeTiles([t]); }
   }
 
   // ---------------------------------------------------------------- copy, paste, move between projects
@@ -968,11 +991,24 @@
 
   // ---------------------------------------------------------------- input
 
+  function markNodeSel() { root.querySelectorAll(".b-node").forEach(function (el) { el.classList.toggle("sel", el.getAttribute("data-nid") === B.selNode); }); }
+  function navPick(el, ev) {
+    var n = nodeById(el.closest(".b-node").getAttribute("data-nid")); if (!n || n.busy) return;
+    var r = el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200 - 100, y = ((ev.clientY - r.top) / r.height * 110 - 74) * 3.5;
+    var a = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, best = null, bd = 999;
+    Object.keys(ANG3).forEach(function (k) { var d = Math.abs(((a - ANG3[k]) + 540) % 360 - 180); if (d < bd) { bd = d; best = k; } });
+    if (best && best !== n.view) { n.view = best; save(); renderNodes(); }
+  }
   var spaceDown = false, userSel = false;     // a tile picked by the user (not just the newest)
   function wire() {
     var cv = root.querySelector("#b-cv"), drag = null;
     document.addEventListener("keyup", function (e) { if (e.key === " ") { spaceDown = false; cv.classList.remove("pan"); } });
     root.addEventListener("input", function (e) {
+      if (e.target.hasAttribute && (e.target.hasAttribute("data-n3p") || e.target.hasAttribute("data-n3d"))) {
+        var n3 = nodeById(e.target.closest(".b-node").getAttribute("data-nid"));
+        if (n3) { if (e.target.hasAttribute("data-n3p")) n3.pitch = +e.target.value; else n3.dist = +e.target.value; var em = e.target.parentNode.querySelector("em"); if (em) em.textContent = e.target.value + (e.target.hasAttribute("data-n3p") ? "°" : ""); save(); }
+        return;
+      }
       if (e.target.id === "bm-text" && mix) mix.text = e.target.value;
       if (e.target.id === "ba-q") actsFilter(e.target.value);
       if (e.target.hasAttribute && e.target.hasAttribute("data-nt")) {
@@ -1040,7 +1076,9 @@
         else if (nb.hasAttribute("data-nv")) n.vars = +nb.getAttribute("data-nv");
         else if (nb.hasAttribute("data-nl")) n.light = nb.getAttribute("data-nl");
         else if (nb.hasAttribute("data-n3")) n.view = nb.getAttribute("data-n3");
-        else if (nb.hasAttribute("data-nh")) n.height = nb.getAttribute("data-nh");
+        else if (nb.hasAttribute("data-nh")) { n.height = nb.getAttribute("data-nh"); n.pitch = null; }
+        else if (nb.hasAttribute("data-nadv")) n.adv = !n.adv;
+        else if (nb.hasAttribute("data-nlens")) n.lens = nb.getAttribute("data-nlens");
         else if (nb.hasAttribute("data-nu")) n.scale = nb.getAttribute("data-nu");
         else if (nb.hasAttribute("data-neng")) n.engine = nb.getAttribute("data-neng");
         save(); renderNodes(); return;
@@ -1088,7 +1126,7 @@
       }
       var nh = e.button === 0 && e.target.closest(".bn-h");
       if (nh && !e.target.closest("button")) {          // a tool window moves by its title
-        var nd = nodeById(nh.getAttribute("data-nh")); if (nd) B.selNode = nd.id;
+        var nd = nodeById(nh.getAttribute("data-nh")); if (nd) { B.selNode = nd.id; B.nodeLast = true; markNodeSel(); }
         if (nd) { drag = { node: nd, sx: e.clientX, sy: e.clientY, x: nd.x, y: nd.y, moved: false }; cv.setPointerCapture(e.pointerId); }
         return;
       }
@@ -1098,8 +1136,12 @@
         if (gn && gn.slots && gn.slots[gi]) { drag = { ghost: gn.slots[gi], node: null, sx: e.clientX, sy: e.clientY, x: gn.slots[gi].x, y: gn.slots[gi].y, moved: false }; cv.setPointerCapture(e.pointerId); }
         return;
       }
+      var nv = e.button === 0 && e.target.closest("[data-nnav]");
+      if (nv) { navPick(nv, e); var mv = function (ev) { var cur = document.querySelector('.b-node[data-nid="' + nv.closest(".b-node").getAttribute("data-nid") + '"] [data-nnav]'); if (cur) navPick(cur, ev); };
+        var up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); };
+        document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); e.stopPropagation(); return; }
       var tn = e.target.closest(".b-node");
-      if (tn) { menu.hidden = true; if (B.selNode !== tn.getAttribute("data-nid")) { B.selNode = tn.getAttribute("data-nid"); svgEl.innerHTML = linksSVG(); } return; }      // typing and buttons in a tool window
+      if (tn) { menu.hidden = true; B.nodeLast = true; if (B.selNode !== tn.getAttribute("data-nid")) { B.selNode = tn.getAttribute("data-nid"); svgEl.innerHTML = linksSVG(); markNodeSel(); } return; }      // typing and buttons in a tool window
       if (e.target.closest("button")) return;
       menu.hidden = true;
       var fh = e.button === 0 && e.target.closest(".b-fh");
@@ -1120,7 +1162,7 @@
       }
       if (t && multi.length && multi.indexOf(t.id) < 0) { multi = []; lastHTML = null; }
       if (t) userSel = true;
-      if (t) { B.sel = t.id; el.parentNode && world.querySelectorAll(".b-tile.sel").forEach(function (n) { n.classList.remove("sel"); }); el.classList.add("sel"); }
+      if (t) { B.sel = t.id; B.nodeLast = false; el.parentNode && world.querySelectorAll(".b-tile.sel").forEach(function (n) { n.classList.remove("sel"); }); el.classList.add("sel"); }
       // Empty canvas: drag selects (a box); Space or the middle button pans.
       var pan = !t && (e.button === 1 || spaceDown);
       var group = t && multi.length > 1 && multi.indexOf(t.id) >= 0 ? multi.map(byId).filter(Boolean).map(function (k) { return { k: k, x: k.x, y: k.y }; }) : null;
@@ -1228,6 +1270,8 @@
         if (!clip) img();
         else call("studio_clip_seq").then(function (n) { if (clip.seq > 0 && n && n !== clip.seq) { VS().S.tileClip = null; img(); } else pasteTiles(); });
       }
+      else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+      else if ((e.key === "Delete" || e.key === "Backspace") && B.selNode && nodeById(B.selNode) && (!B.sel || B.nodeLast)) { nodeClose(nodeById(B.selNode)); B.selNode = null; }
       else if ((e.key === "Delete" || e.key === "Backspace") && B.sel && B.sel !== "live") { var t = byId(B.sel); if (t) menuAction("remove", t); }
       else if (e.key === "Enter" && B.sel) { var s = byId(B.sel); if (s) open(s); }
     });
