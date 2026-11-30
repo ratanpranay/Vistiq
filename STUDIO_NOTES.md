@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.6.6
+- Board: Standard and Pro runs start at once, side by side; Local runs one at a time and the next waits. Every run shows its placeholders straight away (waiting ones say so, with the time).
+- Board: dragging a picture's line near a tool window snaps onto it.
+- Board: no line from a tool window to the pictures it made.
+
 ## 0.6.5
 - Library and Assets open at once: grey boxes first, the pictures fill in a few at a time.
 - Board: Refine, Relight and Variations windows take up to 4 pictures. Drop a picture's + on a window to connect it, × to disconnect, drag to reorder.
