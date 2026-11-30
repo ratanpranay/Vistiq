@@ -1662,3 +1662,16 @@ img.tph{background:linear-gradient(100deg,#e6e7ee 30%,#f1f2f6 50%,#e6e7ee 70%);b
 /* dragging a picture's line onto a tool window: it snaps */
 .b-node.snap{box-shadow:0 0 0 3px #6d5df5,0 10px 30px rgba(109,93,245,.28)!important;transform:scale(1.015);transition:transform .12s,box-shadow .12s}
 #b-links path.drag.snapped{stroke:#6d5df5!important;stroke-dasharray:none!important;stroke-width:2.5}
+/* settings centred again */
+#p-settings .s-scroll{max-width:none;padding-left:max(24px,calc((100% - 820px)/2));padding-right:max(24px,calc((100% - 820px)/2))}
+/* @ tags on a window's lines: click to disconnect */
+#b-wtags{position:absolute;left:0;top:0;width:0;height:0}
+.b-wtag{position:absolute;transform:translate(-50%,-50%);height:22px;min-width:30px;padding:0 7px;border-radius:11px;border:2px solid #fff;background:#6d5df5;color:#fff;font:600 11px/18px inherit;cursor:pointer;box-shadow:0 2px 6px rgba(40,30,120,.25);z-index:3}
+.b-wtag i{display:none;font-style:normal;font-size:15px;line-height:17px}
+.b-wtag:hover{background:#e5484d}.b-wtag:hover b{display:none}.b-wtag:hover i{display:inline}
+/* what made a picture, under a selected tile */
+.b-info{position:absolute;left:0;right:0;top:100%;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;font-size:11px;line-height:1.35;color:#6b6f80;pointer-events:none}
+.b-info b{font-weight:600;color:#33364a}
+.b-info i{font-style:normal;padding:0 6px;border-radius:6px;background:#eceef3;color:#555}
+.b-info i.e-standard{background:#e6f0ff;color:#2f62d6}.b-info i.e-pro{background:#efe9ff;color:#5b3fd9}.b-info i.e-local{background:#e8f6ec;color:#2b8a4a}
+.b-info span{flex-basis:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}

@@ -415,8 +415,8 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click(".b-node [data-nr]"); await p.waitForTimeout(300);
     const plan = await p.evaluate(() => { const B = window.VSBoard._state(), n = B.nodes[0], blk = B.tiles.find((t) => t.id === "blk");
       const prev = Math.max(...B.tiles.filter((t) => t.via === n.id).map((t) => t.y));
-      return { slots: window.VSBoard._runs()[0].slots, prev, blk: [blk.x, blk.y] }; });
-    check("a new run starts below the earlier results and clear of a tile in the way", plan.slots[0].y > plan.prev && plan.slots.every((g) => !(g.x < plan.blk[0] + 300 && g.x + g.w > plan.blk[0] && g.y < plan.blk[1] + 200 && g.y + g.h + 30 > plan.blk[1])), JSON.stringify(plan));
+      return { slots: window.VSBoard._runs()[0].slots, prev, prevX: Math.max(...B.tiles.filter((t) => t.via === n.id).map((t) => t.x)), blk: [blk.x, blk.y] }; });
+    check("a new run fills the same row of 4 after the earlier results, clear of a tile in the way", plan.slots[0].y === plan.prev && plan.slots[0].x > plan.prevX && plan.slots.every((g) => !(g.x < plan.blk[0] + 300 && g.x + g.w > plan.blk[0] && g.y < plan.blk[1] + 200 && g.y + g.h + 30 > plan.blk[1])), JSON.stringify(plan));
     const gb = await p.evaluate(() => { const r = document.querySelector(".b-ghost").getBoundingClientRect(); return [r.x + 40, r.y + 60]; });
     await p.mouse.move(gb[0], gb[1]); await p.mouse.down(); await p.mouse.move(gb[0] + 120, gb[1] + 90, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(80);
     check("a placeholder can be dragged", await p.evaluate((pl) => window.VSBoard._runs()[0].slots[0].x > pl.slots[0].x, plan), "");
@@ -427,6 +427,8 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.ev("studio-result", { id: "j1", index: 1, of: 2, result: { path: "C:/o/g4.png", name: "g4.png", w: 1600, h: 900, preview: img } });
     await p.ev("studio-job", { id: "j1", state: "done" }); await p.waitForTimeout(700);
     await p.evaluate(() => { const B = window.VSBoard._state(); B.tiles = B.tiles.filter((t) => !["C:/o/g3.png", "C:/o/g4.png", "C:/a/blk.png"].includes(t.path)); window.VSBoard.render(); });
+    check("a picture made here shows what made it when selected", await p.evaluate(() => { const B = window.VSBoard._state(), t = B.tiles.find((x) => x.path === "C:/o/g2.png"); B.sel = t.id; window.VSBoard.render(); const el = document.querySelector('.b-tile[data-id="' + t.id + '"] .b-info'); return !!el && /Refine/.test(el.textContent) && /Local/.test(el.textContent) && /golden hour light/.test(el.textContent); }), "");
+    check("the line into a window has a clickable @1 tag", await p.evaluate(() => !!document.querySelector("#b-wtags [data-wdis]")), "");
     check("lines: tile → window only, no line out to its results", await p.evaluate(() => document.querySelectorAll("#b-links path.on").length) === 1, "");
     // Right-click a result → 3D views: same kind of window, chained.
     const rid = await p.evaluate(() => window.VSBoard._state().tiles.find((t) => t.path === "C:/o/g2.png").id);

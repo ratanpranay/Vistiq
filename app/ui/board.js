@@ -149,8 +149,10 @@
     if (th === undefined) { thumbs[t.path] = null; call("studio_thumb", t.path).then(function (d) { thumbs[t.path] = d || "missing"; render(); }); }
     var pic = th && th !== "missing" ? '<div class="b-pic"><img data-p="' + esc(t.path) + '" src="' + th + '" alt=""></div>' : '<div class="b-empty">' + (th === "missing" ? "File moved or deleted" : "") + "</div>";
     pic = pic.replace('class="b-pic"', 'class="b-pic" style="height:' + shape(t)[1] + 'px"').replace('class="b-empty"', 'class="b-empty" style="height:' + shape(t)[1] + 'px"');
+    var inf = sel.indexOf(" sel") >= 0 && t.info ? '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" +
+      (t.info.text ? "<span>" + esc(t.info.text.length > 140 ? t.info.text.slice(0, 140) + "…" : t.info.text) + "</span>" : "") + "</div>" : "";
     return '<div class="b-tile' + sel + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
-      '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + badge +
+      '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + badge + inf +
       (t.path ? '<button type="button" class="b-port" data-port="' + t.id + '" title="Drag out for Refine, Relight, Variations, 3D views, Upscale"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>' : "") + "</div>";
   }
 
@@ -311,6 +313,7 @@
     cv.style.backgroundSize = (22 * v.z) + "px " + (22 * v.z) + "px";
     cv.style.backgroundPosition = v.x + "px " + v.y + "px";
     root.querySelector("#b-zoom").textContent = Math.round(v.z * 100) + "%";
+    if (menu && !menu.hidden && (menu.vx !== v.x || menu.vy !== v.y || menu.vz !== v.z)) menu.hidden = true;     // a right-click menu doesn't float off its picture
     if (acts && acts.x != null) {        // the tool list stays at the end of its line
       var ael = root.querySelector("#b-acts");
       if (ael && !ael.hidden) { ael.style.left = Math.round(v.x + acts.x * v.z) + "px"; ael.style.top = Math.round(v.y + acts.y * v.z - 20) + "px"; }
@@ -383,7 +386,7 @@
   function add(info, from) {
     if (!info) return null;
     var t = { id: uid(), kind: from ? "result" : "image", path: info.path, name: info.name, w: info.w, h: info.h,
-              from: from || null, made: Date.now() };
+              from: from || null, made: Date.now(), info: info.info || null };
     place(t, from);
     if (info.preview) thumbs[t.path] = info.preview;
     B.tiles.push(t); B.sel = t.id; save(); render(); show(t);
@@ -442,7 +445,7 @@
 
   function addResult(c, from) {
     if (!c || has(c.path)) return;
-    add({ path: c.path, name: c.name, w: c.w, h: c.h }, from && byId(from) ? from : null);
+    add({ path: c.path, name: c.name, w: c.w, h: c.h, info: infoOf(c.meta) }, from && byId(from) ? from : null);
   }
 
   function has(path) { return B.tiles.some(function (t) { return t.path === path; }); }
@@ -702,8 +705,9 @@
     var src = byId(n.from), w = src ? tileW(src) : W, h = src ? tileH(src) : PH + 30;
     var mine = B.tiles.filter(function (k) { return k.via === n.id; });
     var pend = RUNS.filter(function (r) { return r !== run && r.slots; });
-    var bottoms = mine.map(function (k) { return k.y + tileH(k); }).concat(pend.filter(function (r) { return r.n === n; }).map(function (r) { return Math.max.apply(null, r.slots.map(function (g) { return g.y + g.h + 30; })); }));
-    var x0 = n.x + NODE_W + 70, y0 = bottoms.length ? Math.max.apply(null, bottoms) + 30 : n.y;
+    // Nov 30 2026: a grid of 4 per row to the right of the window, filled in order (1 2 3 4, then the next
+    // row): a new run takes the next free cells, whichever engine made the ones before.
+    var x0 = n.x + NODE_W + 70, y0 = n.gy != null && (mine.length || pend.some(function (r) { return r.n === n; })) ? n.gy : (n.gy = n.y);
     var rects = B.tiles.filter(function (k) { return k.kind !== "frame" && (k.kind !== "live" || liveInWorld()); })
       .map(function (k) { return [k.x, k.y, tileW(k), tileH(k)]; })
       .concat(nodes().filter(function (m) { return m !== n; }).map(function (m) { return [m.x, m.y, NODE_W, 300]; }))
@@ -711,14 +715,11 @@
         return m.slots.slice(m.got || 0).map(function (g) { return [g.x, g.y, g.w, g.h + 30]; }); })))
       .concat([].concat.apply([], pend.map(function (r) { return r.slots.slice(r.got).map(function (g) { return [g.x, g.y, g.w, g.h + 30]; }); })));
     var hit = function (x, y) { return rects.some(function (r) { return r[0] < x + w + 15 && r[0] + r[2] + 15 > x && r[1] < y + h + 15 && r[1] + r[3] + 15 > y; }); };
-    for (var tries = 0; tries < 80; tries++) {
-      var clear = true;
-      for (var i = 0; i < want && clear; i++) if (hit(x0 + (i % 4) * (w + 30), y0 + Math.floor(i / 4) * (h + 30))) clear = false;
-      if (clear) break;
-      y0 += 40;
-    }
     var out = [];
-    for (var j = 0; j < want; j++) out.push({ x: x0 + (j % 4) * (w + 30), y: y0 + Math.floor(j / 4) * (h + 30), w: w, h: h - 30 });
+    for (var idx = 0; out.length < want && idx < 400; idx++) {
+      var cx = x0 + (idx % 4) * (w + 30), cy = y0 + Math.floor(idx / 4) * (h + 30);
+      if (!hit(cx, cy)) { out.push({ x: cx, y: cy, w: w, h: h - 30 }); rects.push([cx, cy, w, h]); }
+    }
     (run || n).slots = out;
   }
   // Where the pictures of a run will land: a placeholder each, at the end of the line, until they come.
@@ -783,7 +784,7 @@
     return nodeById(B.selNode) ? B.selNode : ns[ns.length - 1].id;
   }
   function nodeLinks() {
-    var d = "";
+    var d = "", tags = "";
     // one dot where the lines leave each tile (they all start from the same point, as in Vizcom)
     var from = {};
     nodes().forEach(function (n) { insOf(n).forEach(function (id) { from[id] = byId(id); }); });
@@ -798,7 +799,8 @@
         var x1 = p.x + tileW(p), y1 = p.y + tileH(p) / 2, x2 = n.x, y2 = n.y + 22, mx = (x1 + x2) / 2;
         var cls = (n.id === selNodeId() ? "on dk" : "on gr") + (i ? " ref" : "");
         d += '<path class="' + cls + '" d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + "," + mx + " " + y2 + "," + x2 + " " + y2 + '"/>';
-        if (ins.length > 1) { var lx = (x1 + x2) / 2, ly = (y1 + y2) / 2; d += '<g class="b-wtag"><circle cx="' + lx + '" cy="' + ly + '" r="10"/><text x="' + lx + '" y="' + (ly + 3.5) + '" text-anchor="middle">@' + (i + 1) + "</text></g>"; }
+        // a small @1 / @2 on the line: click it to disconnect that picture (shows − on hover)
+        if (MULTI[n.kind] || ins.length > 1) tags += '<button type="button" class="b-wtag" data-wdis="' + n.id + "|" + id + '" title="Disconnect @' + (i + 1) + '" style="left:' + (x1 + x2) / 2 + "px;top:" + (y1 + y2) / 2 + 'px"><b>@' + (i + 1) + "</b><i>−</i></button>";
       });
       var g0 = ghosts(n)[0];
       if (g0 && !B.tiles.some(function (k) { return k.via === n.id; })) {
@@ -812,6 +814,9 @@
       var c1 = at.x + tileW(at), e1 = at.y + tileH(at) / 2, c2 = acts.x, e2 = acts.y + 22, cm = (c1 + c2) / 2;
       d += '<path class="on drag" d="M' + c1 + " " + e1 + " C" + cm + " " + e1 + "," + cm + " " + e2 + "," + c2 + " " + e2 + '"/>';
     }
+    var tb = world && world.querySelector("#b-wtags");
+    if (world && !tb) { tb = document.createElement("div"); tb.id = "b-wtags"; world.appendChild(tb); }
+    if (tb && tb.getAttribute("data-h") !== tags) { tb.innerHTML = tags; tb.setAttribute("data-h", tags); }
     return d;
   }
 
@@ -847,7 +852,7 @@
   function nodeResult(n, res, r) {
     if (!res || !res.path || has(res.path)) return;
     var src = byId(n.from);
-    var t = { id: uid(), kind: "result", path: res.path, name: res.name, w: res.w, h: res.h, from: src ? src.id : null, via: n.id, made: Date.now() };
+    var t = { id: uid(), kind: "result", path: res.path, name: res.name, w: res.w, h: res.h, from: src ? src.id : null, via: n.id, made: Date.now(), info: infoOf(res.meta, r) || (n.kind === "upscale" ? { what: "Upscale", eng: nodeEngine(n) || "local", text: "" } : null) };
     var g = r ? (r.slots[r.got] || slot(n, B.tiles.filter(function (k) { return k.via === n.id; }).length)) : (n.slots && n.slots[n.got || 0] || slot(n, B.tiles.filter(function (k) { return k.via === n.id; }).length));
     if (r) r.got++;
     t.x = g.x; t.y = g.y;
@@ -1034,7 +1039,7 @@
                             ["copy", "Copy<k>Ctrl C</k>"], ["move", "Move to project…"], ["cover", "Use as project cover"], ["-"], ["remove", "Remove from board"]);
     menu.onclick = null;
     menu.innerHTML = items.map(function (i) { return i[0] === "-" ? "<hr>" : '<button type="button" data-m="' + i[0] + '">' + i[1] + "</button>"; }).join("");
-    menu.hidden = false;
+    menu.hidden = false; menu.vx = B.view.x; menu.vy = B.view.y; menu.vz = B.view.z;
     var r = root.getBoundingClientRect();
     menu.style.left = Math.min(x - r.left, r.width - 210) + "px";
     menu.style.top = Math.min(y - r.top, r.height - menu.offsetHeight - 10) + "px";
@@ -1045,7 +1050,7 @@
     var few = multi.length <= 4;
     menu.innerHTML = (few ? '<button type="button" data-g="mix">✦ Mix…<kbd>Q</kbd></button><button type="button" data-g="compare">⇆ Compare side by side</button><hr>' : "") +
       '<button type="button" data-g="remove">Remove ' + multi.length + " from board<kbd>Del</kbd></button>";
-    menu.hidden = false;
+    menu.hidden = false; menu.vx = B.view.x; menu.vy = B.view.y; menu.vz = B.view.z;
     var r = root.getBoundingClientRect();
     menu.style.left = Math.min(x - r.left, r.width - 210) + "px";
     menu.style.top = Math.min(y - r.top, r.height - menu.offsetHeight - 10) + "px";
@@ -1071,7 +1076,14 @@
   // Tiles (a picture and its layers; layers are kept per picture, so they come along) go from one
   // project to another; what was made from them stays behind unless it is copied too.
   function chosen(t) { return multi.length > 1 && multi.indexOf(t.id) >= 0 ? multi.map(byId).filter(Boolean) : [t]; }
-  function clean(t) { return { kind: t.kind, path: t.path, name: t.name, w: t.w, h: t.h, x: t.x, y: t.y, made: t.made, from: t.from || null, id: t.id }; }
+  function clean(t) { return { kind: t.kind, path: t.path, name: t.name, w: t.w, h: t.h, x: t.x, y: t.y, made: t.made, from: t.from || null, id: t.id, info: t.info || null }; }
+  // What made a picture, from its saved details: shown small under the tile when it is selected.
+  function infoOf(meta, r) {
+    if (r) return { what: (toolOf(r.n.kind) || ["", "", r.n.kind])[2] + (r.n.kind === "relight" && r.m.light ? " · " + ((LIGHTS.filter(function (l) { return l[0] === r.m.light; })[0] || [])[1] || "") : ""), eng: r.eng || "local", text: r.n.kind === "3d" ? (r.m.view || "front-left").replace("-", " ") + " view" : (r.m.text || "").trim() };
+    if (!meta) return null;
+    var what = meta.kind === "upscale" ? "Upscale" : meta.view ? "3D view" : meta.instant ? "Instant render" : meta.painted ? "Edit of an area" : "Create";
+    return { what: what, eng: meta.engine || "local", text: meta.view ? "" : (meta.text || "") };
+  }
   function copyTiles(list) {
     list = list.filter(function (t) { return t.path; }); if (!list.length) return;
     var S = VS().S;
@@ -1102,7 +1114,7 @@
       if (!others.length) { VS().toast("Make another project first (Projects → New project)"); return; }
       menu.innerHTML = '<div class="b-mt">Move ' + (list.length > 1 ? list.length + " pictures" : "to") + "</div>" + others.map(function (p) {
         return '<button type="button" data-mp="' + esc(p.id) + '">' + esc(p.name) + "<small>" + p.count + "</small></button>"; }).join("");
-      menu.hidden = false;
+      menu.hidden = false; menu.vx = B.view.x; menu.vy = B.view.y; menu.vz = B.view.z;
       menu.onclick = function (e) {
         var b = e.target.closest("[data-mp]"); if (!b) return;
         menu.hidden = true; menu.onclick = null;
@@ -1272,6 +1284,8 @@
       if (tb) { actsPick(tb.getAttribute("data-tool")); return; }
       if (e.target.closest("#b-acts") || e.target.closest(".b-port")) return;
       if (acts && Date.now() - (acts.at || 0) > 250) actsClose();      // (not the click that ends the drag that opened it)
+      var wd = e.target.closest("[data-wdis]");
+      if (wd) { var pr = wd.getAttribute("data-wdis").split("|"), wn = nodeById(pr[0]); if (wn) disconnect(wn, pr[1]); return; }
       var ne = e.target.closest(".b-node");
       if (ne) {
         var n = nodeById(ne.getAttribute("data-nid")), nb = e.target.closest("button");
