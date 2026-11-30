@@ -532,7 +532,8 @@
     return n;
   }
   function nodeClose(n) {
-    if (n.busy) { VS().toast("Still working: it closes when done"); return; }
+    RUNS = RUNS.filter(function (r) { return r.n !== n || r.state === "run"; });
+    if (n.busy) { VS().toast("Still working: it closes when done"); render(); return; }
     snap();
     B.nodes = nodes().filter(function (k) { return k !== n; });
     B.tiles.forEach(function (k) { if (k.via === n.id) delete k.via; });
@@ -655,14 +656,17 @@
         return '<button type="button" data-neng="' + o[0] + '"' + (en === o[0] ? ' class="on"' : "") + "><b>" + o[1] + "</b><small>" + o[2] + "</small></button>";
       }).join("") + "</div></div>";
     }
-    var st = n.busy ? '<div class="bn-prog"><i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(n.status || "Working") + "</div>" :
+    var nr = n.kind !== "upscale" ? runsOf(n) : [], nrun = nr.filter(function (r) { return r.state === "run"; }).length;
+    var st = n.kind !== "upscale" && nr.length ? '<div class="bn-prog"><i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i></div><div class="bn-est">' +
+        (nrun ? nrun + (nrun > 1 ? " runs" : " run") + " making" : "") + (nrun && n.waiting ? " · " : "") + (n.waiting ? n.waiting + " waiting for Local" : "") + "</div>" :
+      n.busy ? '<div class="bn-prog"><i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(n.status || "Working") + "</div>" :
       (n.err ? '<div class="bn-err">' + esc(n.err) + "</div>" : '<div class="bn-est">' + esc(nodeEta(n)) + "</div>");
     var done = (n.made || 0) > 0;
     return '<div class="b-node' + (n.busy ? " busy" : "") + (B.selNode === n.id ? " sel" : "") + '" data-nid="' + n.id + '" style="left:' + n.x + "px;top:" + n.y + "px;width:" + NODE_W + 'px">' +
       '<div class="bn-h" data-nh="' + n.id + '"><button type="button" class="bn-back" data-nback title="Back to the tools (pick another)"' + (n.busy ? " disabled" : "") + '>‹</button><span class="bn-ic">' + tl[1] + "</span><b>" + tl[2] +
       '</b><button type="button" class="bn-x" data-nx title="Close">×</button></div>' +
       '<div class="bn-b">' + body + '<button type="button" class="bn-run" data-nr' + ((n.busy && n.kind === "upscale") || !can ? " disabled" : "") + ">" +
-        (n.busy || n.queued ? (n.kind === "upscale" ? "Working…" : "Queue another" + (n.queued ? " · " + n.queued + " waiting" : "")) : done ? label + " again" : label) + "</button>" + st + "</div></div>";
+        (n.kind === "upscale" ? (n.busy || n.queued ? "Working…" : done ? label + " again" : label) : (n.busy || n.waiting) ? label + " another" : done ? label + " again" : label) + "</button>" + st + "</div></div>";
   }
   // How long a run takes, from earlier runs on this computer (as Create shows it).
   function mmss(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2); }
@@ -694,15 +698,18 @@
   }
   // Where a run's pictures go (Nov 2026): a new run starts on a new row below the window's earlier pictures, and the
   // whole block moves down until it is clear of every tile and window (also ones you moved into the way).
-  function planRun(n, want) {
+  function planRun(n, want, run) {
     var src = byId(n.from), w = src ? tileW(src) : W, h = src ? tileH(src) : PH + 30;
     var mine = B.tiles.filter(function (k) { return k.via === n.id; });
-    var x0 = n.x + NODE_W + 70, y0 = mine.length ? Math.max.apply(null, mine.map(function (k) { return k.y + tileH(k); })) + 30 : n.y;
+    var pend = RUNS.filter(function (r) { return r !== run && r.slots; });
+    var bottoms = mine.map(function (k) { return k.y + tileH(k); }).concat(pend.filter(function (r) { return r.n === n; }).map(function (r) { return Math.max.apply(null, r.slots.map(function (g) { return g.y + g.h + 30; })); }));
+    var x0 = n.x + NODE_W + 70, y0 = bottoms.length ? Math.max.apply(null, bottoms) + 30 : n.y;
     var rects = B.tiles.filter(function (k) { return k.kind !== "frame" && (k.kind !== "live" || liveInWorld()); })
       .map(function (k) { return [k.x, k.y, tileW(k), tileH(k)]; })
       .concat(nodes().filter(function (m) { return m !== n; }).map(function (m) { return [m.x, m.y, NODE_W, 300]; }))
       .concat([].concat.apply([], nodes().filter(function (m) { return m !== n && m.busy && m.slots; }).map(function (m) {
-        return m.slots.slice(m.got || 0).map(function (g) { return [g.x, g.y, g.w, g.h + 30]; }); })));
+        return m.slots.slice(m.got || 0).map(function (g) { return [g.x, g.y, g.w, g.h + 30]; }); })))
+      .concat([].concat.apply([], pend.map(function (r) { return r.slots.slice(r.got).map(function (g) { return [g.x, g.y, g.w, g.h + 30]; }); })));
     var hit = function (x, y) { return rects.some(function (r) { return r[0] < x + w + 15 && r[0] + r[2] + 15 > x && r[1] < y + h + 15 && r[1] + r[3] + 15 > y; }); };
     for (var tries = 0; tries < 80; tries++) {
       var clear = true;
@@ -712,10 +719,17 @@
     }
     var out = [];
     for (var j = 0; j < want; j++) out.push({ x: x0 + (j % 4) * (w + 30), y: y0 + Math.floor(j / 4) * (h + 30), w: w, h: h - 30 });
-    n.slots = out;
+    (run || n).slots = out;
   }
   // Where the pictures of a run will land: a placeholder each, at the end of the line, until they come.
   function ghosts(n) {
+    if (n.kind !== "upscale") {
+      var gs = [];
+      runsOf(n).forEach(function (r) {
+        for (var i = r.got; i < r.want; i++) gs.push({ x: r.slots[i].x, y: r.slots[i].y, w: r.slots[i].w, h: r.slots[i].h, first: i === r.got && r.state === "run", wait: r.state === "wait", i: i, r: r });
+      });
+      return gs;
+    }
     if (!n.busy) return [];
     var want = n.kind === "upscale" ? 1 : (n.runVars || n.vars || 1), got = n.got || 0, out = [];
     if (!n.slots || n.slots.length < want) planRun(n, want);
@@ -726,6 +740,13 @@
     var box = world.querySelector("#b-nodes");
     if (!box) { box = document.createElement("div"); box.id = "b-nodes"; world.appendChild(box); }
     var ids = {};
+    nodes().forEach(function (n) {
+      if (n.kind !== "upscale") {
+        var rs = runsOf(n), run1 = rs.filter(function (r) { return r.state === "run"; })[0];
+        n.busy = !!run1; n.waiting = rs.filter(function (r) { return r.state === "wait"; }).length; n.queued = 0;
+        n.frac = run1 ? run1.frac : 0; n.status = run1 ? (run1.status || "Starting") : "";
+      }
+    });
     nodes().forEach(function (n) {
       ids[n.id] = 1;
       var h = nodeHTML(n), el = box.querySelector('[data-nid="' + n.id + '"]');
@@ -739,6 +760,15 @@
     var gh = "";
     nodes().forEach(function (n) {
       ghosts(n).forEach(function (g) {
+        if (g.r) {
+          var r = g.r, el = r.started ? (Date.now() - r.started) / 1000 : 0, eta = runEta(r);
+          var lab = g.wait ? "Waiting" : g.first ? "Making…" : "Next";
+          var sub = g.wait ? "Queued for Local" + (eta ? " · takes about " + mmss(eta) : "") :
+            g.first ? esc((r.status || "Starting").replace(/ · \d+%$/, "").replace(/ · about \d+ s$/, "")) + " · " + mmss(el) + (eta > el + 2 ? " · about " + mmss(eta - el) + " left" : "") : "next in this run";
+          gh += '<div class="b-ghost' + (g.wait ? " wait" : "") + '" data-gn="' + n.id + '" data-gr="' + r.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' + lab + (r.eng ? " · " + (r.eng === "pro" ? "Pro" : "Standard") : " · Local") + "</span></div>" +
+            '<div class="bg-ph" style="height:' + g.h + 'px"><span>' + sub + "</span>" + (g.first ? '<i style="width:' + Math.round((r.frac || 0) * 100) + '%"></i>' : "") + "</div></div>";
+          return;
+        }
         gh += '<div class="b-ghost" data-gn="' + n.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' + (g.first ? "Making…" : "Next") + "</span></div>" +
           '<div class="bg-ph" style="height:' + g.h + 'px"><span>' + (g.first ? esc((n.status || "Starting").replace(/ · \d+%$/, "")) : "waiting") + "</span>" +
           (g.first ? '<i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i>' : "") + "</div></div>";
@@ -797,6 +827,7 @@
     };
   }
   function nodeEvent(kind, data) {
+    if ((kind === "studio-job" || kind === "studio-result") && runEvent(kind, data)) return;
     if (kind === "studio-result" && runNode && data && data.result) {
       var p = VS().S.create;
       if (runNode.job && data.id !== runNode.job && data.id !== p.job) return;
@@ -813,11 +844,12 @@
       });
     }
   }
-  function nodeResult(n, res) {
+  function nodeResult(n, res, r) {
     if (!res || !res.path || has(res.path)) return;
     var src = byId(n.from);
     var t = { id: uid(), kind: "result", path: res.path, name: res.name, w: res.w, h: res.h, from: src ? src.id : null, via: n.id, made: Date.now() };
-    var g = n.slots && n.slots[n.got || 0] || slot(n, B.tiles.filter(function (k) { return k.via === n.id; }).length);
+    var g = r ? (r.slots[r.got] || slot(n, B.tiles.filter(function (k) { return k.via === n.id; }).length)) : (n.slots && n.slots[n.got || 0] || slot(n, B.tiles.filter(function (k) { return k.via === n.id; }).length));
+    if (r) r.got++;
     t.x = g.x; t.y = g.y;
     if (res.preview) thumbs[t.path] = res.preview;
     B.tiles.push(t); n.made = (n.made || 0) + 1; n.got = (n.got || 0) + 1; save(); render(); show(t);
@@ -845,7 +877,74 @@
       n.queued = Math.max(0, (n.queued || 0) - 1); nodeRun(n, q && q.s);
     }, 600);
   }
+  // Runs of the words tools (Refine, Relight, Variations, 3D), Nov 30 2026: Standard and Pro start at once,
+  // side by side; Local runs one at a time and the rest wait. Each run shows its placeholders straight away.
+  var RUNS = [];
+  function runsOf(n) { return RUNS.filter(function (r) { return r.n === n; }); }
+  function localBusy() {
+    var p = VS().S.create;
+    return RUNS.some(function (r) { return r.local && r.state === "run"; }) || (!!p.job && !p.jobEngine);
+  }
+  function runEta(r) {
+    if (!r.local) return r.eng === "pro" ? 40 : 30;
+    var t = VS().S.status && VS().S.status.times;
+    return t && t.per ? t.per * r.want + (t.warm ? 0 : (t.load || 0)) : 0;
+  }
+  function wordsRun(n0) {
+    var V = VS(), t = byId(insOf(n0)[0]);
+    if (!t || !t.path) { V.toast("The picture for this is gone from the board."); return; }
+    var m = Object.assign({ kind: n0.kind }, runSet(n0)), text = nodeText(m);
+    if (n0.kind === "refine" && !text) { V.toast("Type what to change first"); return; }
+    var oo = V.S.status && V.S.status.online, eng = oo && oo.on ? nodeEngine(m) : "";
+    var more = MULTI[n0.kind] ? insOf(n0).slice(1).map(function (id) { var k = byId(id); return k && k.path ? { path: k.path, use: "describe", desc: "" } : null; }).filter(Boolean) : [];
+    var r = { id: uid(), n: n0, m: m, text: text, eng: eng, local: !eng, state: "wait", want: m.vars || 1, got: 0, frac: 0, status: "", t: t, more: more, at: Date.now() };
+    n0.err = ""; planRun(n0, r.want, r); RUNS.push(r); B.selNode = n0.id; hook(); render(); pump();
+  }
+  function pump() {
+    RUNS.forEach(function (r) { if (r.state === "wait" && !(r.retryAt > Date.now()) && (!r.local || !localBusy())) startRun(r); });
+  }
+  function runEnd(r, err) {
+    RUNS = RUNS.filter(function (x) { return x !== r; });
+    if (err) r.n.err = err;
+    render(); setTimeout(pump, 300);
+  }
+  function startRun(r) {
+    var V = VS(), S = V.S, p = S.create, m = r.m;
+    r.state = "run"; r.status = "Starting"; r.started = Date.now(); r.frac = 0;
+    call("studio_image", r.t.path).then(function (info) {
+      if (RUNS.indexOf(r) < 0) return;
+      if (!info) { runEnd(r, "That file was moved or deleted."); return; }
+      var extra = { refs: r.more, engine: r.eng };
+      if (r.n.kind === "3d") {
+        var hgt = m.pitch != null ? +m.pitch : ({ eye: 0, high: 25, low: -20 }[m.height] || 0);
+        extra = Object.assign(extra, { view: { yaw: 0, pitch: hgt, dist: +(m.dist || 0), lens: m.lens || "normal", target: m.view || "front-left", cabin: null }, text: "", preset: "", variations: r.want,
+                                       res: p.res === "512" ? "1k" : (p.res || "2k") });
+      } else {
+        var text = r.text.replace(/@([1-4])\b/g, "picture $1");      // @1 is the picture worked on, @2… the references (as Nano Banana counts them)
+        extra = Object.assign(extra, { text: text, variations: r.want });
+        if (r.n.kind === "relight") extra = Object.assign(extra, { light: m.light || "golden", light_more: (m.text || "").trim() });
+      }
+      call("studio_run", V.boardJob(info, extra)).then(function (jid) {
+        if (RUNS.indexOf(r) < 0) return;
+        if (jid) { r.job = jid; r.started = Date.now(); render(); return; }
+        // Local is busy elsewhere (e.g. a run in Create): wait and try again
+        r.tries = (r.tries || 0) + 1;
+        if (r.local && r.tries < 240 && S.status && S.status.create_ready) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
+        runEnd(r, r.local && !(S.status && S.status.create_ready) ? "Image making isn't set up yet: open Create once." : "Couldn't start: check Settings (key, monthly limit).");
+      });
+    });
+  }
+  function runEvent(kind, data) {
+    var r = data && data.id && RUNS.filter(function (x) { return x.job === data.id; })[0];
+    if (!r) return false;
+    if (kind === "studio-job") {
+      if (data.state === "running") { r.status = data.stage || "Working"; if (data.fraction != null) r.frac = data.fraction; renderNodes(); }
+      else runEnd(r, data.state === "error" ? (data.message || "Something went wrong.") : "");
+    } else if (kind === "studio-result" && data.result) nodeResult(r.n, data.result, r);
+    return true;
+  }
   function nodeRun(n0, qs) {
+    if (n0.kind !== "upscale") { wordsRun(n0); return; }
     var V = VS(), S = V.S, p = S.create, t = byId(n0.from);
     var n = n0, R = qs || runSet(n0);
     if (n0.busy || p.job || runNode) { queueNode(n0, R); return; }
@@ -1246,8 +1345,10 @@
       }
       var gst = e.button === 0 && e.target.closest(".b-ghost");
       if (gst) {                     // a placeholder moves like a tile; the picture then lands where it is
-        var gn = nodeById(gst.getAttribute("data-gn")), gi = +gst.getAttribute("data-gi");
-        if (gn && gn.slots && gn.slots[gi]) { drag = { ghost: gn.slots[gi], node: null, sx: e.clientX, sy: e.clientY, x: gn.slots[gi].x, y: gn.slots[gi].y, moved: false }; cv.setPointerCapture(e.pointerId); }
+        var gn = nodeById(gst.getAttribute("data-gn")), gi = +gst.getAttribute("data-gi"), gr = gst.getAttribute("data-gr");
+        var grr = gr && RUNS.filter(function (x) { return x.id === gr; })[0];
+        if (grr && grr.slots[gi]) { drag = { ghost: grr.slots[gi], node: null, sx: e.clientX, sy: e.clientY, x: grr.slots[gi].x, y: grr.slots[gi].y, moved: false }; cv.setPointerCapture(e.pointerId); }
+        else if (gn && gn.slots && gn.slots[gi]) { drag = { ghost: gn.slots[gi], node: null, sx: e.clientX, sy: e.clientY, x: gn.slots[gi].x, y: gn.slots[gi].y, moved: false }; cv.setPointerCapture(e.pointerId); }
         return;
       }
       var nv = e.button === 0 && e.target.closest("[data-nnav]");
@@ -1424,5 +1525,5 @@
   function addAndOpen(info) { var t = add(info, null); if (t) open(t); return t; }
 
   window.VSBoard = { load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, open: function (id) { var t = byId(id); if (t) open(t); },
-                     _state: function () { return B; } };
+                     _state: function () { return B; }, _runs: function () { return RUNS; } };
 })();

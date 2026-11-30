@@ -113,7 +113,9 @@ class WholeRun(unittest.TestCase):
         self.assertTrue(jid)
         if drop_frame:
             os.remove(self.frame)  # the live loop throws old frames away mid-run
-        self.st._job.join(60)
+        for th in [self.st._job] + list(getattr(self.st, "_online", [])):
+            if th:
+                th.join(60)
         last = [d for k, d in self.events if k == "studio-job" and d.get("id") == jid][-1]
         self.assertEqual(last["state"], "done", last)
         return [d["result"] for k, d in self.events if k == "studio-result" and d["id"] == jid]
@@ -238,6 +240,32 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(n["FluxGuidance"]["guidance"], 4.0)
         self.assertEqual(n["LoraLoaderModelOnly"]["strength_model"], 0.8)
         self.assertEqual(n["ImageScaleToTotalPixels"]["megapixels"], 2.0)
+
+    def test_online_runs_side_by_side(self):
+        """Nov 30 2026: Standard / Pro runs start while another online run is still going."""
+        import io as _io, threading as _th, time
+        from vistiq import online
+        src = os.path.join(self.tmp.name, "seat.png")
+        Image.new("RGB", (400, 300), (40, 40, 40)).save(src)
+        self.settings.set("nb_key", "AIzaTEST"); self.settings.set("nb_limit", 10.0)
+        gate = _th.Event(); inside = []
+        def fake(key, eng, imgs, text, size="1K", ratio="16:9", cancelled=None):
+            inside.append(eng); gate.wait(10)
+            b = _io.BytesIO(); Image.new("RGB", imgs[0].size, (9, 9, 9)).save(b, "PNG"); return b.getvalue()
+        with mock.patch.object(online, "generate", fake):
+            a = self.st.run({"mode": "create", "image": src, "text": "tan", "variations": 1, "engine": "standard"})
+            b = self.st.run({"mode": "create", "image": src, "text": "red", "variations": 1, "engine": "pro"})
+            self.assertTrue(a and b and a != b)
+            for _ in range(100):
+                if len(inside) == 2:
+                    break
+                time.sleep(0.05)
+            self.assertEqual(sorted(inside), ["pro", "standard"])     # both were being made at the same time
+            gate.set()
+            for th in self.st._online:
+                th.join(20)
+        done = {d["id"] for k, d in self.events if k == "studio-job" and d.get("state") == "done"}
+        self.assertTrue({a, b} <= done)
 
     def test_online_own_key(self):
         """Nano Banana with the person's own key: the selected part goes alone, comes back in place, each

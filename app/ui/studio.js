@@ -1106,7 +1106,19 @@
     }
     startJob(id, p, j);
   }
+  // A board run as its own job (Nov 30 2026): Create's picture and run stay as they are, and online runs
+  // go side by side with whatever else is running.
+  function boardJob(info, extra) {
+    var p = S.create;
+    var j = { mode: "create", image: info.path, name: info.name, live_app: "", preset: p.preset || "", text: "", keep: p.keep, variations: 1,
+              res: p.res || "2k", lora: p.lora || null, refs: [], mask: null, instant: false };
+    j.locks = Object.assign({}, p.locks || defaultLocks(info), { design: true }); j.keep = 1;
+    Object.assign(j, extra || {});
+    if (!j.engine) delete j.engine;
+    return j;
+  }
   function startJob(id, p, j) {
+    p.jobEngine = j.engine || "";
     p.error = ""; p.stage = "Starting"; p.frac = 0; p.raw = null; p.rawAt = 0; p.stepSize = 0; p.stepDur = 0; p.pending = j.variations; p.started = Date.now(); p.estimate = 0;
     p.jobKey = srcKey(p.src); p.jobRes = j.res || "";
     // Create works on the sketch as it is now: freeze a copy. Live keeps
@@ -3325,7 +3337,7 @@
   }
 
   // For the board (board.js): the shared state and the actions it reuses.
-  window.VS = { sharpen: function () { return sharpen.apply(null, arguments); }, useSource: function (v) { useSource(v); }, currentFile: currentFile, addRef: addRef, local: function (e, f) { return zoom.local(e, f); }, layout: function () { layout(); }, zoomSpace: function () { return zoom.space || !!zoom.pan; }, plusMenu: plusMenu, pop: pop, closePop: closePop, painter: painter, S: S, api: api, esc: esc, short: short, go: go, render: render, setImage: setImage, sendPS: sendPS,
+  window.VS = { boardJob: boardJob, sharpen: function () { return sharpen.apply(null, arguments); }, useSource: function (v) { useSource(v); }, currentFile: currentFile, addRef: addRef, local: function (e, f) { return zoom.local(e, f); }, layout: function () { layout(); }, zoomSpace: function () { return zoom.space || !!zoom.pan; }, plusMenu: plusMenu, pop: pop, closePop: closePop, painter: painter, S: S, api: api, esc: esc, short: short, go: go, render: render, setImage: setImage, sendPS: sendPS,
                 toast: toast, refresh: refresh, current: current, P: P, job: job, readRef: readRef, engineNow: engineNow, onlineCost: onlineCost };
 
   function start() {

@@ -367,20 +367,25 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.locator(".b-node").screenshot({ path: (process.env.WSHOT || process.env.SHOT_DIR || "/tmp") + "/node_refine.png" });
     check("tool window: engine as tiles", await p.evaluate(() => document.querySelectorAll(".b-node [data-neng]").length === 3), "");
     await p.evaluate(() => { window.VS.S.status.online = null; window.VSBoard.render(); });
-    await p.evaluate(() => { window.__lastJob = null; });
+    await p.evaluate(() => { window.__lastJob = null; window.__jn = 0; window.pywebview.api.studio_run = (j) => { window.__lastJob = j; window.__jn++; return Promise.resolve(window.VSBoard._runs().some((r) => r.job === "j1") ? "jx" + window.__jn : "j1"); }; });
     await p.click(".b-node [data-nr]"); await p.waitForTimeout(300);
     const job = await p.evaluate(() => window.__lastJob);
     check("Run sends the tile's picture and the words", !!job && job.image === "C:/a/truck.png" && job.text === "golden hour light" && job.variations === 2 && !job.mask, JSON.stringify(job));
     if (process.env.NSHOT) await p.screenshot({ path: "/tmp/claude-0/-home-claude/dcd924c8-68bd-54b8-af15-65d2e5e10346/scratchpad/board_ghost.png" });
     check("2 placeholders wait at the end of the line", await p.evaluate(() => document.querySelectorAll(".b-ghost").length) === 2, "");
-    check("while working, the window's button queues another run", await p.evaluate(() => /Queue another/.test(document.querySelector(".b-node [data-nr]").textContent) && !document.querySelector(".b-node [data-nr]").disabled), "");
-    await p.click(".b-node [data-nr]"); await p.waitForTimeout(100);
-    check("a second run waits in the queue", await p.evaluate(() => (window.VSBoard._state().q || []).length === 1 && /1 waiting/.test(document.querySelector(".b-node [data-nr]").textContent)), await p.evaluate(() => document.querySelector(".b-node [data-nr]").textContent));
+    check("while working, the window offers another run", await p.evaluate(() => /Refine another/.test(document.querySelector(".b-node [data-nr]").textContent) && !document.querySelector(".b-node [data-nr]").disabled), "");
+    await p.click(".b-node [data-nr]"); await p.waitForTimeout(150);
+    check("a second Local run waits, with its own placeholders straight away", await p.evaluate(() => { const R = window.VSBoard._runs(); return R.length === 2 && R[1].state === "wait" && document.querySelectorAll(".b-ghost").length === 4 && document.querySelectorAll(".b-ghost.wait").length === 2 && /Waiting/.test(document.querySelector(".b-ghost.wait").textContent); }),
+      await p.evaluate(() => JSON.stringify(window.VSBoard._runs().map((r) => [r.state, r.want]))));
     await p.click('.b-node [data-nv="4"]'); await p.waitForTimeout(80);
-    check("while working, variations can still change (for the next run)", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.vars === 4 && n.busy && !!document.querySelector('.b-node [data-nv="4"].on'); }), "");
-    await p.click(".b-node [data-nr]"); await p.waitForTimeout(80);
-    check("the queued run keeps the settings it was queued with", await p.evaluate(() => { const q = window.VSBoard._state().q; return q.length === 2 && q[0].s.vars !== 4 && q[1].s.vars === 4; }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().q)));
-    await p.evaluate(() => { window.VSBoard._state().q = []; window.VSBoard._state().nodes.forEach((n) => { n.queued = 0; }); window.VSBoard.render(); });
+    check("while working, variations can still change (for the next run)", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.vars === 4 && n.busy && window.VSBoard._runs()[1].want === 2 && !!document.querySelector('.b-node [data-nv="4"].on'); }), "");
+    await p.evaluate(() => { const S = window.VS.S; S.status.online = { on: true, has_key: true, limit: 10, usage: { n: 0, usd: 0 }, engines: { standard: { label: "Standard", usd: { "1K": 0.0336, "2K": 0.0504 }, credits: { "1K": 1, "2K": 1.5 } }, pro: { label: "Pro", usd: { "1K": 0.134, "2K": 0.134 }, credits: { "1K": 4, "2K": 4 } } } }; window.VSBoard.render(); });
+    await p.click('.b-node [data-neng="standard"]'); await p.waitForTimeout(60);
+    await p.click(".b-node [data-nr]"); await p.waitForTimeout(250);
+    check("a Standard run starts at once, beside the Local one", await p.evaluate(() => { const R = window.VSBoard._runs(); return R.length === 3 && R[2].state === "run" && R[2].eng === "standard" && R[1].state === "wait" && window.__lastJob.engine === "standard"; }),
+      await p.evaluate(() => JSON.stringify(window.VSBoard._runs().map((r) => [r.state, r.eng]))));
+    if (process.env.WSHOT) { await p.evaluate(() => window.VSBoard.fit && window.VSBoard.fit()); await p.waitForTimeout(150); await p.screenshot({ path: process.env.WSHOT + "/board_runs.png" }); }
+    await p.evaluate(() => { const R = window.VSBoard._runs(); R.splice(1); const n = window.VSBoard._state().nodes[0]; n.vars = 2; n.engine = ""; window.VS.S.status.online = null; window.VSBoard.render(); });
     // removing a tile takes its tool windows with it; Ctrl Z brings both back
     await p.evaluate(() => { const st = window.VSBoard._state(); window.__nb = st.nodes.slice(); window.__busy = st.nodes.map((n) => n.busy); st.nodes.forEach((n) => { n.busy = false; }); st.sel = st.nodes[0].from; st.nodeLast = false; window.VSBoard.render(); });
     await p.keyboard.press("Delete"); await p.waitForTimeout(100);
@@ -410,14 +415,15 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click(".b-node [data-nr]"); await p.waitForTimeout(300);
     const plan = await p.evaluate(() => { const B = window.VSBoard._state(), n = B.nodes[0], blk = B.tiles.find((t) => t.id === "blk");
       const prev = Math.max(...B.tiles.filter((t) => t.via === n.id).map((t) => t.y));
-      return { slots: n.slots, prev, blk: [blk.x, blk.y] }; });
+      return { slots: window.VSBoard._runs()[0].slots, prev, blk: [blk.x, blk.y] }; });
     check("a new run starts below the earlier results and clear of a tile in the way", plan.slots[0].y > plan.prev && plan.slots.every((g) => !(g.x < plan.blk[0] + 300 && g.x + g.w > plan.blk[0] && g.y < plan.blk[1] + 200 && g.y + g.h + 30 > plan.blk[1])), JSON.stringify(plan));
     const gb = await p.evaluate(() => { const r = document.querySelector(".b-ghost").getBoundingClientRect(); return [r.x + 40, r.y + 60]; });
     await p.mouse.move(gb[0], gb[1]); await p.mouse.down(); await p.mouse.move(gb[0] + 120, gb[1] + 90, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(80);
-    check("a placeholder can be dragged", await p.evaluate((pl) => window.VSBoard._state().nodes[0].slots[0].x > pl.slots[0].x, plan), "");
+    check("a placeholder can be dragged", await p.evaluate((pl) => window.VSBoard._runs()[0].slots[0].x > pl.slots[0].x, plan), "");
+    await p.evaluate(() => { window.__sl = JSON.parse(JSON.stringify(window.VSBoard._runs()[0].slots[0])); });
     await p.ev("studio-result", { id: "j1", index: 0, of: 2, result: { path: "C:/o/g3.png", name: "g3.png", w: 1600, h: 900, preview: img } });
     await p.waitForTimeout(100);
-    check("the picture lands where the placeholder was dragged", await p.evaluate(() => { const B = window.VSBoard._state(), n = B.nodes[0], t = B.tiles.find((x) => x.path === "C:/o/g3.png"); return t.x === n.slots[0].x && t.y === n.slots[0].y; }), "");
+    check("the picture lands where the placeholder was dragged", await p.evaluate(() => { const B = window.VSBoard._state(), n = B.nodes[0], t = B.tiles.find((x) => x.path === "C:/o/g3.png"); return t.x === window.__sl.x && t.y === window.__sl.y; }), "");
     await p.ev("studio-result", { id: "j1", index: 1, of: 2, result: { path: "C:/o/g4.png", name: "g4.png", w: 1600, h: 900, preview: img } });
     await p.ev("studio-job", { id: "j1", state: "done" }); await p.waitForTimeout(700);
     await p.evaluate(() => { const B = window.VSBoard._state(); B.tiles = B.tiles.filter((t) => !["C:/o/g3.png", "C:/o/g4.png", "C:/a/blk.png"].includes(t.path)); window.VSBoard.render(); });

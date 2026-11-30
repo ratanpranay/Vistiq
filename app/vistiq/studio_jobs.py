@@ -1083,7 +1083,13 @@ class Studio:
         """job: {mode: create|reference, image, reference?, preset, text,
         keep, variations, mask?, blend, lora?, lora_strength, juice?,
         juice_lora?, seed?, refine_of?}"""
-        if self._job and self._job.is_alive():
+        from . import online
+        is_online = job.get("engine") in online.ENGINES
+        # Nov 30 2026: Standard / Pro runs go side by side (up to 4); the local engine takes one run at a time.
+        if not is_online and self._job and self._job.is_alive():
+            return False
+        self._online = [t for t in getattr(self, "_online", []) if t.is_alive()]
+        if is_online and len(self._online) >= 4:
             return False
         if job.get("mask") == "ps-selection":
             # Taken together with the picture, so both are from the same moment.
@@ -1103,19 +1109,26 @@ class Studio:
             if ost["limit"] and ost["usage"]["usd"] >= ost["limit"]:
                 self.emit("studio-job", {"state": "error", "message": "This month's online limit ($%.0f) is reached. Raise it in Settings." % ost["limit"]})
                 return False
-            self._cancel.clear()
-            job_id = "%x" % int(time.time() * 1000)
-            self._job = threading.Thread(target=self._run_online, args=(job_id, job), daemon=True)
-            self._job.start()
+            if not self._online and not (self._job and self._job.is_alive()):
+                self._cancel.clear()
+            job_id = self._new_id()
+            th = threading.Thread(target=self._run_online, args=(job_id, job), daemon=True)
+            self._online.append(th)
+            th.start()
             return job_id
         if not studio.status(self.settings)["create_ready"]:
             self.emit("studio-job", {"state": "error", "message": "Some model files are missing. See Settings."})
             return False
-        self._cancel.clear()
-        job_id = "%x" % int(time.time() * 1000)
+        if not getattr(self, "_online", None):
+            self._cancel.clear()
+        job_id = self._new_id()
         self._job = threading.Thread(target=self._run, args=(job_id, job), daemon=True)
         self._job.start()
         return job_id
+
+    def _new_id(self):
+        self._jn = getattr(self, "_jn", 0) + 1
+        return "%x%02x" % (int(time.time() * 1000), self._jn % 256)
 
     def _hold_live(self, path):
         """Live frames get replaced every second; keep our own copy of the one Create uses."""
