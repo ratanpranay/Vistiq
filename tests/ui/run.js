@@ -339,7 +339,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       await p.waitForTimeout(100);
       const pp = await p.evaluate((id) => { const r = document.querySelector('.b-tile[data-id="' + id + '"] .b-port').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, tid2);
       const nb = await p.evaluate(() => { const r = document.querySelector(".b-node .bn-b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + 40]; });
-      await p.mouse.move(pp[0], pp[1]); await p.mouse.down(); await p.mouse.move(nb[0], nb[1], { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(150);
+      await p.mouse.move(pp[0], pp[1]); await p.mouse.down(); await p.mouse.move(nb[0], nb[1], { steps: 8 });
+      { const r = await p.evaluate(() => { const b = document.querySelector(".b-node").getBoundingClientRect(); return [b.left - 30, b.top + 60]; }); await p.mouse.move(r[0], r[1], { steps: 3 }); }
+      check("near a window the line snaps onto it", await p.evaluate(() => !!document.querySelector(".b-node.snap") && !!document.querySelector("#b-links path.snapped")), "");
+      await p.mouse.up(); await p.waitForTimeout(150);
       check("dropping another picture's + on a window connects it as @2", await p.evaluate((id) => { const n = window.VSBoard._state().nodes[0]; return n.ins.length === 2 && n.ins[1] === id && document.querySelectorAll(".b-node .bn-in").length === 2 && document.querySelectorAll("#b-links path.on").length === 2 && !document.querySelector("#b-acts:not([hidden])"); }, tid2),
         await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0])));
       await p.click(".b-node textarea"); await p.keyboard.press("End"); await p.keyboard.type(" from @"); await p.waitForTimeout(80);

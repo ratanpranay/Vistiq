@@ -1300,8 +1300,19 @@
         portDrag.moved = true;
         var rr = root.getBoundingClientRect(), vv = B.view, s0 = portDrag.t;
         var ex = (e.clientX - rr.left - vv.x) / vv.z, ey = (e.clientY - rr.top - vv.y) / vv.z;
+        // Near a tool window, the line snaps onto its input (the window lights up).
+        var sn = null;
+        root.querySelectorAll(".b-node").forEach(function (el) {
+          var r = el.getBoundingClientRect(), m = 56;
+          if (!sn && e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m) sn = el;
+        });
+        root.querySelectorAll(".b-node.snap").forEach(function (el) { if (el !== sn) el.classList.remove("snap"); });
+        var snn = sn && nodeById(sn.getAttribute("data-nid"));
+        if (snn && snn.id !== portDrag.snapId && (insOf(snn).indexOf(s0.id) < 0 || !MULTI[snn.kind])) { sn.classList.add("snap"); }
+        portDrag.snapId = snn ? snn.id : null;
+        if (snn) { ex = snn.x; ey = snn.y + 22; sn.classList.add("snap"); }
         var p1 = s0.x + tileW(s0), q1 = s0.y + tileH(s0) / 2, pm = (p1 + ex) / 2;
-        portDrag.path = '<path class="on drag" d="M' + p1 + " " + q1 + " C" + pm + " " + q1 + "," + pm + " " + ey + "," + ex + " " + ey + '"/>';
+        portDrag.path = '<path class="on drag' + (snn ? " snapped" : "") + '" d="M' + p1 + " " + q1 + " C" + pm + " " + q1 + "," + pm + " " + ey + "," + ex + " " + ey + '"/>';
         portDrag.wx = ex; portDrag.wy = ey;
         svgEl.innerHTML = linksSVG(); return;
       }
@@ -1355,8 +1366,8 @@
       if (portDrag) {
         var pd2 = portDrag; portDrag = null;
         try { cv.releasePointerCapture(e.pointerId); } catch (x) {}
-        var dn = pd2.moved && document.elementFromPoint(e.clientX, e.clientY), dnn = dn && dn.closest && dn.closest(".b-node");
-        if (dnn) { connect(nodeById(dnn.getAttribute("data-nid")), pd2.t); svgEl.innerHTML = linksSVG(); return; }
+        root.querySelectorAll(".b-node.snap").forEach(function (el) { el.classList.remove("snap"); });
+        if (pd2.moved && pd2.snapId && nodeById(pd2.snapId)) { connect(nodeById(pd2.snapId), pd2.t); svgEl.innerHTML = linksSVG(); return; }
         if (pd2.moved) { svgEl.innerHTML = linksSVG(); actsOpen(pd2.t, e.clientX, e.clientY, pd2.wx, pd2.wy - 22); }
         else VS().toast("Drag the + out to a free spot to pick a tool");
         return;

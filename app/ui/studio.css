@@ -1659,3 +1659,6 @@ img.tph{background:linear-gradient(100deg,#e6e7ee 30%,#f1f2f6 50%,#e6e7ee 70%);b
 .bn-hl{position:absolute;inset:0;border:1px solid transparent;padding:7px 8px;font-size:12px;line-height:normal;white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;color:var(--ink,#16161d);pointer-events:none;box-sizing:border-box}
 .bn-hl b{color:#6d5df5;font-weight:inherit;text-shadow:.35px 0 0 #6d5df5,-.35px 0 0 #6d5df5;background:#ece9fe;border-radius:3px}
 .bn-in{cursor:grab}
+/* dragging a picture's line onto a tool window: it snaps */
+.b-node.snap{box-shadow:0 0 0 3px #6d5df5,0 10px 30px rgba(109,93,245,.28)!important;transform:scale(1.015);transition:transform .12s,box-shadow .12s}
+#b-links path.drag.snapped{stroke:#6d5df5!important;stroke-dasharray:none!important;stroke-width:2.5}
