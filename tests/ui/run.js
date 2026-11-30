@@ -421,7 +421,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.ev("studio-result", { id: "j1", index: 1, of: 2, result: { path: "C:/o/g4.png", name: "g4.png", w: 1600, h: 900, preview: img } });
     await p.ev("studio-job", { id: "j1", state: "done" }); await p.waitForTimeout(700);
     await p.evaluate(() => { const B = window.VSBoard._state(); B.tiles = B.tiles.filter((t) => !["C:/o/g3.png", "C:/o/g4.png", "C:/a/blk.png"].includes(t.path)); window.VSBoard.render(); });
-    check("lines: tile → window → its results (one line)", await p.evaluate(() => document.querySelectorAll("#b-links path.on").length) === 2, "");
+    check("lines: tile → window only, no line out to its results", await p.evaluate(() => document.querySelectorAll("#b-links path.on").length) === 1, "");
     // Right-click a result → 3D views: same kind of window, chained.
     const rid = await p.evaluate(() => window.VSBoard._state().tiles.find((t) => t.path === "C:/o/g2.png").id);
     await p.click('.b-tile[data-id="' + rid + '"]', { button: "right" }); await p.waitForTimeout(80);

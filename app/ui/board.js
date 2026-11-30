@@ -157,14 +157,7 @@
   function linksSVG() {
     var d = "";
     B.tiles.forEach(function (t) {
-      var nv = t.via && nodeById(t.via);
-      if (nv) {
-        var firstOf = B.tiles.filter(function (k) { return k.via === nv.id; })[0];
-        if (firstOf !== t) return;
-        var a1 = nv.x + NODE_W, b1 = nv.y + 22, a2 = t.x, b2 = t.y + tileH(t) / 2, am = (a1 + a2) / 2;
-        d += '<path class="' + (nv.id === selNodeId() ? "on dk" : "on gr") + '" d="M' + a1 + " " + b1 + " C" + am + " " + b1 + "," + am + " " + b2 + "," + a2 + " " + b2 + '"/>';
-        return;
-      }
+      if (t.via) return;      // pictures a tool window made: no line out of the window (Nov 30 2026: confusing once its inputs change)
       var p = t.from && byId(t.from); if (!p || (p.kind === "live" && !liveInWorld())) return;
       var x1 = p.x + tileW(p), y1 = p.y + tileH(p) / 2, x2 = t.x, y2 = t.y + tileH(t) / 2, mx = (x1 + x2) / 2;
       d += '<path d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + "," + mx + " " + y2 + "," + x2 + " " + y2 + '"/>';
