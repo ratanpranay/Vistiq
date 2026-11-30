@@ -1,5 +1,12 @@
 # Vistiq Studio (test build)
 
+## 0.6.7
+- Board: the @1 / @2 tags on a window's lines disconnect that picture when clicked.
+- Board: pictures from a window fill rows of 4 in order, whatever engine made them.
+- Board: a selected picture shows what made it (tool, Local / Standard / Pro, the words).
+- Board: the right-click menu closes when you pan or zoom.
+- Settings is centred again.
+
 ## 0.6.6
 - Board: Standard and Pro runs start at once, side by side; Local runs one at a time and the next waits. Every run shows its placeholders straight away (waiting ones say so, with the time).
 - Board: dragging a picture's line near a tool window snaps onto it.
