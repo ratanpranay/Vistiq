@@ -1708,3 +1708,5 @@ body.studio .s-nav .s-heart svg{width:16px;height:16px}
 .b-node.dropref .bn-refs::after{content:"Drop to add as a reference";flex-basis:100%;font-size:11px;font-weight:600;color:#c76a26}
 .b-tile.b-toref{opacity:.55;transform:scale(.6);transform-origin:top left;transition:transform .12s,opacity .12s}
 .b-tile .b-info{display:none}.b-tile.sel .b-info{display:flex}
+/* the heart's pulse ring stays a circle round the heart */
+body.studio .s-nav .s-heart::before{inset:auto;left:5px;top:3px;width:26px;height:26px}
