@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.6.9
+- Board: dragging a picture onto a Refine / Relight / Variations window works reliably; the window glows and says "Drop to add as a reference".
+- Board: clicking a picture shows what made it (tool, Local / Standard / Pro, the words) straight away.
+
 ## 0.6.8
 - Board: Refine, Relight and Variations windows have References (@5–@8): the + opens your Assets by folder or a file; drag a board picture or drop a file onto a window to add one. Say in the words what to take ("only the CMF of @5").
 - Board: smaller, centred @ tags, kept off windows.
