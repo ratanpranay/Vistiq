@@ -383,6 +383,15 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       await p.mouse.up(); await p.waitForTimeout(150);
       check("a picture dragged onto the window becomes @6 and goes back to its place", await p.evaluate((xy) => { const st = window.VSBoard._state(), n = st.nodes[0], t = st.tiles.find((k) => k.id === "rf1"); return n.refs.length === 2 && n.refs[1].path === "C:/s/wood.png" && t.x === xy[0] && t.y === xy[1]; }, t2),
         await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].refs)));
+      // snapping: a picture dragged close to another lines up with it, with a guide
+      await p.evaluate(() => { const st = window.VSBoard._state(); st.tiles.push({ id: "sn1", kind: "image", path: "C:/s/a1.png", name: "a1", w: 1600, h: 900, x: 3000, y: 3000, made: 1 }, { id: "sn2", kind: "image", path: "C:/s/a2.png", name: "a2", w: 1600, h: 900, x: 3500, y: 3005, made: 1 }); st.view = { x: -2800, y: -2900, z: 1 }; window.VSBoard.render(); });
+      await p.waitForTimeout(120);
+      { const h = await p.evaluate(() => { const r = document.querySelector('.b-tile[data-id="sn2"] .b-h').getBoundingClientRect(); return [r.x + 30, r.y + 8]; });
+        await p.mouse.move(h[0], h[1]); await p.mouse.down(); await p.mouse.move(h[0] - 10, h[1] - 2, { steps: 4 });
+        check("dragging near another picture shows a guide and snaps", await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((k) => k.id === "sn2"); return t.y === 3000 && document.querySelectorAll("#b-guides .b-guide").length >= 1; }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().tiles.find((k) => k.id === "sn2"))));
+        await p.mouse.up(); await p.waitForTimeout(60);
+        check("the guide goes away when you let go", await p.evaluate(() => !document.querySelector("#b-guides .b-guide")), ""); }
+      await p.evaluate(() => { const st = window.VSBoard._state(); st.tiles = st.tiles.filter((k) => k.id !== "sn1" && k.id !== "sn2"); st.view = { x: 0, y: 0, z: 1 }; window.VSBoard.render(); });
       await p.click('.b-node [data-nrx="0"]'); await p.waitForTimeout(80);
       check("× removes a reference; the words follow (@6 → @5)", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.refs.length === 1 && !/@6/.test(n.text); }), await p.evaluate(() => window.VSBoard._state().nodes[0].text));
       await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; n.refs = []; n.text = ""; st.tiles = st.tiles.filter((t) => t.id !== "rf1"); window.VSBoard.render(); });

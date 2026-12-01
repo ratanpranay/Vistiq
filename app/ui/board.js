@@ -671,6 +671,33 @@
     ta.value = v; n.text = v; save(); hlSync(ta); atClose(); ta.focus(); ta.setSelectionRange(c, c);
     var rb = ta.closest(".b-node").querySelector("[data-nr]"); if (rb && n.kind === "refine" && !n.busy) rb.disabled = !v.trim();
   }
+  // Dragging a picture: it snaps to the edges and middles of the pictures and windows near it, with a guide
+  // line (Alt held: no snapping). Dec 2026.
+  function snapTile(t, off) {
+    var g = world.querySelector("#b-guides");
+    if (!g) { g = document.createElement("div"); g.id = "b-guides"; world.appendChild(g); }
+    if (off) { g.innerHTML = ""; return; }
+    var w = tileW(t), h = tileH(t), tol = 8 / B.view.z;
+    var others = B.tiles.filter(function (k) { return k !== t && k.kind !== "frame" && k.kind !== "upload" && (k.kind !== "live" || liveInWorld()); })
+      .map(function (k) { return { x: k.x, y: k.y, w: tileW(k), h: tileH(k) }; })
+      .concat(nodes().map(function (m) { var el = world.querySelector('.b-node[data-nid="' + m.id + '"]'); return { x: m.x, y: m.y, w: NODE_W, h: el ? el.offsetHeight : 300 }; }));
+    var bx = null, by = null;
+    others.forEach(function (o) {
+      [[t.x, o.x], [t.x, o.x + o.w], [t.x + w, o.x + o.w], [t.x + w, o.x], [t.x + w / 2, o.x + o.w / 2]].forEach(function (p, i) {
+        var d = p[1] - p[0]; if (Math.abs(d) < tol && (!bx || Math.abs(d) < Math.abs(bx.d))) bx = { d: d, at: p[1], o: o };
+      });
+      [[t.y, o.y], [t.y, o.y + o.h], [t.y + h, o.y + o.h], [t.y + h, o.y], [t.y + h / 2, o.y + o.h / 2]].forEach(function (p) {
+        var d = p[1] - p[0]; if (Math.abs(d) < tol && (!by || Math.abs(d) < Math.abs(by.d))) by = { d: d, at: p[1], o: o };
+      });
+    });
+    if (bx) t.x = Math.round(t.x + bx.d);
+    if (by) t.y = Math.round(t.y + by.d);
+    var html = "";
+    if (bx) { var y0 = Math.min(t.y, bx.o.y) - 12, y1 = Math.max(t.y + h, bx.o.y + bx.o.h) + 12; html += '<i class="b-guide v" style="left:' + bx.at + "px;top:" + y0 + "px;height:" + (y1 - y0) + 'px"></i>'; }
+    if (by) { var x0 = Math.min(t.x, by.o.x) - 12, x1 = Math.max(t.x + w, by.o.x + by.o.w) + 12; html += '<i class="b-guide h" style="top:' + by.at + "px;left:" + x0 + "px;width:" + (x1 - x0) + 'px"></i>'; }
+    g.innerHTML = html;
+  }
+  function guidesOff() { var g = world && world.querySelector("#b-guides"); if (g) g.innerHTML = ""; }
   function hlHTML(v) { return esc(v || "").replace(/@([1-8])\b/g, "<b>@$1</b>") + "\n"; }
   function ntArea(n, rows, ph) {
     if (!MULTI[n.kind]) return '<textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea>";
@@ -1562,6 +1589,7 @@
         svgEl.innerHTML = linksSVG(); lastHTML = null;
       } else if (drag.t) {
         drag.t.x = Math.round(drag.x + dx / B.view.z); drag.t.y = Math.round(drag.y + dy / B.view.z);
+        snapTile(drag.t, e.altKey);
         var n = world.querySelector('.b-tile[data-id="' + drag.t.id + '"]');
         if (n) { n.style.left = drag.t.x + "px"; n.style.top = drag.t.y + "px"; n.classList.add("b-dragging"); }
         // over a Refine / Relight / Variations window: it lights up, letting go adds the picture as a reference
@@ -1605,6 +1633,7 @@
           if (!addRefTo(unn, drag.t)) render();
         } else save();
       } else if (drag && drag.moved) save();
+      guidesOff();
       world.querySelectorAll(".b-tile.b-dragging").forEach(function (el) { el.classList.remove("b-dragging"); });
       drag = null; cv.classList.remove("grab");
       try { cv.releasePointerCapture(e.pointerId); } catch (x) {}

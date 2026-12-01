@@ -1714,3 +1714,7 @@ body.studio .s-nav .s-heart::before{inset:auto;left:5px;top:3px;width:26px;heigh
 .b-tile.b-dragging{z-index:30;box-shadow:0 14px 36px rgba(14,16,32,.25)}
 .bn-hl b{text-shadow:none;font-weight:inherit;color:#5b4bf5;background:#e6e2ff;border-radius:3px;box-shadow:0 0 0 1px #e6e2ff}
 .bn-hl{border-style:solid;border-color:transparent;overflow:hidden}
+/* snapping guides while dragging a picture */
+#b-guides{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:40}
+.b-guide{position:absolute;background:#ff3b7f}
+.b-guide.v{width:1px;margin-left:-.5px}.b-guide.h{height:1px;margin-top:-.5px}
