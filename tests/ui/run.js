@@ -378,7 +378,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       await p.waitForTimeout(100);
       const tb = await p.evaluate(() => { const r = document.querySelector('.b-tile[data-id="rf1"] .b-h').getBoundingClientRect(); return [r.x + 40, r.y + 10]; });
       const nb2 = await p.evaluate(() => { const r = document.querySelector(".b-node .bn-refs").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-      await p.mouse.move(tb[0], tb[1]); await p.mouse.down(); await p.mouse.move(nb2[0], nb2[1], { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(150);
+      await p.mouse.move(tb[0], tb[1]); await p.mouse.down(); await p.mouse.move(nb2[0], nb2[1], { steps: 10 });
+      check("a dragged picture rides over the window", await p.evaluate(() => { const t = document.querySelector('.b-tile[data-id="rf1"]'), n = document.querySelector(".b-node"); return t.classList.contains("b-dragging") && +getComputedStyle(t).zIndex > +getComputedStyle(n).zIndex; }), "");
+      await p.mouse.up(); await p.waitForTimeout(150);
       check("a picture dragged onto the window becomes @6 and goes back to its place", await p.evaluate((xy) => { const st = window.VSBoard._state(), n = st.nodes[0], t = st.tiles.find((k) => k.id === "rf1"); return n.refs.length === 2 && n.refs[1].path === "C:/s/wood.png" && t.x === xy[0] && t.y === xy[1]; }, t2),
         await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].refs)));
       await p.click('.b-node [data-nrx="0"]'); await p.waitForTimeout(80);

@@ -1710,3 +1710,7 @@ body.studio .s-nav .s-heart svg{width:16px;height:16px}
 .b-tile .b-info{display:none}.b-tile.sel .b-info{display:flex}
 /* the heart's pulse ring stays a circle round the heart */
 body.studio .s-nav .s-heart::before{inset:auto;left:5px;top:3px;width:26px;height:26px}
+/* a picture being dragged rides over the tool windows */
+.b-tile.b-dragging{z-index:30;box-shadow:0 14px 36px rgba(14,16,32,.25)}
+.bn-hl b{text-shadow:none;font-weight:inherit;color:#5b4bf5;background:#e6e2ff;border-radius:3px;box-shadow:0 0 0 1px #e6e2ff}
+.bn-hl{border-style:solid;border-color:transparent;overflow:hidden}

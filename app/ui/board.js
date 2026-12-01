@@ -676,7 +676,11 @@
     if (!MULTI[n.kind]) return '<textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea>";
     return '<div class="bn-tw"><div class="bn-hl" aria-hidden="true">' + hlHTML(n.text) + '</div><textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea></div>";
   }
-  function hlSync(ta) { var w = ta.parentNode, h = w && w.classList.contains("bn-tw") && w.querySelector(".bn-hl"); if (h) { h.innerHTML = hlHTML(ta.value); h.scrollTop = ta.scrollTop; h.style.height = ta.offsetHeight + "px"; } }
+  function hlSync(ta) { var w = ta.parentNode, h = w && w.classList.contains("bn-tw") && w.querySelector(".bn-hl"); if (h) {
+    // the coloured copy under the box must lay out exactly like the box, or the cursor drifts
+    var cs = getComputedStyle(ta);
+    ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "wordSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "textIndent", "tabSize"].forEach(function (k) { h.style[k] = cs[k]; });
+    h.style.width = ta.clientWidth + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + "px"; h.innerHTML = hlHTML(ta.value); h.scrollTop = ta.scrollTop; h.style.height = ta.offsetHeight + "px"; } }
   // Drag a picture before or after another: the numbers follow, and so do the @ in the words.
   function reorder(n, id, beforeId) {
     var a = insOf(n).slice(), from = a.indexOf(id); if (from < 0 || id === beforeId) return;
@@ -835,6 +839,7 @@
       if (keep) { var ta = nu.querySelector("textarea"); if (ta) { ta.focus(); ta.setSelectionRange(keep[0], keep[1]); } }
     });
     box.querySelectorAll(".b-node").forEach(function (el) { if (!ids[el.getAttribute("data-nid")]) el.remove(); });
+    box.querySelectorAll(".bn-tw textarea").forEach(hlSync);
     var gh = "";
     nodes().forEach(function (n) {
       ghosts(n).forEach(function (g) {
@@ -1558,7 +1563,7 @@
       } else if (drag.t) {
         drag.t.x = Math.round(drag.x + dx / B.view.z); drag.t.y = Math.round(drag.y + dy / B.view.z);
         var n = world.querySelector('.b-tile[data-id="' + drag.t.id + '"]');
-        if (n) { n.style.left = drag.t.x + "px"; n.style.top = drag.t.y + "px"; }
+        if (n) { n.style.left = drag.t.x + "px"; n.style.top = drag.t.y + "px"; n.classList.add("b-dragging"); }
         // over a Refine / Relight / Variations window: it lights up, letting go adds the picture as a reference
         var ov = null;
         if (drag.t.path && !drag.group) root.querySelectorAll(".b-node").forEach(function (el) {
@@ -1592,6 +1597,7 @@
         if (multi.length === 1) { B.sel = multi[0]; multi = []; lastHTML = null; render(); }
       } else if (drag && drag.moved && drag.t && !drag.group && drag.t.path) {
         root.querySelectorAll(".b-node.dropref").forEach(function (el) { el.classList.remove("dropref"); });
+        world.querySelectorAll(".b-tile.b-dragging").forEach(function (el) { el.classList.remove("b-dragging"); });
         var tel = world.querySelector('.b-tile[data-id="' + drag.t.id + '"]'); if (tel) tel.classList.remove("b-toref");
         var unn = drag.over && nodeById(drag.over);
         if (unn && MULTI[unn.kind]) {            // a picture dropped on a window: it becomes a reference there, and goes back where it was
@@ -1599,6 +1605,7 @@
           if (!addRefTo(unn, drag.t)) render();
         } else save();
       } else if (drag && drag.moved) save();
+      world.querySelectorAll(".b-tile.b-dragging").forEach(function (el) { el.classList.remove("b-dragging"); });
       drag = null; cv.classList.remove("grab");
       try { cv.releasePointerCapture(e.pointerId); } catch (x) {}
     });
