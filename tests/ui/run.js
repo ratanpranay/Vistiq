@@ -353,11 +353,37 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       await p.locator(".b-node").screenshot({ path: (process.env.WSHOT || "/tmp") + "/node_at.png" });
       await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.text = "seat of @1, door of @2"; window.VSBoard.render(); });
       { const ch = await p.evaluate(() => [...document.querySelectorAll(".b-node [data-inid]")].map((c) => { const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
-        await p.dragAndDrop(".b-node .bn-in:nth-of-type(2)", ".b-node .bn-in:nth-of-type(1)", { targetPosition: { x: 3, y: 10 } }); await p.waitForTimeout(100); }
+        await p.dragAndDrop(".b-node .bn-ins .bn-in:nth-child(3)", ".b-node .bn-ins .bn-in:nth-child(2)", { targetPosition: { x: 3, y: 10 } }); await p.waitForTimeout(100); }
       check("dragging a picture first swaps the numbers, and the words follow", await p.evaluate((id) => { const n = window.VSBoard._state().nodes[0]; return n.ins[0] === id && n.from === id && n.text === "seat of @2, door of @1"; }, tid2), await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0])));
       await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.text = ""; window.VSBoard.render(); });
       await p.evaluate((id) => document.querySelector('.b-node [data-nin="' + id + '"]').click(), tid2); await p.waitForTimeout(100);
       check("× disconnects that picture from the window", await p.evaluate(() => window.VSBoard._state().nodes[0].ins.length === 1 && document.querySelectorAll("#b-links path.on").length === 1), "");
+    }
+    {
+      await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 30; c.height = 20; c.getContext("2d").fillStyle = "#c96"; c.getContext("2d").fillRect(0, 0, 30, 20); const u = c.toDataURL();
+        window.VS.S.assets = { dir: "C:/A", cats: [{ name: "CMF", items: [{ path: "C:/A/CMF/cognac.jpg", name: "cognac", thumb: u, w: 300, h: 200 }, { path: "C:/A/CMF/oak.jpg", name: "oak", thumb: u, w: 300, h: 200 }] }, { name: "Lighting", items: [{ path: "C:/A/L/dusk.jpg", name: "dusk", thumb: u, w: 300, h: 200 }] }], prompts: [] }; window.VSBoard.render(); });
+      await p.waitForTimeout(80);
+      check("a window has a References row with a +", await p.evaluate(() => !!document.querySelector(".b-node .bn-refs [data-nradd]")), "");
+      await p.click(".b-node [data-nradd]"); await p.waitForTimeout(120);
+      check("the + opens your Assets, by folder", await p.evaluate(() => document.querySelectorAll(".bn-rp [data-rpp]").length === 3 && /CMF/.test(document.querySelector(".bn-rp .rp-cats").textContent)), "");
+      await p.click('.bn-rp [data-rpc="CMF"]'); await p.waitForTimeout(60);
+      await p.click('.bn-rp [data-rpp="C:/A/CMF/cognac.jpg"]'); await p.waitForTimeout(120);
+      check("picking one adds it as @5", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.refs.length === 1 && n.refs[0].path === "C:/A/CMF/cognac.jpg" && /@5/.test(document.querySelector(".b-node .bn-refs").textContent) && !document.querySelector(".bn-rp"); }), "");
+      await p.click(".b-node textarea"); await p.keyboard.press("End"); await p.keyboard.type("only the CMF of @"); await p.waitForTimeout(80);
+      check("@ lists the references too", await p.evaluate(() => [...document.querySelectorAll(".bn-at [data-at]")].map((b) => b.getAttribute("data-at")).join(",") === "1,5"), await p.evaluate(() => [...document.querySelectorAll(".bn-at [data-at]")].map((b) => b.getAttribute("data-at")).join(",")));
+      await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.waitForTimeout(60);
+      check("@5 shows purple in the words", await p.evaluate(() => /<b>@5<\/b>/.test(document.querySelector(".b-node .bn-hl").innerHTML)), "");
+      // a picture on the board dragged onto the window becomes a reference and stays where it was
+      const t2 = await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; const t = { id: "rf1", kind: "image", path: "C:/s/wood.png", name: "wood.png", w: 1600, h: 900, x: n.x - 400, y: n.y + 520, made: 1 }; st.tiles.push(t); window.VSBoard.render(); return [t.x, t.y]; });
+      await p.waitForTimeout(100);
+      const tb = await p.evaluate(() => { const r = document.querySelector('.b-tile[data-id="rf1"] .b-h').getBoundingClientRect(); return [r.x + 40, r.y + 10]; });
+      const nb2 = await p.evaluate(() => { const r = document.querySelector(".b-node .bn-refs").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.mouse.move(tb[0], tb[1]); await p.mouse.down(); await p.mouse.move(nb2[0], nb2[1], { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(150);
+      check("a picture dragged onto the window becomes @6 and goes back to its place", await p.evaluate((xy) => { const st = window.VSBoard._state(), n = st.nodes[0], t = st.tiles.find((k) => k.id === "rf1"); return n.refs.length === 2 && n.refs[1].path === "C:/s/wood.png" && t.x === xy[0] && t.y === xy[1]; }, t2),
+        await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].refs)));
+      await p.click('.b-node [data-nrx="0"]'); await p.waitForTimeout(80);
+      check("× removes a reference; the words follow (@6 → @5)", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.refs.length === 1 && !/@6/.test(n.text); }), await p.evaluate(() => window.VSBoard._state().nodes[0].text));
+      await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; n.refs = []; n.text = ""; st.tiles = st.tiles.filter((t) => t.id !== "rf1"); window.VSBoard.render(); });
     }
     check("Refine needs words before it runs", await p.evaluate(() => document.querySelector(".b-node [data-nr]").disabled), "");
     await p.fill(".b-node textarea", "golden hour light");
@@ -381,7 +407,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("while working, variations can still change (for the next run)", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.vars === 4 && n.busy && window.VSBoard._runs()[1].want === 2 && !!document.querySelector('.b-node [data-nv="4"].on'); }), "");
     await p.evaluate(() => { const S = window.VS.S; S.status.online = { on: true, has_key: true, limit: 10, usage: { n: 0, usd: 0 }, engines: { standard: { label: "Standard", usd: { "1K": 0.0336, "2K": 0.0504 }, credits: { "1K": 1, "2K": 1.5 } }, pro: { label: "Pro", usd: { "1K": 0.134, "2K": 0.134 }, credits: { "1K": 4, "2K": 4 } } } }; window.VSBoard.render(); });
     await p.click('.b-node [data-neng="standard"]'); await p.waitForTimeout(60);
+    await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.refs = [{ path: "C:/A/CMF/cognac.jpg", name: "cognac" }]; n.text = "the CMF of @5 on @1"; window.VSBoard.render(); });
     await p.click(".b-node [data-nr]"); await p.waitForTimeout(250);
+    check("a run sends the references, and @5 / @1 become picture 2 / picture 1", await p.evaluate(() => { const j = window.__lastJob; return j.refs.length === 1 && j.refs[0].path === "C:/A/CMF/cognac.jpg" && j.text === "the CMF of picture 2 on picture 1"; }), await p.evaluate(() => JSON.stringify(window.__lastJob.text)));
+    await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.refs = []; n.text = "golden hour light"; window.VSBoard.render(); });
     check("a Standard run starts at once, beside the Local one", await p.evaluate(() => { const R = window.VSBoard._runs(); return R.length === 3 && R[2].state === "run" && R[2].eng === "standard" && R[1].state === "wait" && window.__lastJob.engine === "standard"; }),
       await p.evaluate(() => JSON.stringify(window.VSBoard._runs().map((r) => [r.state, r.eng]))));
     if (process.env.WSHOT) { await p.evaluate(() => window.VSBoard.fit && window.VSBoard.fit()); await p.waitForTimeout(150); await p.screenshot({ path: process.env.WSHOT + "/board_runs.png" }); }

@@ -1209,9 +1209,9 @@ class Studio:
                 # a sunset painted into a window came back as a smudge). Only the marked area is pasted back.
                 whole = True
                 texts = [online.MASK_TEXT % (words.rstrip(".") or "Improve this area") + " " +
-                         online.refs_text([r.get("use") or "describe" for r in (job.get("refs") or []) if r and r.get("path")][:6], first=3)]
+                         online.refs_text([r.get("use") or "describe" for r in (job.get("refs") or []) if r and r.get("path")][:8], first=3)]
             else:
-                texts = [online.context_text(words, [r.get("use") or "describe" for r in (job.get("refs") or [])[:6] if r and r.get("path")])]
+                texts = [online.context_text(words, [r.get("use") or "describe" for r in (job.get("refs") or [])[:8] if r and r.get("path")])]
             size = online.size_of(job.get("res") or "2k")
             usd1, cr1 = online.price(eng, size)
             ratio = online.ratio_of(*work.size)
@@ -1221,7 +1221,7 @@ class Studio:
                 imgs = [original, mpic]
             else:
                 imgs = [work, original] if zoom_shot and box else [work]
-            for r in [r for r in (job.get("refs") or []) if r and r.get("path")][:6]:
+            for r in [r for r in (job.get("refs") or []) if r and r.get("path")][:8]:
                 try:
                     imgs.append(load_rgb(self.real_path(r["path"])))
                 except Exception:

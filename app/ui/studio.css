@@ -1683,3 +1683,25 @@ img.tph{background:linear-gradient(100deg,#e6e7ee 30%,#f1f2f6 50%,#e6e7ee 70%);b
 /* the heart lines up with the menu icons */
 body.studio .s-nav .s-heart{width:auto;height:32px;margin:4px 0 0;padding:0 10px;border-radius:8px;justify-content:flex-start;border:0;box-shadow:none}
 body.studio .s-nav .s-heart svg{width:16px;height:16px}
+/* a window's references (@5–@8): Assets, computer or dropped from the board */
+.bn-ins,.bn-refs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.bn-rl{flex-basis:100%;font-size:10.5px;color:#8a8ea0;margin-bottom:1px}
+.bn-ref{border-color:#f0c8a8}.bn-ref i{background:#e0823d}
+.bn-radd{cursor:pointer!important;background:#fff;font:inherit}
+.bn-radd:hover{border-style:solid;background:#efedfe}
+.b-node.dropref{box-shadow:0 0 0 3px #e0823d,0 10px 30px rgba(224,130,61,.25)!important}
+.b-node.dropref .bn-refs{outline:2px dashed #e0823d;outline-offset:3px;border-radius:8px}
+.bn-rp{position:absolute;z-index:40;width:420px;padding:10px;gap:8px}
+.bn-rp .rp-h{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.bn-rp .rp-x{border:0;background:none;font-size:16px;color:#888;cursor:pointer;padding:0 4px}
+.bn-rp .rp-tabs{display:flex;gap:4px;background:#f0f0f4;border-radius:9px;padding:3px}
+.bn-rp .rp-tabs>*{flex:1;text-align:center;font-size:12px;padding:5px;border-radius:7px;border:0;background:none;color:#555;cursor:pointer;font-family:inherit}
+.bn-rp .rp-tabs .on{background:#fff;font-weight:600;color:#6d5df5;cursor:default}
+.bn-rp .rp-cats{display:flex;gap:5px;flex-wrap:wrap}
+.bn-rp .rp-cats button{font:inherit;font-size:12px;padding:3px 10px;border-radius:14px;border:0;background:#f0f0f4;color:#444;cursor:pointer}
+.bn-rp .rp-cats button.on{background:#16161d;color:#fff}.bn-rp .rp-cats small{opacity:.6}
+.bn-rp .rp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:260px;overflow:auto}
+.bn-rp .rp-pic{aspect-ratio:3/2;border-radius:7px;border:0;background:#e9e9ef center/cover;cursor:pointer}
+.bn-rp .rp-pic:hover{outline:2.5px solid #6d5df5;outline-offset:1px}
+.bn-rp .rp-none{font-size:12px;color:#888;padding:14px 4px}
+.bn-rp .rp-foot{font-size:11px;color:#a0a3b1}
