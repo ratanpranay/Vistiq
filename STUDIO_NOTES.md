@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.7.0
+- Board: pictures snap to the edges and middles of nearby pictures and windows while you drag them, with guide lines (hold Alt to place freely).
+- Board: a picture you drag rides over the tool windows.
+- Board: the cursor lines up with the words again when @ tags are coloured.
+- The heart's pulse ring is a circle again.
+
 ## 0.6.9
 - Board: dragging a picture onto a Refine / Relight / Variations window works reliably; the window glows and says "Drop to add as a reference".
 - Board: clicking a picture shows what made it (tool, Local / Standard / Pro, the words) straight away.
