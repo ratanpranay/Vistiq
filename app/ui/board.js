@@ -149,7 +149,7 @@
     if (th === undefined) { thumbs[t.path] = null; call("studio_thumb", t.path).then(function (d) { thumbs[t.path] = d || "missing"; render(); }); }
     var pic = th && th !== "missing" ? '<div class="b-pic"><img data-p="' + esc(t.path) + '" src="' + th + '" alt=""></div>' : '<div class="b-empty">' + (th === "missing" ? "File moved or deleted" : "") + "</div>";
     pic = pic.replace('class="b-pic"', 'class="b-pic" style="height:' + shape(t)[1] + 'px"').replace('class="b-empty"', 'class="b-empty" style="height:' + shape(t)[1] + 'px"');
-    var inf = sel.indexOf(" sel") >= 0 && t.info ? '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" +
+    var inf = t.info ? '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" +
       (t.info.text ? "<span>" + esc(t.info.text.length > 140 ? t.info.text.slice(0, 140) + "…" : t.info.text) + "</span>" : "") + "</div>" : "";
     return '<div class="b-tile' + sel + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
       '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + badge + inf +

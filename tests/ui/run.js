@@ -456,6 +456,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.ev("studio-result", { id: "j1", index: 1, of: 2, result: { path: "C:/o/g4.png", name: "g4.png", w: 1600, h: 900, preview: img } });
     await p.ev("studio-job", { id: "j1", state: "done" }); await p.waitForTimeout(700);
     await p.evaluate(() => { const B = window.VSBoard._state(); B.tiles = B.tiles.filter((t) => !["C:/o/g3.png", "C:/o/g4.png", "C:/a/blk.png"].includes(t.path)); window.VSBoard.render(); });
+    await p.evaluate(() => { const B = window.VSBoard._state(); B.sel = null; window.VSBoard.render(); });
+    { const id = await p.evaluate(() => window.VSBoard._state().tiles.find((x) => x.path === "C:/o/g2.png").id); await p.click('.b-tile[data-id="' + id + '"] .b-h'); await p.waitForTimeout(100);
+      check("the details show on a real click", await p.evaluate((id) => { const el = document.querySelector('.b-tile[data-id="' + id + '"] .b-info'); return !!el && getComputedStyle(el).display !== "none" && /golden hour light/.test(el.textContent); }, id), ""); }
     check("a picture made here shows what made it when selected", await p.evaluate(() => { const B = window.VSBoard._state(), t = B.tiles.find((x) => x.path === "C:/o/g2.png"); B.sel = t.id; window.VSBoard.render(); const el = document.querySelector('.b-tile[data-id="' + t.id + '"] .b-info'); return !!el && /Refine/.test(el.textContent) && /Local/.test(el.textContent) && /golden hour light/.test(el.textContent); }), "");
     check("the line into a window has a clickable @1 tag", await p.evaluate(() => !!document.querySelector("#b-wtags [data-wdis]")), "");
     check("lines: tile → window only, no line out to its results", await p.evaluate(() => document.querySelectorAll("#b-links path.on").length) === 1, "");

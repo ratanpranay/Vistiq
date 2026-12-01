@@ -1707,3 +1707,4 @@ body.studio .s-nav .s-heart svg{width:16px;height:16px}
 .bn-rp .rp-foot{font-size:11px;color:#a0a3b1}
 .b-node.dropref .bn-refs::after{content:"Drop to add as a reference";flex-basis:100%;font-size:11px;font-weight:600;color:#c76a26}
 .b-tile.b-toref{opacity:.55;transform:scale(.6);transform-origin:top left;transition:transform .12s,opacity .12s}
+.b-tile .b-info{display:none}.b-tile.sel .b-info{display:flex}
