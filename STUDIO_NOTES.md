@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.6.8
+- Board: Refine, Relight and Variations windows have References (@5–@8): the + opens your Assets by folder or a file; drag a board picture or drop a file onto a window to add one. Say in the words what to take ("only the CMF of @5").
+- Board: smaller, centred @ tags, kept off windows.
+- Upscale: × takes you back to Create (or the Library) instead of an empty Upscale page.
+- The heart lines up with the menu.
+
 ## 0.6.7
 - Board: the @1 / @2 tags on a window's lines disconnect that picture when clicked.
 - Board: pictures from a window fill rows of 4 in order, whatever engine made them.
