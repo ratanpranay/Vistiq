@@ -1675,3 +1675,11 @@ img.tph{background:linear-gradient(100deg,#e6e7ee 30%,#f1f2f6 50%,#e6e7ee 70%);b
 .b-info i{font-style:normal;padding:0 6px;border-radius:6px;background:#eceef3;color:#555}
 .b-info i.e-standard{background:#e6f0ff;color:#2f62d6}.b-info i.e-pro{background:#efe9ff;color:#5b3fd9}.b-info i.e-local{background:#e8f6ec;color:#2b8a4a}
 .b-info span{flex-basis:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* @ tags: smaller, centred; − drawn as a bar so it sits in the middle */
+.b-wtag{display:flex;align-items:center;justify-content:center;height:16px;min-width:24px;padding:0 5px;border-radius:8px;border:1.5px solid #fff;font:600 9.5px/1 var(--font,inherit);font-family:inherit;letter-spacing:.2px;box-shadow:0 1px 4px rgba(40,30,120,.25)}
+.b-wtag b{font-weight:600;display:block;line-height:1}
+.b-wtag i{display:none;width:8px;height:1.6px;border-radius:1px;background:#fff}
+.b-wtag:hover i{display:block}
+/* the heart lines up with the menu icons */
+body.studio .s-nav .s-heart{width:auto;height:32px;margin:4px 0 0;padding:0 10px;border-radius:8px;justify-content:flex-start;border:0;box-shadow:none}
+body.studio .s-nav .s-heart svg{width:16px;height:16px}

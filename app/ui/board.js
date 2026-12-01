@@ -800,7 +800,12 @@
         var cls = (n.id === selNodeId() ? "on dk" : "on gr") + (i ? " ref" : "");
         d += '<path class="' + cls + '" d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + "," + mx + " " + y2 + "," + x2 + " " + y2 + '"/>';
         // a small @1 / @2 on the line: click it to disconnect that picture (shows − on hover)
-        if (MULTI[n.kind] || ins.length > 1) tags += '<button type="button" class="b-wtag" data-wdis="' + n.id + "|" + id + '" title="Disconnect @' + (i + 1) + '" style="left:' + (x1 + x2) / 2 + "px;top:" + (y1 + y2) / 2 + 'px"><b>@' + (i + 1) + "</b><i>−</i></button>";
+        if (MULTI[n.kind] || ins.length > 1) {
+          // on the line, three quarters of the way to the window (lines of one window part there), never on top of a window
+          var tq = 0.75, u = 1 - tq, tx = u * u * u * x1 + 3 * u * u * tq * mx + 3 * u * tq * tq * mx + tq * tq * tq * x2, ty = u * u * u * y1 + 3 * u * u * tq * y1 + 3 * u * tq * tq * y2 + tq * tq * tq * y2;
+          var under = nodes().some(function (o) { return tx > o.x - 14 && tx < o.x + NODE_W + 14 && ty > o.y - 14 && ty < o.y + 420; });
+          if (!under) tags += '<button type="button" class="b-wtag" data-wdis="' + n.id + "|" + id + '" title="Disconnect @' + (i + 1) + '" style="left:' + tx.toFixed(1) + "px;top:" + ty.toFixed(1) + 'px"><b>@' + (i + 1) + "</b><i></i></button>";
+        }
       });
       var g0 = ghosts(n)[0];
       if (g0 && !B.tiles.some(function (k) { return k.via === n.id; })) {
