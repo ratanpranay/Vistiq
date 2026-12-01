@@ -1559,6 +1559,16 @@
         drag.t.x = Math.round(drag.x + dx / B.view.z); drag.t.y = Math.round(drag.y + dy / B.view.z);
         var n = world.querySelector('.b-tile[data-id="' + drag.t.id + '"]');
         if (n) { n.style.left = drag.t.x + "px"; n.style.top = drag.t.y + "px"; }
+        // over a Refine / Relight / Variations window: it lights up, letting go adds the picture as a reference
+        var ov = null;
+        if (drag.t.path && !drag.group) root.querySelectorAll(".b-node").forEach(function (el) {
+          var r = el.getBoundingClientRect(), nn = nodeById(el.getAttribute("data-nid"));
+          if (!ov && nn && MULTI[nn.kind] && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) ov = el;
+        });
+        root.querySelectorAll(".b-node.dropref").forEach(function (el) { if (el !== ov) el.classList.remove("dropref"); });
+        if (ov) ov.classList.add("dropref");
+        if (n) n.classList.toggle("b-toref", !!ov);
+        drag.over = ov ? ov.getAttribute("data-nid") : null;
         svgEl.innerHTML = linksSVG(); lastHTML = null;
       } else { B.view.x = drag.x + dx; B.view.y = drag.y + dy; applyView(); }
       if (mix) mixRender();
@@ -1581,12 +1591,12 @@
         root.querySelector("#b-marq").hidden = true;
         if (multi.length === 1) { B.sel = multi[0]; multi = []; lastHTML = null; render(); }
       } else if (drag && drag.moved && drag.t && !drag.group && drag.t.path) {
-        var tel = world.querySelector('.b-tile[data-id="' + drag.t.id + '"]'); if (tel) tel.style.pointerEvents = "none";
-        var under = document.elementFromPoint(e.clientX, e.clientY), un = under && under.closest && under.closest(".b-node");
-        if (tel) tel.style.pointerEvents = "";
-        var unn = un && nodeById(un.getAttribute("data-nid"));
+        root.querySelectorAll(".b-node.dropref").forEach(function (el) { el.classList.remove("dropref"); });
+        var tel = world.querySelector('.b-tile[data-id="' + drag.t.id + '"]'); if (tel) tel.classList.remove("b-toref");
+        var unn = drag.over && nodeById(drag.over);
         if (unn && MULTI[unn.kind]) {            // a picture dropped on a window: it becomes a reference there, and goes back where it was
-          drag.t.x = drag.x; drag.t.y = drag.y; addRefTo(unn, drag.t);
+          drag.t.x = drag.x; drag.t.y = drag.y; if (tel) { tel.style.left = drag.x + "px"; tel.style.top = drag.y + "px"; }
+          if (!addRefTo(unn, drag.t)) render();
         } else save();
       } else if (drag && drag.moved) save();
       drag = null; cv.classList.remove("grab");
