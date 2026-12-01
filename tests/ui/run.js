@@ -751,6 +751,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("Assets folder opens its pictures", await p.evaluate(() => document.querySelectorAll("#l-assets .as-card").length === 7), "");
     await p.click('#as-tabs [data-at="prompts"]'); await p.waitForTimeout(200);
     check("Assets › Prompts lists the prompts", await p.evaluate(() => document.querySelectorAll("#l-assets .as-pr").length === 2), "");
+    await p.evaluate(() => { window.VS.S.upBack = "create"; window.VS.go("upscale"); }); await p.waitForTimeout(100);
+    await p.evaluate(() => document.getElementById("remove-cur").click()); await p.waitForTimeout(200);
+    check("× in Upscale (opened from Create) goes back to Create", await p.evaluate(() => document.body.getAttribute("data-page")) === "create", await p.evaluate(() => document.body.getAttribute("data-page")));
+    await p.evaluate(() => window.VS.go("assets")); await p.waitForTimeout(100);
     check("Library has no Assets filter", await p.evaluate(() => !document.querySelector('#l-filters [data-v="assets"]')), "");
     await p.screenshot({ path: (process.env.SHOT_DIR || "/tmp") + "/assets_lib.png" });
     await p.evaluate(() => window.VS.go("create")); await p.waitForTimeout(150);

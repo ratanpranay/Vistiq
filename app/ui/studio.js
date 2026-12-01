@@ -1292,7 +1292,7 @@
           '<button type="button" class="it" data-p="up">' + svg("image") + '<span>Upscale and export<small>Bigger and sharper · PNG, JPEG or WebP</small></span></button>', function (what) {
           var run = function (t) {
             if (what === "orig") api().studio_save_copy(t.path).then(function (r) { if (r) toast("Saved " + r); });
-            else api().studio_to_upscale(t.path).then(function () { go("upscale"); });
+            else api().studio_to_upscale(t.path).then(function () { S.upBack = S.page; go("upscale"); });
           };
           if (current(p)) run(c); else withTarget(p, function (t) { run(t); });   // the original, with its layers
         });
@@ -1387,7 +1387,7 @@
       var path = b.closest(".s-card").getAttribute("data-path"), act = b.getAttribute("data-act");
       if (act === "folder") api().reveal(path);
       else if (act === "ps") sendPS(path);
-      else if (act === "upscale") api().studio_to_upscale(path).then(function () { go("upscale"); });
+      else if (act === "upscale") api().studio_to_upscale(path).then(function () { S.upBack = S.page; go("upscale"); });
       else if (act === "edit") api().studio_image(path).then(function (info) { setImage(S.create, "src", info); go("create"); });
       else if (act === "ref") api().studio_image(path).then(function (info) { addRef(info); go("create"); });
     });
@@ -3340,6 +3340,13 @@
   window.VS = { boardJob: boardJob, sharpen: function () { return sharpen.apply(null, arguments); }, useSource: function (v) { useSource(v); }, currentFile: currentFile, addRef: addRef, local: function (e, f) { return zoom.local(e, f); }, layout: function () { layout(); }, zoomSpace: function () { return zoom.space || !!zoom.pan; }, plusMenu: plusMenu, pop: pop, closePop: closePop, painter: painter, S: S, api: api, esc: esc, short: short, go: go, render: render, setImage: setImage, sendPS: sendPS,
                 toast: toast, refresh: refresh, current: current, P: P, job: job, readRef: readRef, engineNow: engineNow, onlineCost: onlineCost };
 
+  // Upscale opened from Create (Export › Upscale and export) or the Library: its × takes you back there,
+  // to the picture you were on, not to an empty Upscale page (Dec 2026).
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest("#remove-cur") || S.page !== "upscale") return;
+    var back = S.upBack || "create"; S.upBack = null;
+    setTimeout(function () { go(back); }, 60);
+  });
   function start() {
     api().init().then(function (s) {
       if (!s || s.flavor !== "studio") return;
