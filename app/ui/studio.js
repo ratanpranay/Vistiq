@@ -549,13 +549,24 @@
     var g = $("pj-grid"); if (!g) return;
     var list = (S.projects || []).slice().sort(function (a, b) { return (b.edited || 0) - (a.edited || 0); });
     var cur = window.VSBoard && window.VSBoard.project().id;
-    var h = list.map(function (pr) {
+    // Dec 2026 start page: the project you worked on last, big, with Continue.
+    var hero = "", top = list[0];
+    if (top) {
+      var last = null; try { last = JSON.parse(localStorage.getItem("vs.last") || "null"); } catch (x) {}
+      if (last && last.pid !== top.id) last = null;
+      var hc = top.cover || top.covers[0];
+      hero = '<div class="pj-hero" data-pid="' + esc(top.id) + '"><div class="pj-hpic">' + (hc ? '<img src="' + pjThumb(hc) + '" alt="">' : '<span class="pj-empty">No pictures yet</span>') + '</div>' +
+        '<div class="pj-hinfo"><small>Continue where you left off</small><b>' + esc(top.name) + '</b><span>' + (last ? "Last open: " + esc(short(last.name)) + " · " : "") + "edited " + ago(top.edited) + " · " + top.count + " picture" + (top.count === 1 ? "" : "s") + '</span>' +
+        '<div class="pj-hbtns"><button type="button" class="s-btn p" data-pj="continue">▶ Continue</button><button type="button" class="s-btn" data-pj="board">Open board</button></div></div><button type="button" class="pj-more" data-pj="more" title="Rename, delete">⋯</button></div><div class="pj-sub">All projects</div>';
+      list = list.slice(1);
+    }
+    var h = hero + '<div class="pj-grid2">' + list.map(function (pr) {
       var cov = [pr.cover || pr.covers[0]].concat(pr.covers.filter(function (c) { return c !== pr.cover; })).filter(Boolean).slice(0, 3);
       var pics = cov.length ? cov.map(function (c) { return '<img src="' + pjThumb(c) + '" alt="">'; }).join("") : '<span class="pj-empty">No pictures yet</span>';
       return '<div class="pj-card' + (pr.id === cur ? " cur" : "") + '" data-pid="' + esc(pr.id) + '"><div class="pj-col n' + cov.length + '">' + pics + "</div>" +
         '<div class="pj-meta"><b data-pj="name">' + esc(pr.name) + "</b><small>" + pr.count + " picture" + (pr.count === 1 ? "" : "s") + " · edited " + ago(pr.edited) + "</small></div>" +
         '<button type="button" class="pj-more" data-pj="more" title="Rename, delete">⋯</button></div>';
-    }).join("") + '<button type="button" class="pj-card pj-new" data-pj="new"><i>＋</i>New project</button>';
+    }).join("") + '<button type="button" class="pj-card pj-new" data-pj="new"><i>＋</i>New project</button></div>';
     if (g.getAttribute("data-h") !== h) { g.innerHTML = h; g.setAttribute("data-h", h); }
     pumpThumbs();
   }
@@ -630,6 +641,18 @@
       var a = b && b.getAttribute("data-pj");
       if (a === "new") { newProjectDialog(); return; }
       if (a === "more" && card) { projectMenu(card.getAttribute("data-pid"), b); return; }
+      if (a === "board" && card) { openProject(card.getAttribute("data-pid")); return; }
+      if (a === "continue" && card) {
+        var pid = card.getAttribute("data-pid"), last = null; try { last = JSON.parse(localStorage.getItem("vs.last") || "null"); } catch (x) {}
+        var pr = (S.projects || []).filter(function (x) { return x.id === pid; })[0]; if (!pr || !window.VSBoard) return;
+        window.VSBoard.load(pr.id, pr.name).then(function () {
+          if (!last || last.pid !== pid || !last.path) { go("board"); return; }
+          api().studio_image(last.path).then(function (info) { if (info) { setImage(S.create, "src", info); go("create"); } else go("board"); }, function () { go("board"); });
+        });
+        return;
+      }
+      // Dec 2026: one click opens a project.
+      if (card && !b && !e.target.closest("input") && card.classList.contains("pj-card")) { openProject(card.getAttribute("data-pid")); return; }
       // One click picks a project; a double click opens it (Nov 2026).
       if (card && !e.target.closest("input")) {
         S.pjSel = card.getAttribute("data-pid");

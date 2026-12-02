@@ -1869,3 +1869,23 @@ body.vs-shell.vs-studio #p-create .sk-bar .sk-b .cv svg{width:9px;height:9px;tra
 #p-create .vs-split #vs-caret{width:40px;background:transparent;border-radius:0;position:relative;font-size:12px}
 #p-create .vs-split #vs-caret::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:rgba(255,255,255,.45)}
 #p-create .vs-split #vs-caret:hover{background:rgba(255,255,255,.14)}
+#pj-grid{display:block}
+#pj-grid .pj-grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.pj-hero{display:grid;grid-template-columns:minmax(0,46%) 1fr;background:#fff;border:1px solid #e6e8ee;border-radius:16px;overflow:hidden;min-height:280px;cursor:default}
+.pj-hpic{background:#e9ebf0;display:grid;place-items:center;overflow:hidden}.pj-hpic img{width:100%;height:100%;object-fit:cover;display:block}
+.pj-hinfo{padding:34px 38px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.pj-hinfo small{color:#8b90a0;font-size:13px}.pj-hinfo b{font-size:26px;color:#1b1e2b}.pj-hinfo span{color:#5d6273;font-size:14px}
+.pj-hbtns{display:flex;gap:10px;margin-top:16px}.pj-hbtns .s-btn.p{background:#6d5df5;border-color:#6d5df5;color:#fff}
+.pj-sub{font-size:15px;font-weight:650;color:#1b1e2b;margin:28px 0 12px}
+body.vs-shell[data-page=projects] #vs-bk,body.vs-shell[data-page=projects] .vs-bl,body.vs-shell[data-page=projects] #vs-bt{display:none}
+body.vs-shell[data-page=projects] #p-projects .pj-top .s-ttl{display:none}
+body.vs-shell[data-page=projects] #p-projects .pj-top{justify-content:flex-end;margin-bottom:-4px}
+#vs-back .vs-set{display:none;margin-left:auto;border:1px solid #e6e8ee;background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:12.5px;color:#5d6273;cursor:pointer}
+body.vs-shell[data-page=projects] #vs-back .vs-set{display:inline-flex;gap:6px}
+body.vs-shell[data-page=projects] #vs-back .vs-name{display:inline}
+#vs-back .vs-name{display:none;font-weight:600;font-size:15px;color:#1b1e2b}
+#vs-cb{display:none!important}
+#vs-toboard{position:absolute;z-index:13;display:flex;align-items:center;gap:6px;border:0;border-radius:11px;background:#6d5df5;color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:8px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(109,93,245,.3)}
+#vs-toboard:hover{background:#5b4be6}
+#vs-toboard{white-space:nowrap;height:32px;flex-direction:row}
+.pj-hero{position:relative}

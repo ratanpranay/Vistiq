@@ -54,7 +54,7 @@ async function open(browser, before, opts) {
   // The board now lives inside a project: Projects → the project's card.
   page.board = async (pid) => {
     await page.evaluate(() => window.VS.go("projects")); await page.waitForTimeout(150);
-    await page.dblclick('.pj-card[data-pid="' + (pid || "myboard") + '"]'); await page.waitForTimeout(250);
+    await page.dblclick('#pj-grid [data-pid="' + (pid || "myboard") + '"]'); await page.waitForTimeout(250);
   };
   page.startPage = await page.evaluate(() => document.body.getAttribute("data-page"));
   if (!opts || !opts.board) { await page.evaluate(() => window.VS.go("create")); await page.waitForTimeout(150); }
@@ -288,8 +288,8 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.dblclick('.b-tile[data-id]:not([data-id="live"])'); await p.waitForTimeout(250);
     await p.evaluate(() => window.VS.go("upscale")); await p.waitForTimeout(150);
     await p.evaluate(() => VS.go("projects")); await p.waitForTimeout(150);
-    await p.click("#vs-bk"); await p.waitForTimeout(150);
-    check("Back to Studio brings you back to the picture you were working on", await p.evaluate(() => document.body.getAttribute("data-page")) === "create", await p.evaluate(() => document.body.getAttribute("data-page")));
+    await p.click("[data-pj=continue]"); await p.waitForTimeout(400);
+    check("Continue on the start page brings you back to the picture you were working on", await p.evaluate(() => document.body.getAttribute("data-page")) === "create", await p.evaluate(() => document.body.getAttribute("data-page")));
     await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(150);
     check("clicking Projects again shows all projects", await p.evaluate(() => document.body.getAttribute("data-page")) === "projects", "");
     await p.board(); await p.waitForTimeout(150);
@@ -1334,7 +1334,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     // delete → Trash → restore; the only project can go too
     await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(200);
     check("projects: New project opens a floating window", await (async () => { await p.click(".pj-new"); await p.waitForTimeout(100); const v = await p.isVisible("#pj-modal"); await p.keyboard.press("Escape"); await p.waitForTimeout(80); return v && !(await p.isVisible("#pj-modal")); })(), "");
-    await p.click('.pj-card[data-pid="p1"]', { button: "right" }); await p.waitForTimeout(100);
+    await p.click('#pj-grid [data-pid="p1"]', { button: "right" }); await p.waitForTimeout(100);
     await p.click('.s-pop [data-p="del"]'); await p.waitForTimeout(300);
     check("projects: Move to Trash takes it off the Projects page", !/SUV exterior/.test(await p.text("#pj-grid")), await p.text("#pj-grid"));
     await p.evaluate(() => window.VS.go("trash")); await p.waitForTimeout(200);
@@ -1342,7 +1342,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click('[data-tid="p1"] [data-tr="restore"]'); await p.waitForTimeout(200);
     check("trash: Restore brings it back", /The Trash is empty/.test(await p.text("#tr-grid")) && (await p.evaluate(() => window.__projects.some((x) => x.id === "p1"))), await p.text("#tr-grid"));
     await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(200);
-    await p.click('.pj-card[data-pid="myboard"]', { button: "right" }); await p.waitForTimeout(100);
+    await p.click('#pj-grid [data-pid="myboard"]', { button: "right" }); await p.waitForTimeout(100);
     check("projects: delete is never greyed out", await p.evaluate(() => !document.querySelector('.s-pop [data-p="del"]').disabled), "");
     await p.keyboard.press("Escape");
     check("left strip: heart, then the V button at the bottom", await p.evaluate(() => [...document.querySelectorAll("#vs-left > button")].map((e) => e.id).join(",")) === "vs-heart,vs-v", "");

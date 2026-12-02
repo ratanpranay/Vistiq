@@ -32,7 +32,7 @@
     document.body.appendChild(left);
     var vm = document.createElement("div"); vm.id = "vs-vmenu"; vm.hidden = true; document.body.appendChild(vm);
     var back = document.createElement("div"); back.id = "vs-back";
-    back.innerHTML = '<button type="button" class="vs-bk" id="vs-bk">← Back to Studio</button>' + LOGO + '<b class="vs-bt" id="vs-bt"></b><span class="vs-bl">' +
+    back.innerHTML = '<button type="button" class="vs-bk" id="vs-bk">← Back to Studio</button>' + LOGO + '<b class="vs-name">Vistiq Studio</b><b class="vs-bt" id="vs-bt"></b><button type="button" class="vs-set" data-go="settings">⚙ Settings</button><span class="vs-bl">' +
       ["projects", "library", "assets", "settings"].map(function (p) { return '<button type="button" data-go="' + p + '">' + p.charAt(0).toUpperCase() + p.slice(1) + "</button>"; }).join("") + "</span>";
     document.body.appendChild(back);
 
@@ -305,9 +305,23 @@
     document.querySelectorAll("#vs-cb [data-go]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-go") === p); });
     document.querySelectorAll("#vs-back [data-go]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-go") === p); });
     var bt = $("vs-bt"); if (bt) bt.textContent = { projects: "Projects", library: "Library", assets: "Assets", settings: "Settings", trash: "Trash", upscale: "Upscale", "3d": "3D views" }[p] || "";
-    var f = $("vs-file"), src = S.create && S.create.src, proj = S.projects && S.projects.current;
+    var f = $("vs-file"), src = S.create && S.create.src, proj = window.VSBoard && window.VSBoard.project ? window.VSBoard.project() : null;
     if (f) f.innerHTML = p === "board" ? (proj && proj.name ? V().esc(proj.name) + "<small>board</small>" : "") : src && src.name ? V().esc(V().short(src.name)) + "<small>" + (src.w ? src.w + " × " + src.h : "") + "</small>" : "";
     panelTabs(); aiSetup(); layersSetup();
+    // remember the picture on the canvas, for Continue on the start page
+    if (p === "create" && src && src.path && proj && proj.id) { try { localStorage.setItem("vs.last", JSON.stringify({ pid: proj.id, path: src.path, name: src.name || "", t: Date.now() })); } catch (x) {} }
+    boardBtn(p === "create" && !!src);
+  }
+  // Board: a purple button beside the brush options, where it used to be.
+  function boardBtn(on) {
+    var v = $("c-view"), b = $("vs-toboard");
+    if (!on || !v) { if (b) b.hidden = true; return; }
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "vs-toboard"; b.innerHTML = "▦ Board"; b.title = "Back to the board"; b.addEventListener("click", function () { V().go("board"); }); }
+    if (b.parentNode !== v) v.appendChild(b);
+    var o = $("sk-opts"), vr = v.getBoundingClientRect();
+    if (o && !o.hidden && o.offsetWidth) { var r = o.getBoundingClientRect(); b.style.right = "auto"; b.style.left = (r.right - vr.left + 10) + "px"; b.style.top = (r.top - vr.top + (r.height - 32) / 2) + "px"; }
+    else { b.style.left = "auto"; b.style.right = "14px"; b.style.top = "8px"; }
+    b.hidden = false;
   }
   // Shortcuts: F1 / F2 flip the view, Tab hides the panels, Ctrl T transform, Ctrl G group.
   document.addEventListener("keydown", function (e) {
