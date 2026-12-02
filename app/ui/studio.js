@@ -429,6 +429,9 @@
     var heart = $("open-support");
     if (heart) {
       heart.classList.add("s-heart");
+      // the heart and its pulse ring share one 16 px box, so the ring is always centred on the heart
+      var hsv = heart.querySelector("svg");
+      if (hsv && !heart.querySelector(".s-hw")) { var hw = document.createElement("span"); hw.className = "s-hw"; hsv.parentNode.insertBefore(hw, hsv); hw.appendChild(hsv); }
       nav.insertBefore(heart, nav.querySelector(".s-navmin"));      // Trash · Settings · heart
     }
     var gear = $("open-settings"); if (gear) gear.hidden = true;

@@ -1718,3 +1718,10 @@ body.studio .s-nav .s-heart::before{inset:auto;left:5px;top:3px;width:26px;heigh
 #b-guides{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:40}
 .b-guide{position:absolute;background:#ff3b7f}
 .b-guide.v{width:1px;margin-left:-.5px}.b-guide.h{height:1px;margin-top:-.5px}
+/* heart: same column as the menu icons; the ring circles the heart itself */
+body.studio .s-nav .s-heart::before{display:none}
+body.studio .s-nav .s-heart{display:flex;align-items:center}
+body.studio .s-nav .s-heart .s-hw{position:relative;display:block;width:16px;height:16px;flex:none}
+body.studio .s-nav .s-heart .s-hw svg{display:block;width:16px;height:16px;margin:0}
+body.studio .s-nav .s-heart .s-hw::before{content:"";position:absolute;left:-6px;top:-6px;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:1.5px solid #E0245E;opacity:0;animation:ring 1.6s ease-out infinite;pointer-events:none}
+@media (prefers-reduced-motion: reduce){body.studio .s-nav .s-heart .s-hw::before{animation:none}}
