@@ -1,5 +1,13 @@
 # Vistiq Studio (test build)
 
+## 0.8.3
+- Tools sit in the left strip (they didn't show on the Mac).
+- Layer buttons stay at the bottom of the panel; Layers fill the space under Color / Brushes.
+- Start page picture is sharp.
+- Settings shows only "← Projects".
+- The GPU bar no longer covers the V button on any page.
+- New pictures on the board never land under tool windows or other pictures.
+
 ## 0.8.2
 - Start page: Continue where you left off, all projects below; only Settings at the top. One click opens a project.
 - Canvas: the purple Board button is back beside the brush options; the ▾ is part of the render button.
