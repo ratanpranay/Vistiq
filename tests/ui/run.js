@@ -1593,6 +1593,21 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("tools: no page errors", !p.errors.length, p.errors.join("; "));
     await p.close();
   }
+  // Dec 2026: a new picture never lands under a tool window or another picture.
+  {
+    const p = await open(browser, null, { board: true });
+    const ok = await p.evaluate(() => {
+      const st = window.VSBoard._state(), cv = document.querySelector("#b-cv").getBoundingClientRect(), v = st.view;
+      const cx = (-v.x + cv.width / 2) / v.z, cy = (-v.y + cv.height / 2) / v.z;
+      st.nodes = st.nodes || []; st.nodes.push({ id: "nX", kind: "relight", x: cx - 150, y: cy - 250, ins: [] }); window.VSBoard.render();
+      for (let i = 0; i < 6; i++) window.VSBoard.addImages([{ path: "C:/n/p" + i + ".png", name: "p" + i + ".png", w: 1600, h: 900, preview: "" }]);
+      const el = document.querySelector('.b-node[data-nid="nX"]'), nb = [st.nodes[st.nodes.length - 1].x, st.nodes[st.nodes.length - 1].y, el ? el.offsetWidth : 250, el ? el.offsetHeight : 420];
+      const ts = st.tiles.filter((t) => /C:\/n\//.test(t.path || ""));
+      return ts.length === 6 && ts.every((t) => { const e = document.querySelector('.b-tile[data-id="' + t.id + '"]'), w = e ? e.offsetWidth : 260, h = e ? e.offsetHeight : 180; return !(t.x < nb[0] + nb[2] && t.x + w > nb[0] && t.y < nb[1] + nb[3] && t.y + h > nb[1]); });
+    });
+    check("new pictures keep clear of tool windows", ok, "");
+    await p.close();
+  }
   await browser.close();
   console.log(failed ? failed + " screen test(s) failed" : "all screen tests passed");
   process.exit(failed ? 1 : 0);

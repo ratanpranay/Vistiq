@@ -376,10 +376,14 @@
     else if (s && userSel && s !== t && s.kind !== "frame" && s.x < vx1 && s.x + tileW(s) > vx0 && s.y < vy1 && s.y + tileH(s) > vy0) { tx = s.x + tileW(s) + GAP_X; ty = s.y; }
     else { tx = Math.round((vx0 + vx1) / 2 - tileW(t) / 2); ty = Math.round((vy0 + vy1) / 2 - tileH(t) / 2); }   // where you look
     var sx = Math.max(W, tileW(t)) + GAP_X, sy = tileH(t) + GAP_Y, best = null;
+    // Dec 2026: tool windows count too (their real size), so a new picture never lands under one
+    var boxes = (B.nodes || []).map(function (n) { var el = root && root.querySelector('.b-node[data-nid="' + n.id + '"]'); return [n.x, n.y, el ? el.offsetWidth : NODE_W, el ? el.offsetHeight : 420]; });
     function free(x, y) {
-      return x >= minX && !B.tiles.some(function (k) { return k !== t && k.kind !== "frame" && k.x < x + tileW(t) + 30 && k.x + tileW(k) + 30 > x && k.y < y + tileH(k) + 30 && k.y + tileH(k) + 30 > y; });
+      var w = tileW(t), h = tileH(t);
+      return x >= minX && !B.tiles.some(function (k) { return k !== t && k.kind !== "frame" && k.x < x + w + 30 && k.x + tileW(k) + 30 > x && k.y < y + h + 30 && k.y + tileH(k) + 30 > y; }) &&
+        !boxes.some(function (b) { return b[0] < x + w + 30 && b[0] + b[2] + 30 > x && b[1] < y + h + 30 && b[1] + b[3] + 30 > y; });
     }
-    for (var rr = 0; rr < 14 && (!best || rr < 3); rr++) {      // weigh the nearby spots too, not just the first free one
+    for (var rr = 0; rr < 30 && (!best || rr < 3); rr++) {      // weigh the nearby spots too, not just the first free one
       for (var i = -rr; i <= rr; i++) for (var j = -rr; j <= rr; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== rr) continue;
         var x = tx + i * sx, y = ty + j * sy;
