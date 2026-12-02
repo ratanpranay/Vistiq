@@ -1118,7 +1118,8 @@
         if (!it) { n.err = "Couldn't add it to Upscale."; render(); return; }
         hook(); n.upPath = it.path; n.busy = true; n.frac = 0; n.got = 0; n.status = "Starting"; B.selNode = n.id; planRun(n, 1); render();
         if (it.status === "done" && it.out_path) { nodeEvent("item", it); return; }
-        call("start").then(function (ok) { if (!ok && n.busy && it.status !== "running" && it.status !== "queued") { n.busy = false; n.err = "Upscale is busy: try again when it's done."; render(); } });
+        // only this picture joins the upscales (anything else waiting on the Upscale page stays put)
+        (VS().api() && VS().api().enqueue ? call("enqueue", it.id) : call("start")).then(function (ok) { if (!ok && n.busy && it.status !== "running" && it.status !== "queued") { n.busy = false; n.err = "Upscale is busy: try again when it's done."; render(); } });
       });
       return;
     }

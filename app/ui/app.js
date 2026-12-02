@@ -256,6 +256,19 @@
   function renderGo() {
     var go = $("go"), n = pending().length;
     var working = state.items.filter(function (i) { return i.status === "running" || i.status === "queued"; });
+    // Something else is upscaling (e.g. from the board) and the picture shown isn't part of it: it can still be
+    // upscaled, it just waits its turn (Dec 2026).
+    var cur0 = current();
+    var other = state.running && cur0 && cur0.status !== "running" && cur0.status !== "queued";
+    var mineQ = state.running && cur0 && cur0.status === "queued" && working.some(function (i) { return i.status === "running" && i.id !== cur0.id; });
+    if (other || mineQ) {
+      go.classList.remove("running"); go.removeAttribute("aria-disabled"); go.style.removeProperty("--p");
+      go.disabled = !!mineQ || !(cur0.status === "ready" || cur0.status === "error" || cur0.status === "done");
+      $("go-label").textContent = mineQ ? "Queued · waits its turn" : cur0.status === "done" ? "Upscale again · after the one running" : "Upscale · after the one running";
+      $("go-x").hidden = true; $("go-meta").hidden = false; $("go-count").textContent = "";
+      $("go-clock").textContent = mineQ ? "Starts when the upscale before it is done" : "Another upscale is running: this one starts after it";
+      return;
+    }
     if (state.running) {
       var run = state.items.filter(function (i) { return i.status === "running"; })[0];
       var finished = state.items.filter(function (i) { return i.status === "done" && i.inBatch; }).length;
@@ -776,7 +789,11 @@
   }
   function go() {
     if (!api()) return;
-    if (state.running) return;
+    if (state.running) {
+      var c = current();
+      if (c && c.status !== "running" && c.status !== "queued" && api().enqueue) api().enqueue(c.id).then(function () { render(); });
+      return;
+    }
     if ($("go").disabled) return;
     state.items.forEach(function (i) { i.inBatch = i.status === "ready" || i.status === "error"; });
     api().start().then(function (ok) { if (ok) { state.batch = true; render(); } });

@@ -506,6 +506,15 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("the Upscale page shows Running now", await p.evaluate(() => { const r = document.getElementById("s-runs"); return r && !r.hidden && /1 making/.test(r.textContent); }), await p.evaluate(() => (document.getElementById("s-runs") || {}).outerHTML));
     await p.click("#s-runs .rn-pill"); await p.waitForTimeout(80);
     check("…and opens to say what it is", await p.evaluate(() => /Board/.test(document.querySelector("#s-runs .rn-list").textContent)), "");
+    await p.evaluate(() => { window.pywebview.api.enqueue = (id) => { window.__enq = id; return Promise.resolve(true); }; });
+    await p.ev("added", [{ id: "u2", name: "other.png", preview: img, path: "C:/o/other.png", status: "ready", w: 1600, h: 900 }]); await p.waitForTimeout(200);
+    check("Focus shows the picture you opened, not the board's", await p.evaluate(() => window.VUpscale.current().id === "u2"), await p.evaluate(() => window.VUpscale.current().id));
+    check("…and it can still be upscaled while the board's runs (it waits its turn)", await p.evaluate(() => !document.getElementById("go").disabled && /after the one running/.test(document.getElementById("go-label").textContent)), await p.evaluate(() => document.getElementById("go-label").textContent));
+    await p.click("#go"); await p.waitForTimeout(100);
+    check("Upscale adds just that picture to the queue", await p.evaluate(() => window.__enq === "u2"), "");
+    await p.ev("item", { id: "u2", name: "other.png", preview: img, path: "C:/o/other.png", status: "queued", w: 1600, h: 900 }); await p.waitForTimeout(150);
+    check("…then it says it's queued", await p.evaluate(() => /Queued/.test(document.getElementById("go-label").textContent)), await p.evaluate(() => document.getElementById("go-label").textContent));
+    await p.ev("item", { id: "u2", name: "other.png", preview: img, path: "C:/o/other.png", status: "ready", w: 1600, h: 900 });
     await p.evaluate(() => window.VS.go("board")); await p.waitForTimeout(200);
     await p.ev("item", { id: "u1", name: "g2.png", preview: img, path: "C:/o/g2.png", status: "done", out_path: "C:/o/g2_x4.png", out_w: 6400, out_h: 3600, out_preview: img });
     await p.waitForTimeout(150);

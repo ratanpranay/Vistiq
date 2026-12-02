@@ -145,6 +145,9 @@ class Api:
     def start(self):
         return self._app.start()
 
+    def enqueue(self, item_id):
+        return self._app.enqueue(item_id)
+
     def cancel(self):
         self._app.cancel()
 
@@ -1327,6 +1330,20 @@ class App:
             except Exception:
                 pass
 
+    def enqueue(self, item_id):
+        """Add one picture to the upscales: it runs after the one going now (or now, if none is), at the
+        scale chosen when it was added. Dec 2026."""
+        item = next((i for i in self.items if i["id"] == item_id), None)
+        if not item or item["status"] in ("running", "queued"):
+            return False
+        item["scale_want"] = self.settings.get("scale")
+        self.update(item, status="queued", error="", progress=0, stage="Waiting")
+        if not (self._worker and self._worker.is_alive()):
+            self._cancel.clear()
+            self._worker = threading.Thread(target=self._run_queue, daemon=True)
+            self._worker.start()
+        return True
+
     def _run_queue(self):
         s = self.settings
         self._restarting.wait(90)     # a cancel may still be freeing the card
@@ -1351,7 +1368,7 @@ class App:
                     self.update(item, status="error", error=self.engine.message)
                     break
             started = time.time()
-            scale = s.get("scale")
+            scale = item.pop("scale_want", None) or s.get("scale")
             max_res = s.max_side()
             # The upscaler reports little progress for a single image, so the
             # bar is driven by an estimate from how long earlier jobs took
