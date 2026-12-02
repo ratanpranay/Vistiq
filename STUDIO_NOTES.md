@@ -1,5 +1,8 @@
 # Vistiq Studio (test build)
 
+## 0.8.6
+- Esc straightens a rotated canvas.
+
 ## 0.8.5
 - Settings on one screen: On this computer (one download), Your own key, Vistiq Plus, Your folder. Setup, models, upscaler, clean up and delete everything are under Details.
 
