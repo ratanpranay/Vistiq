@@ -1864,3 +1864,8 @@ body.vs-shell.vs-studio #p-create .sk-bar .sk-sw{margin-top:4px}
 body.vs-shell.vs-studio #p-create .sk-bar .sk-b{position:relative}
 body.vs-shell.vs-studio #p-create .sk-bar .sk-b .cv{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;margin:0;display:grid;place-items:center}
 body.vs-shell.vs-studio #p-create .sk-bar .sk-b .cv svg{width:9px;height:9px;transform:rotate(-45deg);stroke-width:2.4}
+#p-create .s-rail-body .s-gorow.vs-split{gap:0;background:var(--brand);border-radius:9px;overflow:visible;height:32px;align-items:stretch}
+#p-create .vs-split .s-go{background:transparent;border-radius:0}
+#p-create .vs-split #vs-caret{width:40px;background:transparent;border-radius:0;position:relative;font-size:12px}
+#p-create .vs-split #vs-caret::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:rgba(255,255,255,.45)}
+#p-create .vs-split #vs-caret:hover{background:rgba(255,255,255,.14)}
