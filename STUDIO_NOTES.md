@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.8.1
+- Clearer tool icons; small corner marks show which tools have more options.
+- The colour swatch sits below the tools.
+- The GPU / memory bar no longer covers the V button.
+
 ## 0.8.0 — the new editor
 - New frame: top bar with File, Edit, Image, Layer, Select, View and a Canvas | Board switch; tools down the left; heart and V menu (Projects, Board, Library, Assets, Trash, Settings) at the bottom; pages open with "← Back to Studio".
 - Right panel: Color | Brushes tabs and the purple ✦ AI button; drag its left edge to resize; Layers | Paths below with a splitter.
