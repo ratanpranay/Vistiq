@@ -23,7 +23,7 @@
   var PH = Math.round(W * 9 / 16);       // every tile's picture box: the same size, whatever the shape
   // A tile takes its picture's shape (Nov 2026): landscape keeps the width, portrait keeps a taller box.
   function shape(t) {
-    if (!t || !t.w || !t.h || t.frame || (t.kind !== "image" && t.kind !== "result")) return [W, PH];   // 3D frames keep their grid
+    if (!t || !t.w || !t.h || t.frame || (t.kind !== "image" && t.kind !== "result" && t.kind !== "upload")) return [W, PH];   // 3D frames keep their grid
     var r = t.h / t.w;
     if (r <= 1) return [W, Math.round((W - 12) * Math.max(r, 0.35))];
     var ph = Math.round(W * 1.25);
@@ -170,6 +170,11 @@
     var mi = multi.indexOf(t.id), sel = (t.id === B.sel && !multi.length ? " sel" : "") + (mi >= 0 ? " msel" : "");
     var badge = mi >= 0 ? '<b class="b-no">' + (mi + 1) + "</b>" : "";
 
+    if (t.kind === "upload" && t.thumb) {   // Dec 2026: a dropped picture shows at once, a thin line while it's kept
+      return '<div class="b-tile b-up b-upnow" data-up="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
+        '<div class="b-h"><span>' + esc(VS().short(t.name || "Picture")) + "</span><small>" + (t.failed ? "Couldn't add" : t.w ? t.w + " × " + t.h : "") + "</small></div>" +
+        '<div class="b-pic" style="height:' + shape(t)[1] + 'px"><img src="' + t.thumb + '" alt=""></div><i class="b-upline' + (t.failed ? " bad" : "") + '"></i></div>';
+    }
     if (t.kind === "upload") {               // where a picture being added will appear
       var known = typeof t.frac === "number";
       return '<div class="b-tile b-up" data-up="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + W + 'px">' +
@@ -434,10 +439,32 @@
   // A picture being added shows at once as an outlined tile with a bar, where it will land;
   // when it is read, the real tile takes that same spot (Nov 2026).
   var ups = {}; var osDrop = null;
+  // Pictures dropped from the computer: shown straight away from the browser's own copy.
+  var early = [];
+  document.addEventListener("drop", function (e) {
+    if (!root || !VS() || VS().S.page !== "board" || !e.dataTransfer || !e.dataTransfer.files) return;
+    [].slice.call(e.dataTransfer.files, 0, 2).forEach(function (f) {
+      if (!/^image\//.test(f.type) || /photoshop|psd/.test(f.type)) return;
+      var t = { id: uid(), kind: "upload", name: f.name, made: Date.now(), early: true };
+      early.push(t);
+      setTimeout(function () { var i = early.indexOf(t); if (i >= 0) { early.splice(i, 1); B.tiles = B.tiles.filter(function (k) { return k !== t; }); render(); } }, 30000);
+      var url = URL.createObjectURL(f), im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        t.thumb = c.toDataURL("image/jpeg", 0.85); t.w = im.naturalWidth; t.h = im.naturalHeight;
+        if (B.tiles.indexOf(t) < 0 && t.kind === "upload") { place(t, null); B.tiles.push(t); }
+        render();
+      };
+      im.src = url;
+    });
+  }, true);
   function upStart(token, names) {
     names = names && names.length ? names : [""];
     if (ups[token]) return;
     ups[token] = names.map(function (n) {
+      for (var j = 0; j < early.length; j++) if (early[j].name === n) { var e0 = early.splice(j, 1)[0]; if (B.tiles.indexOf(e0) < 0) { place(e0, null); B.tiles.push(e0); } return e0; }
       var t = { id: uid(), kind: "upload", name: n, made: Date.now() };
       place(t, null); B.tiles.push(t);
       return t;
@@ -460,7 +487,7 @@
     var last = null;
     infos.forEach(function (info, i) {
       var ph = hold[i], t = { id: uid(), kind: "image", path: info.path, name: info.name, w: info.w, h: info.h, from: null, made: Date.now() };
-      if (info.preview) thumbs[t.path] = info.preview;
+      if (ph && ph.thumb) thumbs[t.path] = ph.thumb; else if (info.preview) thumbs[t.path] = info.preview;
       if (ph) { t.x = ph.x; t.y = ph.y; B.tiles[B.tiles.indexOf(ph)] = t; }
       else { place(t, null); B.tiles.push(t); }
       last = t;

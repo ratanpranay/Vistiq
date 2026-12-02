@@ -1677,14 +1677,18 @@ def _on_drop(app):
         app.emit("dropped", {})
         if app.studio and app.drop_target and app.drop_target != "upscale":
             from . import studio
-            imgs = [studio.keep_copy(p, app.settings) for p in imaging.expand(paths)][:2]
-            if imgs:
+            src = list(imaging.expand(paths))[:2]
+            if src:
                 token = "d%d" % int(time.time() * 1000)
-                # The board shows where they land, with a bar, while they are read.
+                # Dec 2026: tell the window first (it already shows the picture), then copy and read.
                 app.emit("studio-uploading", {"target": app.drop_target, "token": token,
-                                              "names": [os.path.basename(p) for p in imgs]})
-                app.emit("studio-dropped", {"target": app.drop_target, "token": token,
-                                            "images": [_image_info(p) for p in imgs]})
+                                              "names": [os.path.basename(p) for p in src]})
+                target = app.drop_target
+
+                def work():
+                    imgs = [studio.keep_copy(p, app.settings) for p in src]
+                    app.emit("studio-dropped", {"target": target, "token": token, "images": [_image_info(p) for p in imgs]})
+                threading.Thread(target=work, daemon=True).start()
             return
         if paths:
             added = app.add(paths)

@@ -1535,6 +1535,25 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("missing picture: no page errors", !p.errors.length, p.errors.join("; "));
     await p.close();
   }
+  // Dec 2026: a picture dropped from the computer shows on the board at once, before Studio has copied it.
+  {
+    const p = await open(browser, null, { board: true });
+    const t0 = await p.evaluate(async () => {
+      const c = document.createElement("canvas"); c.width = 400; c.height = 200; c.getContext("2d").fillRect(0, 0, 400, 200);
+      const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+      const dt = new DataTransfer(); dt.items.add(new File([blob], "drop.png", { type: "image/png" }));
+      const t = performance.now(); document.querySelector("#p-board").dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer: dt }));
+      for (let i = 0; i < 50 && !document.querySelector(".b-upnow img"); i++) await new Promise((r) => setTimeout(r, 10));
+      return performance.now() - t;
+    });
+    check("drop: the picture shows on the board right away (" + Math.round(t0) + " ms)", t0 < 400 && await p.evaluate(() => !!document.querySelector(".b-upnow img")), "");
+    await p.ev("studio-uploading", { target: "board", token: "d1", names: ["drop.png"] });
+    check("drop: Studio's message reuses the same tile", await p.evaluate(() => document.querySelectorAll(".b-up").length === 1), "");
+    await p.ev("studio-dropped", { target: "board", token: "d1", images: [{ path: "C:/i/drop.png", name: "drop.png", w: 400, h: 200, preview: "" }] }); await p.waitForTimeout(150);
+    check("drop: then it is a normal picture tile with its picture", await p.evaluate(() => !document.querySelector(".b-up") && window.VSBoard._state().tiles.some((t) => t.path === "C:/i/drop.png") && !!document.querySelector(".b-tile .b-pic img")), "");
+    check("drop: no page errors", !p.errors.length, p.errors.join("; "));
+    await p.close();
+  }
   await browser.close();
   console.log(failed ? failed + " screen test(s) failed" : "all screen tests passed");
   process.exit(failed ? 1 : 0);
