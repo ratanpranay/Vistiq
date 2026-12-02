@@ -316,6 +316,41 @@ class Api:
     def studio_image(self, path):
         return _image_info(path)
 
+    # Dec 2026: Photoshop files with their layers (read and written by PhotoCraft's engine in the window).
+    def studio_psd_pick(self):
+        picked = self._app.window.create_file_dialog(
+            webview.OPEN_DIALOG, allow_multiple=False,
+            file_types=("Photoshop (*.psd;*.psb)", "Images (*.png;*.jpg;*.jpeg;*.webp;*.tif;*.tiff)", "All files (*.*)"))
+        return picked[0] if picked else None
+
+    def studio_read_b64(self, path):
+        import base64
+        try:
+            real = self._app.studio.real_path(path)
+            with open(real, "rb") as fh:
+                return base64.b64encode(fh.read()).decode("ascii")
+        except Exception as exc:
+            log.warning("couldn't read %s: %s", path, exc)
+            return None
+
+    def studio_save_bytes(self, b64, name, ext="psd"):
+        """Asks where, then writes the file. Returns the path, or None when cancelled."""
+        import base64
+        types = {"psd": ("Photoshop (*.psd)",), "png": ("PNG (*.png)",)}.get(ext, ("All files (*.*)",))
+        picked = self._app.window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name, file_types=types)
+        if not picked:
+            return None
+        dest = picked if isinstance(picked, str) else picked[0]
+        if not dest.lower().endswith("." + ext):
+            dest += "." + ext
+        try:
+            with open(dest, "wb") as fh:
+                fh.write(base64.b64decode(b64))
+            return dest
+        except Exception as exc:
+            log.warning("couldn't save %s: %s", dest, exc)
+            return None
+
     def studio_flatten(self, path, spec):
         """The picture as it looks with its Studio layers, flattened at full size
         (for Upscale, Photoshop, the board…). Saved next to the sketches."""

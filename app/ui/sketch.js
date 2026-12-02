@@ -87,6 +87,12 @@
     cursor();
   }
   // Stack order and looks of the layers (CSS does the blending on screen).
+  // Dec 2026: groups (folders of layers) and adjustment layers.
+  function gOf(d, L) { return L.group && d.groups && d.groups[L.group]; }
+  function shown(d, L) { var g = gOf(d, L); return L.visible && (!g || g.visible !== false); }
+  function adjCss(L) { var a = L.adj; if (!a) return "";
+    return "brightness(" + (1 + (a.b || 0) / 100) + ") contrast(" + (1 + (a.c || 0) / 100) + ") hue-rotate(" + (a.h || 0) + "deg) saturate(" + (1 + (a.s || 0) / 100) + ")"; }
+  // Adjustment layers change everything under them: on screen a backdrop-filter overlay, in exports a filtered redraw.
   function order() {
     if (!fit) return;
     var base = fit.querySelector(".sk-base"), z = 1;
@@ -94,7 +100,8 @@
       var el = L.kind === "base" ? base : L.canvas;
       if (!el) return;
       el.style.zIndex = z++;
-      el.style.opacity = L.visible ? L.opacity : 0;
+      el.style.opacity = shown(doc, L) ? L.opacity : 0;
+      if (L.adj) { el.style.backdropFilter = shown(doc, L) ? adjCss(L) : ""; el.style.opacity = 1; el.style.pointerEvents = "none"; }
       el.style.mixBlendMode = L.blend === "normal" ? "" : L.blend;
       if (L.id === doc.active) { buf.style.zIndex = z++; magicBuf.style.zIndex = z++; }
     });
@@ -332,7 +339,8 @@
     var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1, 1);
     var base = fit.querySelector(".sk-base");
     doc.layers.forEach(function (L) {
-      if (!L.visible) return;
+      if (!shown(doc, L)) return;
+      if (L.adj) { var t0 = document.createElement("canvas"); t0.width = t0.height = 1; t0.getContext("2d").drawImage(c, 0, 0); ctx.save(); ctx.globalAlpha = L.opacity; ctx.filter = adjCss(L); ctx.drawImage(t0, 0, 0); ctx.restore(); return; }
       var src = L.kind === "base" ? base : L.canvas, sw = L.kind === "base" ? base.naturalWidth / doc.w : 1;
       ctx.globalAlpha = L.opacity; ctx.globalCompositeOperation = L.blend === "normal" ? "source-over" : L.blend;
       try { ctx.drawImage(src, x * sw, y * sw, sw, sw, 0, 0, 1, 1); } catch (e) {}
@@ -497,7 +505,8 @@
     var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, doc.w, doc.h);
     var base = fit.querySelector(".sk-base");
     doc.layers.forEach(function (L) {
-      if (!L.visible) return;
+      if (!shown(doc, L)) return;
+      if (L.adj) { var t0 = document.createElement("canvas"); t0.width = doc.w; t0.height = doc.h; t0.getContext("2d").drawImage(c, 0, 0); ctx.save(); ctx.globalAlpha = L.opacity; ctx.filter = adjCss(L); ctx.drawImage(t0, 0, 0); ctx.restore(); return; }
       ctx.globalAlpha = L.opacity; ctx.globalCompositeOperation = L.blend === "normal" ? "source-over" : L.blend;
       ctx.drawImage(L.kind === "base" ? base : L.canvas, 0, 0, doc.w, doc.h);
     });
@@ -698,19 +707,32 @@
   function panel() {
     var el = view && document.getElementById("sk-panel"); if (!el) return;
     var base = fit.querySelector(".sk-base");
-    var rows = doc.layers.slice().reverse().map(function (L) {
+    doc.groups = doc.groups || {};
+    var seen = {}, rows = doc.layers.slice().reverse().map(function (L) {
+      var g = gOf(doc, L), head = "";
+      if (g && !seen[L.group]) { seen[L.group] = 1;
+        head = '<div class="row grp' + (g.visible === false ? " off" : "") + '" data-g="' + L.group + '"><span class="g">' + (g.open === false ? "▸" : "▾") + '</span>' +
+          '<button type="button" class="e" data-a="geye" title="Show / hide the group">' + ic(g.visible === false ? "eyeoff" : "eye", 15) + '</button><span class="t gi">▤</span><span class="n"><b data-a="gname">' + V().esc(g.name) + "</b><small>Group</small></span>" +
+          '<button type="button" class="m" data-a="ungroup" title="Ungroup">✕</button></div>'; }
+      if (g && g.open === false) return head;
+      return head + layerRow(L, !!g);
+    }).join("");
+    function layerRow(L, inG) {
       var th = L.kind === "base" ? '<img src="' + base.getAttribute("src") + '" alt="">' : '<canvas data-th="' + L.id + '" width="88" height="' + Math.round(88 * doc.h / doc.w) + '"></canvas>';
-      return '<div class="row' + (L.id === doc.active ? " on" : "") + (L.visible ? "" : " off") + '" data-l="' + L.id + '">' +
+      var th0 = L.adj ? '<span class="adj">◐</span>' : th;
+      return '<div class="row' + (inG ? " ing" : "") + (L.id === doc.active ? " on" : "") + (L.visible ? "" : " off") + '" data-l="' + L.id + '">' +
         '<span class="g" data-a="drag" title="Drag to reorder">⋮⋮</span>' +
         '<button type="button" class="e" data-a="eye" title="Show / hide">' + ic(L.visible ? "eye" : "eyeoff", 15) + "</button>" +
-        '<span class="t">' + th + (L.locked ? '<i class="lk">' + ic("lock", 10) + "</i>" : "") + "</span>" +
+        '<span class="t">' + th0 + (L.locked ? '<i class="lk">' + ic("lock", 10) + "</i>" : "") + "</span>" +
         '<span class="n"><b data-a="name">' + V().esc(L.name) + "</b><small>" + Math.round(L.opacity * 100) + "% · " + (BLENDS.filter(function (x) { return x[0] === L.blend; })[0] || BLENDS[0])[1] + "</small>" +
         '<span class="op" data-a="op" title="Drag across to change opacity"><u style="width:' + L.opacity * 100 + '%"></u></span></span>' +
         '<button type="button" class="m" data-a="menu" title="More">' + ic("dots", 15) + "</button></div>";
-    }).join("");
+    }
     el.innerHTML = '<div class="hd">' + ic("layers", 15) + "<span>Layers</span>" +
       '<button type="button" class="plus" data-a="add" title="New layer">+</button></div>' + rows +
-      '<div class="ft"><button type="button" data-a="add">' + ic("plus", 13) + "<span>Layer</span></button><button type=\"button\" data-a=\"merge\"><span>Merge down</span></button></div>";
+      '<div class="ft"><button type="button" data-a="add" title="New layer (Ctrl Shift N)">' + ic("plus", 14) + '</button><button type="button" data-a="mask" title="Mask: hide this layer outside the selection">◧</button>' +
+      '<button type="button" data-a="adjm" title="Fill or adjustment layer">◐</button><button type="button" data-a="group" title="Group (Ctrl G)">▤</button>' +
+      '<button type="button" data-a="merge" title="Merge down (Ctrl E)">⤓</button><button type="button" data-a="del" title="Delete layer (Del)">🗑</button></div>';
     el.classList.toggle("open", !T.folded || el.matches(":hover") || !!el.closest("#c-layers"));
     thumbs();
     if (!el._w) wirePanel(el);
@@ -725,6 +747,15 @@
       if (act === "pin") { T.folded = !T.folded; keep("layersPinned", !T.folded); panel(); return; }
       if (act === "add") { var n = addLayer(doc); n.canvas.className = "sk-layer"; fit.appendChild(n.canvas); order(); panel(); return; }
       if (act === "merge") { mergeDown(active()); return; }
+      if (act === "del") { delLayer(active()); order(); panel(); V().render(); return; }
+      if (act === "group") { groupActive(); return; }
+      if (act === "adjm") { adjMenu(a); return; }
+      if (act === "mask") { maskActive(); return; }
+      var grow = e.target.closest("[data-g]");
+      if (grow) { var G = doc.groups[grow.getAttribute("data-g")];
+        if (act === "geye") G.visible = G.visible === false; else if (act === "ungroup") { var gid = grow.getAttribute("data-g"); doc.layers.forEach(function (x) { if (x.group === gid) x.group = ""; }); delete doc.groups[gid]; }
+        else if (act !== "gname") G.open = G.open === false;
+        order(); panel(); V().render(); scheduleSave(); return; }
       if (!L) return;
       if (act === "eye") { L.visible = !L.visible; order(); panel(); V().render(); return; }
       if (act === "menu") { layerMenu(L, a); return; }
@@ -771,6 +802,36 @@
         document.addEventListener("pointermove", mv2); document.addEventListener("pointerup", up2);
       }
     });
+  }
+  function groupActive() {
+    var L = active(); if (!L || L.kind === "base") { V().toast("Pick a paint layer to group"); return; }
+    doc.groups = doc.groups || {}; var id = "G" + Date.now().toString(36), n = Object.keys(doc.groups).length + 1;
+    doc.groups[id] = { name: "Group " + n, open: true, visible: true };
+    var old = L.group; doc.layers.forEach(function (x) { if (x === L || (old && x.group === old)) x.group = id; });
+    order(); panel(); scheduleSave();
+  }
+  function adjMenu(anchor) {
+    V().pop(anchor, '<button type="button" class="it" data-p="fill"><span>Solid colour fill</span></button><hr>' +
+      '<button type="button" class="it" data-p="bc"><span>Brightness / Contrast</span></button><button type="button" class="it" data-p="hs"><span>Hue / Saturation</span></button>', function (v) {
+      if (v === "fill") { var n = addLayer(doc, "Colour fill"); var g = n.canvas.getContext("2d"); g.fillStyle = T.color; g.fillRect(0, 0, doc.w, doc.h); n.canvas.className = "sk-layer"; fit.appendChild(n.canvas); }
+      else { var m = addLayer(doc, v === "bc" ? "Brightness / Contrast" : "Hue / Saturation"); m.adj = { b: 0, c: 0, h: 0, s: 0, kind: v }; m.canvas.className = "sk-layer sk-adj"; fit.appendChild(m.canvas); setTimeout(function () { adjEdit(m); }, 30); }
+      order(); panel(); thumbs(); V().render();
+    }, "right");
+  }
+  function adjEdit(L) {
+    var k = L.adj.kind === "hs" ? [["h", "Hue", -180, 180], ["s", "Saturation", -100, 100]] : [["b", "Brightness", -100, 100], ["c", "Contrast", -100, 100]];
+    var row = document.querySelector('#sk-panel [data-l="' + L.id + '"]') || document.getElementById("sk-panel");
+    V().pop(row, '<div class="sk-adjp">' + k.map(function (x) { return '<label>' + x[1] + '<input type="range" min="' + x[2] + '" max="' + x[3] + '" value="' + (L.adj[x[0]] || 0) + '" data-adj="' + x[0] + '"></label>'; }).join("") + "</div>", function () {}, "right");
+    setTimeout(function () { document.querySelectorAll("[data-adj]").forEach(function (r) { r.addEventListener("input", function () { L.adj[r.getAttribute("data-adj")] = +r.value; order(); }); r.addEventListener("change", function () { scheduleSave(); V().render(); }); }); }, 0);
+  }
+  // Mask: what is outside the selection is hidden on this layer (kept underneath, so Undo brings it back).
+  function maskActive() {
+    var L = active(), P = V().painter, m = P && P.any ? P.canvas : null;
+    if (!L || L.kind === "base") { V().toast("Pick a paint layer to mask"); return; }
+    if (!m) { V().toast("Make a selection first, then Mask hides the layer outside it"); return; }
+    var c = L.canvas.getContext("2d"), before = c.getImageData(0, 0, doc.w, doc.h);
+    c.globalCompositeOperation = "destination-in"; c.drawImage(m, 0, 0, doc.w, doc.h); c.globalCompositeOperation = "source-over";
+    doc.hist.push({ t: "px", L: L, before: before, after: c.getImageData(0, 0, doc.w, doc.h) }); thumbs(); V().render();
   }
   function rename(L, b) {
     b.setAttribute("contenteditable", "true"); b.focus();
@@ -858,9 +919,9 @@
       var full = flatten(), t = document.createElement("canvas"), w = 640, h = Math.round(640 * d.h / d.w);
       t.width = w; t.height = h; t.getContext("2d").drawImage(full, 0, 0, w, h); flat = t.toDataURL("image/jpeg", 0.88);
     }
-    var data = { w: d.w, h: d.h, active: d.active, flat: flat,
+    var data = { w: d.w, h: d.h, active: d.active, flat: flat, groups: d.groups || {},
       layers: d.layers.map(function (L) {
-        return { id: L.id, kind: L.kind, image: !!L.image, name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, locked: !!L.locked,
+        return { id: L.id, kind: L.kind, image: !!L.image, name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, locked: !!L.locked, group: L.group || "", adj: L.adj || null,
                  png: L.kind === "base" ? "" : (hasPaint(L) ? L.canvas.toDataURL("image/png") : "") };
       }) };
     a.studio_doc_save(d.src.path, data).then(function () { if (window.VSBoard && window.VSBoard.refreshThumb) window.VSBoard.refreshThumb(d.src.path); });
@@ -870,12 +931,12 @@
     d.restoring = true;
     a.studio_doc_get(d.src.path).then(function (data) {
       if (!data || !data.layers || d.hist.length) { d.restoring = false; return; }
-      d.saved = true;
+      d.saved = true; d.groups = data.groups || {};
       var left = 0, list = [];
       data.layers.forEach(function (S) {
         if (S.kind === "base") { Object.assign(d.base, { visible: S.visible, opacity: S.opacity, blend: S.blend }); list.push(d.base); return; }
         var c = document.createElement("canvas"); c.width = d.w; c.height = d.h;
-        var L = { id: S.id, kind: "paint", image: !!S.image, name: S.name, canvas: c, visible: S.visible, opacity: S.opacity, blend: S.blend, locked: S.locked };
+        var L = { id: S.id, kind: "paint", image: !!S.image, name: S.name, canvas: c, visible: S.visible, opacity: S.opacity, blend: S.blend, locked: S.locked, group: S.group || "", adj: S.adj || null };
         list.push(L);
         if (S.png) { left++; var im = new Image(); im.onload = function () { c.getContext("2d").drawImage(im, 0, 0, d.w, d.h); if (--left === 0) done(); }; im.src = S.png; }
       });
@@ -901,6 +962,32 @@
     im.src = url;
   }
 
+  // Dec 2026: Photoshop files. Layers in (bottom-to-top, above the picture) and out (all layers at full size).
+  function importLayers(src, list, groups) {
+    var d = get(src); d.groups = d.groups || {};
+    d.layers = d.layers.filter(function (L) { var keep = L.kind === "base" || hasPaint(L); if (!keep && L.canvas && L.canvas.parentNode) L.canvas.remove(); return keep; });
+    var gid = {}; (groups || []).forEach(function (g) { var id = "G" + Math.random().toString(36).slice(2, 8); gid[g] = id; d.groups[id] = { name: g, open: true, visible: true }; });
+    return list.reduce(function (pr, it) {
+      return pr.then(function () { return new Promise(function (ok) {
+        var im = new Image(); im.onload = function () {
+          var L = addLayer(d, it.name || "Layer", true); L.image = true; L.opacity = it.opacity == null ? 1 : it.opacity; L.visible = it.visible !== false;
+          L.blend = it.blend || "normal"; L.group = it.group ? gid[it.group] || "" : "";
+          d.layers.splice(d.layers.indexOf(L), 1); d.layers.push(L); d.active = L.id;
+          L.canvas.getContext("2d").drawImage(im, 0, 0, d.w, d.h);
+          if (d === doc && fit) { L.canvas.className = "sk-layer"; fit.appendChild(L.canvas); }
+          ok();
+        }; im.onerror = ok; im.src = it.url; }); });
+    }, Promise.resolve()).then(function () { if (d === doc && fit) { order(); panel(); thumbs(); } d.hist = []; scheduleSave(); V().render(); });
+  }
+  function exportLayers(src) {
+    var d = get(src);
+    return { w: d.w, h: d.h, layers: d.layers.map(function (L) {
+      var g = gOf(d, L);
+      return { base: L.kind === "base", name: L.kind === "base" ? (src.name || "Background").replace(/\.[^.]+$/, "") : L.name, canvas: L.canvas || null,
+               opacity: L.opacity, visible: L.visible && (!g || g.visible !== false), blend: L.blend || "normal", group: g ? g.name : "", adj: L.adj || null };
+    }) };
+  }
+
   // -------------------------------------------------------------------- what Create gets
 
   function payload(src) {
@@ -924,7 +1011,7 @@
     mount: mount, key: key, payload: payload, addImageLayer: addImageLayer, branch: branch, edited: function (src) { var d = docs[keyOf(src)]; return !!(d && edited(d)); },
     flip: function () { return { h: T.flipH, v: T.flipV }; }, tool: function () { return T.tool; },
     isSelTool: function () { return isSel(T.tool); }, unmount: function () { if (tf) applyTf(); view = fit = catcher = null; },
-    _state: function () { return { T: T, doc: doc, docs: docs }; }, setTool: setTool, flipView: flipView, color: function () { return T.color; }, setColor: function (h) { setColor(h, true); }, brush: function () { return T.brush; },
+    _state: function () { return { T: T, doc: doc, docs: docs }; }, setTool: setTool, flipView: flipView, importLayers: importLayers, exportLayers: exportLayers, color: function () { return T.color; }, setColor: function (h) { setColor(h, true); }, brush: function () { return T.brush; },
     setBrush: function (k) { T.brush = k; try { localStorage.setItem("sk.brush", JSON.stringify(k)); } catch (e) {} setTool("brush"); },
     undo: undo, redo: redo, sample: function (x, y) { return sample(x, y); }
   };

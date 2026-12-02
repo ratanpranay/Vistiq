@@ -9,7 +9,7 @@
   var STUDIO = { create: 1, board: 1 };
   var LOGO = '<b class="vs-lg"><svg viewBox="0 0 24 24"><path d="M4 5l7 14L20 3"/></svg></b>';
   var MENUS = {
-    File: [["New canvas", "new", "Ctrl N"], ["Open…", "open", "Ctrl O"], null, ["Save a copy", "savecopy", "Ctrl S"], ["Export…", "export", "Ctrl Shift E"], null, ["Send to Photoshop", "ps", ""]],
+    File: [["New canvas", "new", "Ctrl N"], ["Open… (PSD with layers)", "open", "Ctrl O"], null, ["Save as Photoshop (.psd)…", "savepsd", "Ctrl S"], ["Export…", "export", "Ctrl Shift E"], null, ["Send to Photoshop", "ps", ""]],
     Edit: [["Undo", "undo", "Ctrl Z"], ["Redo", "redo", "Ctrl Shift Z"], null, ["Transform", "transform", "Ctrl T"], ["Deselect", "deselect", "Ctrl D"]],
     Image: [["Flip canvas horizontally", "fliph", "F1"], ["Flip canvas vertically", "flipv", "F2"], null, ["Upscale…", "upscale", ""]],
     Layer: [["New layer", "newlayer", "Ctrl Shift N"], ["Group layers", "group", "Ctrl G"], ["Merge down", "merge", "Ctrl E"]],
@@ -80,9 +80,10 @@
   function skBtn(k) { var b = document.querySelector('#sk-bar [data-k="' + k + '"]'); if (b) b.click(); return !!b; }
   function act(a) {
     var S = V().S;
-    if (S.page !== "create" && ["new", "open", "export", "ps", "upscale"].indexOf(a) < 0) V().go("create");
+    if (S.page !== "create" && ["new", "open", "savepsd", "export", "ps", "upscale"].indexOf(a) < 0) V().go("create");
     if (a === "new") skBtn("plus");
-    else if (a === "open") V().api() && V().api().studio_pick_path && V().api().studio_pick_path().then(function (p) { if (p) V().api().studio_image(p).then(function (info) { if (info) { V().setImage(S.create, "src", info); V().go("create"); } }); });
+    else if (a === "open") window.VSPsd.open();
+    else if (a === "savepsd") window.VSPsd.save();
     else if (a === "undo") skBtn("undo") || key("z", { ctrlKey: true });
     else if (a === "redo") skBtn("redo") || key("z", { ctrlKey: true, shiftKey: true });
     else if (a === "transform") skBtn("tr");
@@ -93,9 +94,9 @@
     else if (a === "fit") key("0", { ctrlKey: true });
     else if (a === "actual") key("1", { ctrlKey: true });
     else if (a === "panels") togglePanels();
-    else if (a === "newlayer") { var nl = document.querySelector('#c-layers [data-a="add"]'); if (nl) nl.click(); }
-    else if (a === "merge") { var mg = document.querySelector('#c-layers [data-a="merge"]'); if (mg) mg.click(); }
-    else if (a === "group") V().toast("Layer groups come with the new layer engine");
+    else if (a === "newlayer") { var nl = document.querySelector('#sk-panel .ft [data-a="add"]'); if (nl) nl.click(); }
+    else if (a === "merge") { var mg = document.querySelector('#sk-panel .ft [data-a="merge"]'); if (mg) mg.click(); }
+    else if (a === "group") { var gb = document.querySelector('#sk-panel [data-a="group"]'); if (gb) gb.click(); }
     else if (a === "savecopy" || a === "export") { var up = $("c-up"); if (up) up.click(); }
     else if (a === "ps") { var ps = document.querySelector("#c-ps button, #c-tops"); if (ps) ps.click(); }
     else if (a === "upscale") { var u2 = $("c-up"); if (u2) u2.click(); }
@@ -236,6 +237,30 @@
     else if (mode === "upscale") { var u = $("c-up"); if (u && !u.disabled) u.click(); }
     else if (mode === "3d") { var d = $("c-to3d"); if (d) d.click(); }
   }
+
+  // Layers | Paths below the AI part, with a splitter; the whole right panel resizes from its left edge.
+  function layersSetup() {
+    var rail = document.querySelector("#p-create .s-rail"), lay = $("c-layers"); if (!rail || !lay || $("vs-lsplit")) return;
+    var sp = document.createElement("div"); sp.id = "vs-lsplit"; sp.title = "Drag to give Layers more or less room";
+    var wrap = document.createElement("div"); wrap.id = "vs-lwrap";
+    wrap.innerHTML = '<div class="vs-ltabs"><button type="button" data-lt="layers" class="on">Layers</button><button type="button" data-lt="paths">Paths</button></div><div id="vs-paths" hidden><p class="s-hint">Paths you draw with the pen (P) show here. Click one to make it the selection.</p></div>';
+    rail.appendChild(sp); rail.appendChild(wrap); wrap.appendChild(lay);
+    var lh = +(localStorage.getItem("vs.lh") || 260); wrap.style.height = lh + "px";
+    wrap.querySelector(".vs-ltabs").addEventListener("click", function (e) { var b = e.target.closest("[data-lt]"); if (!b) return; var pth = b.getAttribute("data-lt") === "paths";
+      wrap.querySelectorAll("[data-lt]").forEach(function (x) { x.classList.toggle("on", x === b); }); $("vs-paths").hidden = !pth; lay.hidden = pth; });
+    drag(sp, function (dx, dy, st) { var h = Math.max(120, Math.min(window.innerHeight - 260, st - dy)); wrap.style.height = h + "px"; return h; }, function () { return wrap.offsetHeight; }, "vs.lh");
+    var ed = document.createElement("div"); ed.id = "vs-redge"; ed.title = "Drag to make the panel wider or narrower"; rail.appendChild(ed);
+    var rw = +(localStorage.getItem("vs.rw") || 0); if (rw) rail.style.width = rw + "px";
+    drag(ed, function (dx, dy, st) { var w = Math.max(280, Math.min(560, st - dx)); rail.style.width = w + "px"; V().layout && V().layout(); return w; }, function () { return rail.offsetWidth; }, "vs.rw");
+  }
+  function drag(el, apply, start, keyName) {
+    el.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); var x0 = e.clientX, y0 = e.clientY, st = start(), last = st; el.setPointerCapture(e.pointerId); document.body.classList.add("vs-resizing");
+      var mv = function (ev) { last = apply(ev.clientX - x0, ev.clientY - y0, st); };
+      var up = function () { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); document.body.classList.remove("vs-resizing"); try { localStorage.setItem(keyName, last); } catch (x) {} };
+      el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up);
+    });
+  }
   // Keep the frame in step with the page.
   function sync() {
     if (!built) return;
@@ -248,7 +273,7 @@
     var bt = $("vs-bt"); if (bt) bt.textContent = { projects: "Projects", library: "Library", assets: "Assets", settings: "Settings", trash: "Trash", upscale: "Upscale", "3d": "3D views" }[p] || "";
     var f = $("vs-file"), src = S.create && S.create.src, proj = S.projects && S.projects.current;
     if (f) f.innerHTML = p === "board" ? (proj && proj.name ? V().esc(proj.name) + "<small>board</small>" : "") : src && src.name ? V().esc(V().short(src.name)) + "<small>" + (src.w ? src.w + " × " + src.h : "") + "</small>" : "";
-    panelTabs(); aiSetup();
+    panelTabs(); aiSetup(); layersSetup();
   }
   // Shortcuts: F1 / F2 flip the view, Tab hides the panels, Ctrl T transform, Ctrl G group.
   document.addEventListener("keydown", function (e) {
@@ -258,6 +283,8 @@
     else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) { e.preventDefault(); togglePanels(); }
     else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "t") { e.preventDefault(); skBtn("tr"); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "g") { e.preventDefault(); act("group"); }
+    else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "o") { e.preventDefault(); act("open"); }
+    else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "s") { e.preventDefault(); act("savepsd"); }
   }, true);
   var t0 = setInterval(function () { if (window.VS && window.VS.S && document.body.classList.contains("studio")) { build(); clearInterval(t0); } }, 100);
   setInterval(function () { if (built) sync(); }, 400);

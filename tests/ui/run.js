@@ -621,7 +621,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     // Layers: add one, hide it.
     await p.hover("#sk-panel"); await p.waitForTimeout(200);
     const n0 = await p.evaluate(() => window.VSSketch._state().doc.layers.length);
-    await p.click("#sk-panel .hd [data-a=add]"); await p.waitForTimeout(100);
+    await p.click("#sk-panel .ft [data-a=add]"); await p.waitForTimeout(100);
     check("+ Layer adds a layer", await p.evaluate(() => window.VSSketch._state().doc.layers.length) === n0 + 1, "");
     await p.click("#sk-panel .row.on [data-a=eye]"); await p.waitForTimeout(100);
     check("the eye hides a layer", await p.evaluate(() => { const d = window.VSSketch._state().doc; return !d.layers.filter((L) => L.id === d.active)[0].visible; }), "still visible");

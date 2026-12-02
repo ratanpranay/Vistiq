@@ -56,6 +56,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install chromium
           node tests/ui/run.js
+          node tests/ui/engine.js
 
       - name: Package the app
         shell: pwsh
