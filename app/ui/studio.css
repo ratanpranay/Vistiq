@@ -1929,3 +1929,5 @@ body.vs-shell .s-machine{left:58px!important;bottom:10px!important}
 #vs-lsplit{margin-top:6px}
 .vs-ltabs{padding:8px 0 10px}
 #vs-lwrap #c-layers #sk-panel .row{margin-bottom:4px}
+body.vs-shell[data-page=settings] #vs-back>.vs-lg,body.vs-shell[data-page=settings] .vs-bl{display:none}
+body.vs-shell[data-page=settings] #vs-bk{background:#1b1e2b}

@@ -16,7 +16,7 @@
     Select: [["Deselect", "deselect", "Ctrl D"], ["Invert selection", "invert", "Ctrl Shift I"]],
     View: [["Fit on screen", "fit", "Ctrl 0"], ["Actual pixels", "actual", "Ctrl 1"], null, ["Hide panels", "panels", "Tab"]]
   };
-  var built = false, vmenuOpen = false, menuOpen = null;
+  var prevPage = "projects", built = false, vmenuOpen = false, menuOpen = null;
 
   function build() {
     if (built || !document.body.classList.contains("studio")) return; built = true;
@@ -41,7 +41,7 @@
       var m = e.target.closest("[data-menu]"); if (m) { openMenu(m); return; }
     });
     back.addEventListener("click", function (e) {
-      if (e.target.closest("#vs-bk")) { V().go(V().S.lastStudio || "create"); return; }
+      if (e.target.closest("#vs-bk")) { var pg = document.body.getAttribute("data-page"); V().go(pg === "settings" ? (prevPage || "projects") : (V().S.lastStudio || "create")); return; }
       var g = e.target.closest("[data-go]"); if (g) V().go(g.getAttribute("data-go"));
     });
     $("vs-heart").addEventListener("click", function () { var s = $("support"); if (s) s.hidden = false; });
@@ -300,6 +300,8 @@
     if (!built) return;
     var S = V().S, p = document.body.getAttribute("data-page") || S.page, st = !!STUDIO[p];
     if (st) S.lastStudio = p;
+    if (p !== "settings") prevPage = p;
+    var bk = $("vs-bk"); if (bk) bk.textContent = p === "settings" ? "← " + ({ projects: "Projects", board: "Board", create: "Canvas", library: "Library", assets: "Assets", upscale: "Upscale" }[prevPage] || "Projects") : "← Back to Studio";
     document.body.classList.toggle("vs-studio", st);
     document.body.classList.toggle("vs-sub", !st && p !== "welcome");
     document.querySelectorAll("#vs-cb [data-go]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-go") === p); });
