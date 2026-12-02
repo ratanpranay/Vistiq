@@ -740,7 +740,7 @@
     var at = v.lastIndexOf("@", c - 1);
     if (at >= 0) { v = v.slice(0, at) + "@" + k + " " + v.slice(c); c = at + String(k).length + 2; }
     ta.value = v; n.text = v; save(); hlSync(ta); atClose(); ta.focus(); ta.setSelectionRange(c, c);
-    var rb = ta.closest(".b-node").querySelector("[data-nr]"); if (rb && n.kind === "refine" && !n.busy) rb.disabled = !v.trim();
+    var rb = ta.closest(".b-node").querySelector("[data-nr]"); 
   }
   // Dragging a picture: it snaps to the edges and middles of the pictures and windows near it, with a guide
   // line (Alt held: no snapping). Dec 2026.
@@ -799,7 +799,7 @@
     var vars = '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars) + "</div>";
     if (n.kind === "refine") {
       body = insHTML(n) + refsHTML(n) + ntArea(n, 3, "What to change, e.g. tan leather seats, matte black wheels" + (insOf(n).length > 1 ? " · type @ for a picture" : "")) + vars;
-      label = "Refine"; can = !!(n.text || "").trim();
+      label = "Refine"; can = true;   // Dec 2026: never muted; empty words are asked for on click
     } else if (n.kind === "relight") {
       body = insHTML(n) + refsHTML(n) + '<div class="bn-chips">' + LIGHTS.map(function (l) { return '<button type="button" data-nl="' + l[0] + '"' + (n.light === l[0] ? ' class="on"' : "") + ">" + l[1] + "</button>"; }).join("") + "</div>" +
         ntArea(n, 2, "Anything more (optional)") + vars;
@@ -1416,7 +1416,7 @@
           if (ch === "@" && MULTI[nn.kind]) atOpen(e.target, nn); else atClose();
         }
         hlSync(e.target);
-        if (nn) { nn.text = e.target.value; save(); var rb = e.target.closest(".b-node").querySelector("[data-nr]"); if (rb && nn.kind === "refine" && !nn.busy) rb.disabled = !nn.text.trim(); }
+        if (nn) { nn.text = e.target.value; save(); var rb = e.target.closest(".b-node").querySelector("[data-nr]");  }
       }
     });
     root.addEventListener("change", function (e) {
@@ -1512,7 +1512,13 @@
           if (tt) actsOpen(tt, rr.left + wx * vz.z + vz.x, rr.top + wy * vz.z + vz.y + 20, wx, wy);
           return;
         }
-        else if (nb.hasAttribute("data-nr")) nodeRun(n);
+        else if (nb.hasAttribute("data-nr")) {
+          if (n.kind === "refine" && !(n.text || "").trim()) {
+            var ta = nb.closest(".b-node").querySelector("textarea"); if (ta) { ta.focus(); ta.classList.remove("bn-need"); void ta.offsetWidth; ta.classList.add("bn-need"); }
+            VS().toast("Write what to change first, e.g. matte black wheels"); return;
+          }
+          nodeRun(n);
+        }
         else if (nb.hasAttribute("data-nv")) n.vars = +nb.getAttribute("data-nv");
         else if (nb.hasAttribute("data-nl")) n.light = nb.getAttribute("data-nl");
         else if (nb.hasAttribute("data-n3")) n.view = nb.getAttribute("data-n3");

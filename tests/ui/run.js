@@ -398,7 +398,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       check("× removes a reference; the words follow (@6 → @5)", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.refs.length === 1 && !/@6/.test(n.text); }), await p.evaluate(() => window.VSBoard._state().nodes[0].text));
       await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; n.refs = []; n.text = ""; st.tiles = st.tiles.filter((t) => t.id !== "rf1"); window.VSBoard.render(); });
     }
-    check("Refine needs words before it runs", await p.evaluate(() => document.querySelector(".b-node [data-nr]").disabled), "");
+    check("Refine is never muted; without words a click asks for them", await p.evaluate(() => { const b = document.querySelector(".b-node [data-nr]"), j = window.__lastJob; b.click(); return !b.disabled && window.__lastJob === j && document.querySelector(".b-node textarea").classList.contains("bn-need"); }), "");
     await p.fill(".b-node textarea", "golden hour light");
     await p.click('.b-node [data-nv="2"]');
     await p.evaluate(() => { const S = window.VS.S; S.status = Object.assign(S.status || {}, { local_ready: true, online: { on: true, has_key: true, limit: 10, usage: { n: 0, usd: 0 }, engines: { standard: { label: "Standard", usd: { "1K": 0.0336, "2K": 0.0504 }, credits: { "1K": 1, "2K": 1.5 } }, pro: { label: "Pro", usd: { "1K": 0.134, "2K": 0.134 }, credits: { "1K": 4, "2K": 4 } } } } }); window.VSBoard.render(); });

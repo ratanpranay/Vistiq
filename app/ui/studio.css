@@ -1903,3 +1903,6 @@ body.vs-shell[data-page=projects] #vs-back .vs-name{display:inline}
 .b-upline::after{content:"";position:absolute;top:0;bottom:0;width:35%;background:#6d5df5;animation:bupl 1s ease-in-out infinite}
 .b-upline.bad::after{background:#e5484d;animation:none;width:100%}
 @keyframes bupl{0%{left:-35%}100%{left:100%}}
+.b-node textarea.bn-need{border-color:#e5484d!important;box-shadow:0 0 0 3px rgba(229,72,77,.15);animation:bnshake .3s}
+@keyframes bnshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+body.vs-shell.vs-sub>.shell{margin-top:46px;height:calc(100% - 46px)}
