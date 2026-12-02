@@ -332,6 +332,7 @@
   document.addEventListener("keydown", function (e) {
     if (!built || !V() || V().S.page !== "create") return;
     var tg = e.target && e.target.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
+    if (e.key === "Escape" && V().resetRotation && !document.querySelector(".sk-tf,.sk-pins,.s-pop,#vs-dd:not([hidden])") && V().resetRotation()) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "F1" || e.key === "F2") { e.preventDefault(); act(e.key === "F1" ? "fliph" : "flipv"); }
     else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) { e.preventDefault(); togglePanels(); }
     else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "t") { e.preventDefault(); skBtn("tr"); }
