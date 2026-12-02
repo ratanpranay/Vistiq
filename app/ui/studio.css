@@ -1906,3 +1906,13 @@ body.vs-shell[data-page=projects] #vs-back .vs-name{display:inline}
 .b-node textarea.bn-need{border-color:#e5484d!important;box-shadow:0 0 0 3px rgba(229,72,77,.15);animation:bnshake .3s}
 @keyframes bnshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 body.vs-shell.vs-sub>.shell{margin-top:46px;height:calc(100% - 46px)}
+.b-pic{position:relative}
+.b-scan{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;background:rgba(109,93,245,.08)}
+.b-scan i{position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:bscan 1.6s linear infinite}
+.b-scan span{position:absolute;left:8px;bottom:8px;background:rgba(27,30,43,.85);color:#fff;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:8px}
+.b-tile.b-upping{box-shadow:0 0 0 2px #6d5df5,0 6px 22px rgba(109,93,245,.25)}
+@keyframes bscan{0%{left:-30%}100%{left:100%}}
+#vs-upbar{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:10px;border:0;background:#fff;border-radius:12px;box-shadow:0 6px 22px rgba(14,16,32,.16);padding:8px 12px;font:inherit;font-size:12.5px;color:#1b1e2b;cursor:pointer}
+#vs-upbar[hidden]{display:none}
+#vs-upbar i{width:140px;height:4px;border-radius:2px;background:#eceef3;overflow:hidden;display:block}#vs-upbar u{display:block;height:100%;background:#6d5df5;transition:width .5s}
+#vs-upbar b{font-weight:600;min-width:34px}#vs-upbar em{font-style:normal;color:#6d5df5;font-weight:600}

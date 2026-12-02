@@ -338,3 +338,42 @@
   setInterval(function () { if (built) sync(); }, 400);
   window.VSShell = { sync: sync, act: act };
 })();
+// Dec 2026: an upscale started anywhere shows on its picture: a scan on the board tile, a small bar on the Canvas.
+(function () {
+  "use strict";
+  function nm(p) { return String(p || "").replace(/\\/g, "/").toLowerCase(); }
+  function base(p) { return nm(p).split("/").pop().replace(/\.[^.]+$/, ""); }
+  function running() {
+    var U = window.VUpscale; if (!U || !U.items) return [];
+    return U.items().filter(function (i) { return i.status === "running" || i.status === "queued"; });
+  }
+  // the same picture: the same file, or Studio's flattened copy of it ("name · flat")
+  function matches(it, path) {
+    if (!path) return false;
+    var a = nm(it.path), b = nm(path); if (a === b || (it.src && nm(it.src) === b)) return true;
+    var s = base(path); return !!s && base(it.path).indexOf(s + " · flat") === 0;
+  }
+  function pct(it) { return it.status === "queued" ? "Waiting" : Math.round(100 * Math.max(0, Math.min(1, it.progress || 0))) + "%"; }
+  function tick() {
+    var VS = window.VS; if (!VS || !VS.S) return;
+    var page = document.body.getAttribute("data-page"), list = running();
+    if (page === "board" && window.VSBoard) {
+      var st = window.VSBoard._state();
+      document.querySelectorAll(".b-tile[data-id]").forEach(function (el) {
+        var t = st.tiles.filter(function (k) { return k.id === el.getAttribute("data-id"); })[0];
+        var it = t && list.filter(function (i) { return matches(i, t.path); })[0], sc = el.querySelector(".b-scan");
+        if (!it) { if (sc) sc.remove(); el.classList.remove("b-upping"); return; }
+        if (!sc) { var pic = el.querySelector(".b-pic"); if (!pic) return; sc = document.createElement("div"); sc.className = "b-scan"; sc.innerHTML = "<i></i><span></span>"; pic.appendChild(sc); }
+        el.classList.add("b-upping"); sc.querySelector("span").textContent = "Upscaling · " + pct(it);
+      });
+    }
+    var bar = document.getElementById("vs-upbar"), src = VS.S.create && VS.S.create.src, it2 = page === "create" && src && list.filter(function (i) { return matches(i, src.path); })[0];
+    if (!it2) { if (bar) bar.hidden = true; return; }
+    if (!bar) { bar = document.createElement("button"); bar.type = "button"; bar.id = "vs-upbar"; document.body.appendChild(bar);
+      bar.addEventListener("click", function () { VS.go("upscale"); }); }
+    var f = it2.status === "queued" ? 0 : Math.max(0, Math.min(1, it2.progress || 0));
+    bar.innerHTML = '<span>Upscaling this picture</span><i><u style="width:' + Math.round(f * 100) + '%"></u></i><b>' + pct(it2) + "</b><em>Open</em>";
+    bar.hidden = false;
+  }
+  setInterval(tick, 600);
+})();

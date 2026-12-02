@@ -1554,6 +1554,20 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("drop: no page errors", !p.errors.length, p.errors.join("; "));
     await p.close();
   }
+  // Dec 2026: an upscale in progress shows on its board tile and on the Canvas.
+  {
+    const p = await open(browser, null, { board: true });
+    await p.evaluate(() => { const st = window.VSBoard._state(); st.tiles.push({ id: "u1", kind: "image", path: "C:/i/car.png", name: "car.png", w: 800, h: 500, x: 100, y: 100 }); window.VSBoard.render();
+      window.VUpscale.items = () => [{ id: "x", status: "running", path: "C:/i/car.png", progress: 0.42 }]; });
+    await p.waitForTimeout(900);
+    check("upscaling: the board tile shows the scan and the percent", await p.evaluate(() => /42%/.test((document.querySelector('.b-tile[data-id="u1"] .b-scan') || {}).textContent || "")), "");
+    await p.evaluate(() => VS.api().studio_image("C:/i/car.png").then((i) => { VS.setImage(VS.S.create, "src", Object.assign({}, i, { path: "C:/i/car.png" })); VS.go("create"); }));
+    await p.waitForTimeout(900);
+    check("upscaling: the Canvas shows a small progress bar", await p.evaluate(() => { const b = document.getElementById("vs-upbar"); return b && !b.hidden && /42%/.test(b.textContent); }), "");
+    await p.click("#vs-upbar"); await p.waitForTimeout(200);
+    check("upscaling: the bar opens the Upscale page", await p.evaluate(() => document.body.getAttribute("data-page")) === "upscale", "");
+    await p.close();
+  }
   await browser.close();
   console.log(failed ? failed + " screen test(s) failed" : "all screen tests passed");
   process.exit(failed ? 1 : 0);
