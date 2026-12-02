@@ -190,8 +190,10 @@
         (V().S.create.src && V().S.create.src.live ? '<button type="button" class="tg" data-o="pssel"' + (V().S.psSel ? "" : " disabled") + '><span class="m-ico ps">Ps</span>Photoshop selection</button>' : "") +
         '<span class="note">' + SEL[T.tool][2] + "</span>";
     } else if (T.tool === "tr") {
-      h = '<span class="note">Drag to move · corners scale · top dot rotates</span><button type="button" class="tg" data-o="tf:fh">Flip H</button><button type="button" class="tg" data-o="tf:fv">Flip V</button>' +
-        '<button type="button" class="tg" data-o="tf:reset">Reset</button><button type="button" class="tg dark" data-o="tf:apply">Apply · Enter</button>';
+      var tm = (tf && tf.mode) || T.tfMode || "free";
+      h = [["free", "Free"], ["scale", "Scale"], ["rotate", "Rotate"], ["distort", "Distort"], ["perspective", "Perspective"], ["warp", "Warp"]].map(function (m) { return '<button type="button" class="tg' + (tm === m[0] ? " on" : "") + '" data-o="tf:mode:' + m[0] + '">' + m[1] + "</button>"; }).join("") +
+        '<i class="sep"></i><button type="button" class="tg" data-o="tf:fh">Flip H</button><button type="button" class="tg" data-o="tf:fv">Flip V</button>' +
+        '<button type="button" class="tg" data-o="tf:reset">Reset</button><button type="button" class="tg" data-o="tf:cancel">Cancel · Esc</button><button type="button" class="tg dark" data-o="tf:apply">Apply · Enter</button>';
     } else if (T.tool === "pick") h = '<span class="note">Click the picture to take its colour</span>';
     else if (T.tool === "hand") h = '<span class="note">Drag to move the view · wheel zooms</span>';
     return '<div class="sk-opts" id="sk-opts"' + (T.optsOff ? " hidden" : "") + ">" + h + "</div>";
@@ -568,8 +570,8 @@
     var L = active();
     if (!L || L.kind === "base") { V().toast("Pick a paint layer to transform (the picture itself stays put)."); T.tool = "brush"; return; }
     var b = bbox(L); if (!b) { V().toast("That layer is empty."); T.tool = "brush"; return; }
-    tf = { L: L, box: b, cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, tx: 0, ty: 0, s: 1, r: 0, fh: 1, fv: 1 };
-    drawTf();
+    tf = { L: L, box: b, cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, tx: 0, ty: 0, s: 1, r: 0, fh: 1, fv: 1, mode: T.tfMode || "free" };
+    if (MESH[tf.mode]) meshStart(); else drawTf();
   }
   function tfMatrix(t) { return "translate(" + t.tx + "px," + t.ty + "px) rotate(" + t.r + "rad) scale(" + t.s * t.fh + "," + t.s * t.fv + ")"; }
   function drawTf() {
@@ -584,10 +586,120 @@
     box.style.left = tf.box[0] * k + "px"; box.style.top = tf.box[1] * k + "px"; box.style.width = w + "px"; box.style.height = h + "px";
     box.style.transformOrigin = (tf.cx - tf.box[0]) * k + "px " + (tf.cy - tf.box[1]) * k + "px";
     box.style.transform = "translate(" + tf.tx * k + "px," + tf.ty * k + "px) rotate(" + tf.r + "rad) scale(" + tf.s + ")";
-    box.style.zIndex = 60;
+    box.style.zIndex = 60; box.setAttribute("data-m", tf.mode || "free");
   }
+  // Dec 2026: Distort (drag any corner), Perspective (corners move in mirrored pairs), Warp (a 3×3 grid).
+  var MESH = { distort: 1, perspective: 1, warp: 1 }, N = 14;
+  function meshStart() {
+    var b = tf.box, L = tf.L;
+    if (!tf.pts || tf.pts.mode !== tf.mode) {
+      var gs = tf.mode === "warp" ? 3 : 2, pts = [];
+      for (var j = 0; j < gs; j++) for (var i = 0; i < gs; i++) pts.push([b[0] + (b[2] - b[0]) * i / (gs - 1), b[1] + (b[3] - b[1]) * j / (gs - 1)]);
+      tf.pts = pts; tf.pts.mode = tf.mode; tf.gs = gs;
+    }
+    if (!tf.src) { tf.src = document.createElement("canvas"); tf.src.width = doc.w; tf.src.height = doc.h; tf.src.getContext("2d").drawImage(L.canvas, 0, 0); }
+    if (!tf.prev) { tf.prev = document.createElement("canvas"); tf.prev.width = doc.w; tf.prev.height = doc.h; tf.prev.className = "sk-layer sk-tfprev"; }
+    L.canvas.style.transform = ""; L.canvas.style.visibility = "hidden";
+    tf.prev.style.zIndex = L.canvas.style.zIndex; tf.prev.style.opacity = L.canvas.style.opacity; tf.prev.style.mixBlendMode = L.canvas.style.mixBlendMode;
+    if (!tf.prev.parentNode) fit.appendChild(tf.prev);
+    var old = fit.querySelector(".sk-tf"); if (old) old.remove();
+    meshDraw(tf.prev.getContext("2d")); meshHandles();
+  }
+  // Where the point (u, v) of the box lands.
+  function meshAt(u, v) {
+    var P = tf.pts;
+    if (tf.gs === 2) {
+      if (tf.mode === "perspective" || tf.mode === "distort") { var H = tf.H || (tf.H = homog(P)); if (H) { var x = H[0] * u + H[1] * v + H[2], y = H[3] * u + H[4] * v + H[5], w = H[6] * u + H[7] * v + 1; return [x / w, y / w]; } }
+      return [(1 - u) * (1 - v) * P[0][0] + u * (1 - v) * P[1][0] + (1 - u) * v * P[2][0] + u * v * P[3][0], (1 - u) * (1 - v) * P[0][1] + u * (1 - v) * P[1][1] + (1 - u) * v * P[2][1] + u * v * P[3][1]];
+    }
+    var bu = [(1 - u) * (1 - 2 * u), 4 * u * (1 - u), u * (2 * u - 1)], bv = [(1 - v) * (1 - 2 * v), 4 * v * (1 - v), v * (2 * v - 1)], x2 = 0, y2 = 0;
+    for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) { var k = bu[i] * bv[j]; x2 += k * P[j * 3 + i][0]; y2 += k * P[j * 3 + i][1]; }
+    return [x2, y2];
+  }
+  // The unit square to four corners (tl, tr, bl, br): a projective map.
+  function homog(P) {
+    var x0 = P[0][0], y0 = P[0][1], x1 = P[1][0], y1 = P[1][1], x3 = P[2][0], y3 = P[2][1], x2 = P[3][0], y2 = P[3][1];
+    var dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, den = dx1 * dy2 - dx2 * dy1;
+    if (Math.abs(den) < 1e-9) return null;
+    var g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+    return [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h];
+  }
+  function tri(ctx, img, s0, s1, s2, d0, d1, d2) {
+    var den = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]); if (!den) return;
+    var a = ((d1[0] - d0[0]) * (s2[1] - s0[1]) - (d2[0] - d0[0]) * (s1[1] - s0[1])) / den, b = ((d1[1] - d0[1]) * (s2[1] - s0[1]) - (d2[1] - d0[1]) * (s1[1] - s0[1])) / den;
+    var c = ((d2[0] - d0[0]) * (s1[0] - s0[0]) - (d1[0] - d0[0]) * (s2[0] - s0[0])) / den, d = ((d2[1] - d0[1]) * (s1[0] - s0[0]) - (d1[1] - d0[1]) * (s2[0] - s0[0])) / den;
+    var e = d0[0] - a * s0[0] - c * s0[1], f = d0[1] - b * s0[0] - d * s0[1];
+    // grow the clip a hair so the seams between triangles don't show
+    var mx = (d0[0] + d1[0] + d2[0]) / 3, my = (d0[1] + d1[1] + d2[1]) / 3, g = function (p) { var dx = p[0] - mx, dy = p[1] - my, l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * 0.7, p[1] + dy / l * 0.7]; };
+    var q0 = g(d0), q1 = g(d1), q2 = g(d2);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.closePath(); ctx.clip();
+    ctx.setTransform(a, b, c, d, e, f); ctx.drawImage(img, 0, 0); ctx.restore();
+  }
+  function meshDraw(ctx) {
+    tf.H = null; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, doc.w, doc.h);
+    var b = tf.box, W = b[2] - b[0], Hh = b[3] - b[1], src = [], dst = [];
+    for (var j = 0; j <= N; j++) for (var i = 0; i <= N; i++) { src.push([b[0] + W * i / N, b[1] + Hh * j / N]); dst.push(meshAt(i / N, j / N)); }
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      var p = y * (N + 1) + x, q = p + 1, r = p + N + 1, t = r + 1;
+      tri(ctx, tf.src, src[p], src[q], src[r], dst[p], dst[q], dst[r]); tri(ctx, tf.src, src[q], src[t], src[r], dst[q], dst[t], dst[r]);
+    }
+  }
+  function meshHandles() {
+    var k = fit.clientWidth / doc.w, box = fit.querySelector(".sk-pins");
+    if (!box) { box = document.createElement("div"); box.className = "sk-pins"; fit.appendChild(box);
+      box.addEventListener("pointerdown", function (e) { var h = e.target.closest("[data-p]"); if (!h || !tf) return; e.preventDefault(); e.stopPropagation(); pinDrag(e, +h.getAttribute("data-p")); }); }
+    var gs = tf.gs, lines = "", P = tf.pts;
+    // the outline (and the warp grid), drawn through the mesh
+    var path = function (pts) { return "M" + pts.map(function (p) { return (p[0] * k).toFixed(1) + " " + (p[1] * k).toFixed(1); }).join(" L"); };
+    for (var g = 0; g <= 3; g++) { var row = [], col = []; for (var s2 = 0; s2 <= 20; s2++) { row.push(meshAt(s2 / 20, g / 3)); col.push(meshAt(g / 3, s2 / 20)); } if (tf.mode === "warp" || g === 0 || g === 3) lines += '<path d="' + path(row) + '"/><path d="' + path(col) + '"/>'; }
+    box.innerHTML = '<svg width="' + fit.clientWidth + '" height="' + fit.clientHeight + '">' + lines + "</svg>" +
+      P.map(function (p, i) { return '<i data-p="' + i + '" style="left:' + p[0] * k + "px;top:" + p[1] * k + 'px"></i>'; }).join("");
+    box.style.zIndex = 60; void gs;
+  }
+  var meshRaf = 0;
+  function pinDrag(e, i) {
+    var p0 = point(e), start = tf.pts.map(function (p) { return p.slice(); });
+    var mv = function (ev) {
+      var q = point(ev), dx = q[0] - p0[0], dy = q[1] - p0[1];
+      tf.pts[i] = [start[i][0] + dx, start[i][1] + dy];
+      if (tf.mode === "perspective") {           // the partner across the nearer edge moves the opposite way
+        var horiz = Math.abs(dx) >= Math.abs(dy), mate = horiz ? [2, 3, 0, 1][i] : [1, 0, 3, 2][i];
+        tf.pts[i] = horiz ? [start[i][0] + dx, start[i][1]] : [start[i][0], start[i][1] + dy];
+        tf.pts[mate] = horiz ? [start[mate][0] - dx, start[mate][1]] : [start[mate][0], start[mate][1] - dy];
+      }
+      if (!meshRaf) meshRaf = requestAnimationFrame(function () { meshRaf = 0; if (tf) { meshDraw(tf.prev.getContext("2d")); meshHandles(); } });
+    };
+    var up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); };
+    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+  }
+  function meshEnd(keep) {
+    var L = tf.L;
+    if (keep) { var c = L.canvas, ctx = c.getContext("2d"), before = ctx.getImageData(0, 0, c.width, c.height);
+      ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(tf.prev, 0, 0);
+      doc.hist.push({ t: "px", L: L, before: before, after: ctx.getImageData(0, 0, c.width, c.height) }); doc.redo = []; }
+    L.canvas.style.visibility = ""; if (tf.prev && tf.prev.parentNode) tf.prev.remove();
+    var pins = fit && fit.querySelector(".sk-pins"); if (pins) pins.remove();
+  }
+  function setTfMode(m) {
+    if (!tf) return; T.tfMode = m;
+    if (m === tf.mode) return;
+    if (MESH[tf.mode]) { var moved = tf.pts && JSON.stringify(tf.pts) !== JSON.stringify(tf.pts0 || null); meshEnd(true); tf = null; startTf0(m); void moved; return; }
+    if (!MESH[tf.mode] && MESH[m] && (tf.tx || tf.ty || tf.r || tf.s !== 1 || tf.fh < 0 || tf.fv < 0)) { applyTf(); startTf0(m); return; }
+    tf.mode = m;
+    if (MESH[m]) meshStart(); else { var bx = fit.querySelector(".sk-tf"); if (bx) bx.setAttribute("data-m", m); drawTf(); }
+    refreshBars();
+  }
+  function startTf0(m) { T.tfMode = m; startTf(); refreshBars(); }
   function tfAction(a) {
     if (!tf) return;
+    if (a.indexOf("mode:") === 0) { setTfMode(a.slice(5)); return; }
+    if (MESH[tf.mode]) {
+      if (a === "reset") { tf.pts = null; meshStart(); }
+      else if (a === "apply") { meshEnd(true); tf = null; thumbs(); V().render(); T.tool = "brush"; refreshBars(); }
+      else if (a === "cancel") { meshEnd(false); tf = null; T.tool = "brush"; refreshBars(); }
+      return;
+    }
+    if (a === "cancel") { cancelTf(); T.tool = "brush"; refreshBars(); return; }
     if (a === "fh") tf.fh *= -1; else if (a === "fv") tf.fv *= -1;
     else if (a === "reset") { tf.tx = tf.ty = tf.r = 0; tf.s = 1; tf.fh = tf.fv = 1; }
     else if (a === "apply") { applyTf(); T.tool = "brush"; refreshBars(); return; }
@@ -595,6 +707,7 @@
   }
   function applyTf() {
     if (!tf) return;
+    if (MESH[tf.mode]) { meshEnd(true); tf = null; thumbs(); V().render(); return; }
     var L = tf.L, c = L.canvas, old = document.createElement("canvas"); old.width = c.width; old.height = c.height; old.getContext("2d").drawImage(c, 0, 0);
     var before = c.getContext("2d").getImageData(0, 0, c.width, c.height), ctx = c.getContext("2d");
     ctx.clearRect(0, 0, c.width, c.height); ctx.save();
@@ -604,13 +717,15 @@
     doc.hist.push({ t: "px", L: L, before: before, after: ctx.getImageData(0, 0, c.width, c.height) }); doc.redo = [];
     tf = null; thumbs(); V().render();
   }
-  function cancelTf() { if (!tf) return; tf.L.canvas.style.transform = ""; var box = fit && fit.querySelector(".sk-tf"); if (box) box.remove(); tf = null; }
+  function cancelTf() { if (!tf) return; if (MESH[tf.mode]) { meshEnd(false); tf = null; return; } tf.L.canvas.style.transform = ""; var box = fit && fit.querySelector(".sk-tf"); if (box) box.remove(); tf = null; }
   function tfDown(e) {
     var h = e.target.getAttribute && e.target.getAttribute("data-h"), p = point(e), k = scale();
     var start = { x: p[0], y: p[1], tx: tf.tx, ty: tf.ty, s: tf.s, r: tf.r, h: h };
     var cx = tf.cx + tf.tx, cy = tf.cy + tf.ty, d0 = Math.hypot(p[0] - cx, p[1] - cy) || 1, a0 = Math.atan2(p[1] - cy, p[0] - cx);
     var mv = function (ev) {
       var q = point(ev);
+      if (tf.mode === "rotate" && h !== "rot") return;
+      if (tf.mode === "scale" && h === "rot") return;
       if (!h) { tf.tx = start.tx + q[0] - start.x; tf.ty = start.ty + q[1] - start.y; }
       else if (h === "rot") { tf.r = start.r + Math.atan2(q[1] - cy, q[0] - cx) - a0; if (ev.shiftKey) tf.r = Math.round(tf.r / (Math.PI / 12)) * Math.PI / 12; }
       else tf.s = Math.max(0.05, start.s * Math.hypot(q[0] - cx, q[1] - cy) / d0);

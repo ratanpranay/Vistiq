@@ -1847,3 +1847,8 @@ body.vs-resizing,body.vs-resizing *{user-select:none!important}
 .s-rail[data-tab=color]>#vs-lsplit,.s-rail[data-tab=color]>#vs-lwrap,.s-rail[data-tab=brushes]>#vs-lsplit,.s-rail[data-tab=brushes]>#vs-lwrap,.s-rail[data-tab=color]>#vs-redge,.s-rail[data-tab=brushes]>#vs-redge{display:flex!important}
 #sk-panel .row.grp .t.gi{flex:0 0 44px;width:44px;background:none!important}
 #sk-panel .ft button[data-a=adjm],#sk-panel .ft button[data-a=mask]{font-size:16px}
+.sk-pins{position:absolute;inset:0;pointer-events:none}
+.sk-pins svg{position:absolute;left:0;top:0;overflow:visible}.sk-pins path{fill:none;stroke:#6d5df5;stroke-width:1;vector-effect:non-scaling-stroke}
+.sk-pins i{position:absolute;width:11px;height:11px;margin:-6px 0 0 -6px;background:#fff;border:1.5px solid #6d5df5;border-radius:2px;pointer-events:auto;cursor:move}
+.sk-tf[data-m=rotate] i,.sk-tf[data-m=scale] span{display:none}
+.sk-opts .sep{width:1px;height:16px;background:#e6e8ee}
