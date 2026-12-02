@@ -460,9 +460,10 @@
     if (rad < 0.3) rad = 0.3;
     ctx.globalAlpha = Math.max(0, Math.min(1, a));
     if (ctx._tipc) { var tc = ctx._tipc, th = 2 * rad * tc.height / tc.width; ctx.drawImage(tc, x - rad, y - th / 2, 2 * rad, th); return; }
-    if (kind === "soft") {
+    var hd = T.hardness == null ? (kind === "soft" ? 0 : 1) : T.hardness;
+    if ((kind === "soft" || kind === "hard") && hd < 0.98) {
       var g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, ctx._col); g.addColorStop(1, ctx._col0);
+      g.addColorStop(Math.max(0, Math.min(0.97, hd)), ctx._col); g.addColorStop(1, ctx._col0);
       ctx.fillStyle = g;
     } else ctx.fillStyle = ctx._col;
     ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
@@ -820,7 +821,7 @@
   }
   function moveRing(e) {
     if (e) lastPtr = { clientX: e.clientX, clientY: e.clientY }; else e = lastPtr;
-    if (!ring || ring.hidden || !view || !e) return;
+    if (!ring || ring.hidden || !view || !e || altOn) return;
     var r = view.getBoundingClientRect(), d = T.sizes[sizeKey()] / scale();
     ring.style.left = (e.clientX - r.left) + "px"; ring.style.top = (e.clientY - r.top) + "px";
     ring.style.width = ring.style.height = Math.max(4, d) + "px";
@@ -829,6 +830,8 @@
     var c = catcher;
     c.addEventListener("pointerdown", function (e) {
       if (e.button === 1 || window.VS.zoomSpace()) return;            // the view pans
+      if (e.button === 2 && e.altKey && (T.tool === "brush" || T.tool === "erase" || T.tool === "dodge")) { e.preventDefault(); altSize(e); return; }
+      if (e.button === 2) { e.preventDefault(); brushPop(e); return; }
       if (T.tool === "hand") return;
       e.preventDefault();
       var src = V().S.create.src;
@@ -849,6 +852,38 @@
     c.addEventListener("pointerenter", function (e) { cursor(); moveRing(e); });
     c.addEventListener("pointerleave", function () { if (ring) ring.hidden = true; });
     c.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+  // Dec 2026, like Photoshop: right-click opens the brushes; Alt + right-drag: left/right size, up/down hardness.
+  function brushPop(e) {
+    var tips = Object.keys(TIPS).map(function (k) { return TIPS[k]; });
+    var row = function (k, label, pv) { return '<button type="button" class="it' + (T.brush === k && T.tool === "brush" ? " on" : "") + '" data-p="b:' + k + '"><span>' + label + "</span>" + (pv ? '<img src="' + pv + '" alt="" style="width:110px;height:18px;object-fit:contain;margin-left:auto">' : "") + "</button>"; };
+    var html = '<div class="ttl">Size <b id="sk-pz">' + T.sizes.brush + ' px</b></div><div style="padding:0 12px 8px"><input type="range" min="1" max="300" value="' + T.sizes.brush + '" id="sk-pzr" style="width:100%"></div>' +
+      '<div class="ttl">Hardness <b id="sk-ph">' + Math.round(100 * (T.hardness == null ? (T.brush === "soft" ? 0 : 1) : T.hardness)) + '%</b></div><div style="padding:0 12px 8px"><input type="range" min="0" max="100" value="' + Math.round(100 * (T.hardness == null ? (T.brush === "soft" ? 0 : 1) : T.hardness)) + '" id="sk-phr" style="width:100%"></div><hr>' +
+      row("sketch", "Pencil (sketching)") + row("hard", "Hard round") + row("soft", "Soft round") + tips.map(function (t) { return row(t.id, V().esc(t.name), t.preview); }).join("");
+    var a = document.createElement("span"); a.style.cssText = "position:fixed;left:" + e.clientX + "px;top:" + e.clientY + "px;width:1px;height:1px"; document.body.appendChild(a);
+    V().pop(a, html, function (v) { if (v.indexOf("b:") === 0) { var k = v.slice(2); if (TIPS[k] && T.brush !== k) { T.sizes.brush = Math.max(2, Math.min(300, Math.round(TIPS[k].size))); keep("sizes", T.sizes); } T.brush = k; keep("brush", k); T.hardness = null; setTool("brush"); } });
+    setTimeout(function () { a.remove();
+      var r1 = document.getElementById("sk-pzr"), r2 = document.getElementById("sk-phr");
+      if (r1) r1.addEventListener("input", function () { T.sizes.brush = +r1.value; keep("sizes", T.sizes); document.getElementById("sk-pz").textContent = r1.value + " px"; updateSizeUI(); });
+      if (r2) r2.addEventListener("input", function () { T.hardness = +r2.value / 100; document.getElementById("sk-ph").textContent = r2.value + "%"; });
+    }, 0);
+  }
+  var altOn = false;
+  function altSize(e) {
+    altOn = true;
+    var k = sizeKey(), s0 = T.sizes[k], h0 = T.hardness == null ? (T.brush === "soft" ? 0 : 1) : T.hardness, x0 = e.clientX, y0 = e.clientY, sc = scale();
+    var lab = document.createElement("div"); lab.className = "sk-altlab"; view.appendChild(lab);
+    var vr = view.getBoundingClientRect(); ring.hidden = false; ring.style.left = (x0 - vr.left) + "px"; ring.style.top = (y0 - vr.top) + "px";
+    var mv = function (ev) {
+      T.sizes[k] = Math.max(1, Math.min(300, Math.round(s0 + (ev.clientX - x0) * sc)));
+      T.hardness = Math.max(0, Math.min(1, h0 - (ev.clientY - y0) / 200));
+      var d = Math.max(4, T.sizes[k] / sc); ring.style.width = ring.style.height = d + "px";
+      ring.style.background = "radial-gradient(circle,rgba(109,93,245,.35) " + Math.round(T.hardness * 100) + "%,transparent 72%)";
+      lab.style.left = (x0 - vr.left + d / 2 + 10) + "px"; lab.style.top = (y0 - vr.top - 10) + "px";
+      lab.textContent = T.sizes[k] + " px · hardness " + Math.round(T.hardness * 100) + "%";
+    };
+    var up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); lab.remove(); ring.style.background = ""; altOn = false; keep("sizes", T.sizes); updateSizeUI(); };
+    mv(e); document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
   }
   // A Live picture is Photoshop's: drawing on it starts a new sketch from a frozen copy.
   var branching = false;
