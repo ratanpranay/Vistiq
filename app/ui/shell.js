@@ -313,6 +313,11 @@
     // remember the picture on the canvas, for Continue on the start page
     if (p === "create" && src && src.path && proj && proj.id) { try { localStorage.setItem("vs.last", JSON.stringify({ pid: proj.id, path: src.path, name: src.name || "", t: Date.now() })); } catch (x) {} }
     boardBtn(p === "create" && !!src);
+    // The tools live in the left strip itself (fixed positioning inside the page failed on macOS).
+    var bar = $("sk-bar"), host = $("vs-tools");
+    if (!host) { host = document.createElement("div"); host.id = "vs-tools"; var l = $("vs-left"); if (l) l.insertBefore(host, l.firstChild); }
+    if (bar && host && bar.parentNode !== host) { host.innerHTML = ""; host.appendChild(bar); }
+    if (host) host.hidden = !(p === "create" && src);
   }
   // Board: a purple button beside the brush options, where it used to be.
   function boardBtn(on) {

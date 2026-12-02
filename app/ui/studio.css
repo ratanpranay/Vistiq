@@ -1931,3 +1931,16 @@ body.vs-shell .s-machine{left:58px!important;bottom:10px!important}
 #vs-lwrap #c-layers #sk-panel .row{margin-bottom:4px}
 body.vs-shell[data-page=settings] #vs-back>.vs-lg,body.vs-shell[data-page=settings] .vs-bl{display:none}
 body.vs-shell[data-page=settings] #vs-bk{background:#1b1e2b}
+#vs-tools{display:flex;flex-direction:column;align-items:center;overflow-y:auto;overflow-x:visible;max-height:calc(100% - 90px);scrollbar-width:none}
+#vs-tools[hidden]{display:none}
+body.vs-shell.vs-studio #vs-tools .sk-bar{position:static;transform:none;flex-direction:column;padding:2px;box-shadow:none;background:transparent;gap:2px;border-radius:0}
+body.vs-shell.vs-studio #vs-tools .sk-bar>i{width:22px;height:1px;background:#e6e8ee;margin:3px 0}
+body.vs-shell.vs-studio #vs-tools .sk-bar .sk-board{display:none}
+body.vs-shell.vs-studio #vs-tools .sk-b{width:34px;height:30px;position:relative}
+body.vs-shell.vs-studio #vs-tools .sk-b svg{width:19px;height:19px;stroke-width:1.7}
+body.vs-shell.vs-studio #vs-tools .sk-b .cv{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;margin:0;display:grid;place-items:center}
+body.vs-shell.vs-studio #vs-tools .sk-b .cv svg{width:9px;height:9px;transform:rotate(-45deg);stroke-width:2.4}
+body.vs-shell.vs-studio #vs-tools .sk-sw{margin-top:4px}
+#vs-lwrap #c-layers{display:flex;flex-direction:column}
+#vs-lwrap #c-layers #sk-panel{flex:1 0 auto;display:flex;flex-direction:column}
+#vs-lwrap #c-layers #sk-panel .ft{margin-top:auto}

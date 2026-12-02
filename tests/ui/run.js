@@ -1082,9 +1082,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("[ ] resize the brush ring straight away", w1 > w0, w0 + " -> " + w1);
     check("no crosshair inside the brush ring", await p.evaluate(() => getComputedStyle(document.querySelector("#c-view .sk-catch")).cursor) === "none", "");
     // Clicking the active tool again folds its options row; again opens it.
-    await p.click("#c-view .sk-bar [data-k=brush]"); await p.waitForTimeout(50);
+    await p.click("#sk-bar [data-k=brush]"); await p.waitForTimeout(50);
     const off1 = await p.evaluate(() => document.querySelector("#c-view #sk-opts").hidden);
-    await p.click("#c-view .sk-bar [data-k=brush]"); await p.waitForTimeout(50);
+    await p.click("#sk-bar [data-k=brush]"); await p.waitForTimeout(50);
     check("clicking the tool again folds and opens its options", off1 === true && await p.evaluate(() => !document.querySelector("#c-view #sk-opts").hidden), String(off1));
     // Two fingers on a touchpad pan; Ctrl (pinch) zooms.
     await p.evaluate(() => { const v = document.getElementById("c-view"); v.dispatchEvent(new WheelEvent("wheel", { deltaX: 30, deltaY: 12.5, bubbles: true, cancelable: true, clientX: 600, clientY: 400 })); });

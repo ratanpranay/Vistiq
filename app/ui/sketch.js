@@ -79,6 +79,7 @@
     ring = ring || document.createElement("div"); ring.className = "sk-ring"; ring.hidden = true; view.appendChild(ring);
     wireCatcher();
     var oldp = document.getElementById("sk-panel"); if (oldp) oldp.remove();
+    var oldBar = document.getElementById("sk-bar"); if (oldBar) oldBar.remove();
     view.insertAdjacentHTML("beforeend", toolbarHTML() + '<div class="sk-panel" id="sk-panel"></div>' + optsHTML());
     // Nov 27 2026: Layers live in Create's right panel
     var home = document.getElementById("c-layers"); if (home && view.id === "c-view") home.appendChild(document.getElementById("sk-panel"));
@@ -236,7 +237,7 @@
   }
   function refreshBars() {
     if (!view) return;
-    var bar = view.querySelector("#sk-bar"), o = view.querySelector("#sk-opts");
+    var bar = document.getElementById("sk-bar"), o = view.querySelector("#sk-opts");
     if (bar) bar.outerHTML = toolbarHTML();
     if (o) o.outerHTML = optsHTML();
     wireToolbar(); cursor();
@@ -252,7 +253,7 @@
   }
 
   function wireToolbar() {
-    var bar = view && view.querySelector("#sk-bar"); if (!bar || bar._w) return; bar._w = 1;
+    var bar = view && document.getElementById("sk-bar"); if (!bar || bar._w) return; bar._w = 1;
     bar.addEventListener("mouseover", function (e) { var b = e.target.closest(".sk-b"); if (!b) return; if (KEYOF[b.getAttribute("data-k")]) { clearTimeout(flyT); flyT = setTimeout(function () { flyOpen(b); }, 90); } else flyLater(); });
     bar.addEventListener("mouseleave", flyLater);
     bar.addEventListener("click", function (e) {
@@ -344,7 +345,7 @@
   function setColor(hex, remember) {
     T.color = hex.toLowerCase(); keep("color", T.color);
     if (remember) { T.recents = [T.color].concat(T.recents.filter(function (c) { return c !== T.color; })).slice(0, 10); keep("recents", T.recents); }
-    var sw = view && view.querySelector(".sk-sw"); if (sw) sw.style.background = T.color;
+    var sw = view && document.querySelector("#sk-bar .sk-sw"); if (sw) sw.style.background = T.color;
   }
   function colorPop(anchor) {
     var hsv = hexToHsv(T.color);
