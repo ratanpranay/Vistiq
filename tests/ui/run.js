@@ -1115,7 +1115,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
   // 3D views: order, tabs, hold, loading, height.
   {
     const p = await open(browser);
-    await p.click("#vs-v"); check("V menu: Projects, Board, Library, Assets, Trash, Settings", await p.evaluate(() => [...document.querySelectorAll("#vs-vmenu [data-go]")].map((b) => b.dataset.go).join(",")) === "projects,board,library,assets,trash,settings", ""); await p.click("#vs-v");
+    await p.click("#vs-mark"); check("V menu: Projects, Board, Library, Assets, Trash, Settings", await p.evaluate(() => [...document.querySelectorAll("#vs-vmenu [data-go]")].map((b) => b.dataset.go).join(",")) === "projects,board,library,assets,trash,settings", ""); await p.click("#vs-mark");
     await p.evaluate(() => {
       const api = window.pywebview.api;
       api.studio_describe = () => Promise.resolve({ text: "kind=product; nose=right; end=none; side=left; height=eye" });
@@ -1345,7 +1345,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click('#pj-grid [data-pid="myboard"]', { button: "right" }); await p.waitForTimeout(100);
     check("projects: delete is never greyed out", await p.evaluate(() => !document.querySelector('.s-pop [data-p="del"]').disabled), "");
     await p.keyboard.press("Escape");
-    check("left strip: heart, then the V button at the bottom", await p.evaluate(() => [...document.querySelectorAll("#vs-left > button")].map((e) => e.id).join(",")) === "vs-heart,vs-v", "");
+    check("left strip: only the heart at the bottom (the V moved to the top bar)", await p.evaluate(() => [...document.querySelectorAll("#vs-left > button")].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.id).join(",") === "vs-heart" && !!document.getElementById("vs-mark")), "");
     await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(300);
     check("settings: Delete everything button", !!(await p.$('[data-su="wipe"]')), "");
     await p.click('[data-su="wipe"]'); await p.waitForTimeout(150);

@@ -1944,3 +1944,27 @@ body.vs-shell.vs-studio #vs-tools .sk-sw{margin-top:4px}
 #vs-lwrap #c-layers{display:flex;flex-direction:column}
 #vs-lwrap #c-layers #sk-panel{flex:1 0 auto;display:flex;flex-direction:column}
 #vs-lwrap #c-layers #sk-panel .ft{margin-top:auto}
+/* Dec 2026 tidy-up: no file names, unified tabs, real logo, + in the options bar */
+#vs-file,#c-ttl,#p-create .s-top .s-ttl{display:none!important}
+#c-view>.s-tag,#c-view .s-tag:not(.s-livetag){display:none!important}
+.vs-mark{border:0;background:none;padding:4px 6px;border-radius:8px;cursor:pointer;display:flex;align-items:center}
+.vs-mark img{height:22px;width:auto;display:block}
+.vs-mark:hover,.vs-mark.on{background:#f0f1f5}
+body.vs-shell #vs-vmenu:not([hidden]){left:10px;top:44px;bottom:auto}
+.vs-tabs{gap:0;padding:0 10px}
+.vs-tabs button,.vs-tabs .vs-ai{background:none!important;color:#8b90a0;border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 12px 10px;margin:0;font-weight:500;box-shadow:none!important}
+.vs-tabs button.on{color:#1b1e2b;border-bottom-color:#1b1e2b}
+.vs-tabs .vs-ai{color:#6d5df5}.vs-tabs .vs-ai.on{color:#5b4be6;border-bottom-color:#6d5df5}
+#vs-v{display:none!important}
+.sk-oplus{border:0;background:#6d5df5;color:#fff;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.sk-oplus svg{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.sk-oplus:hover{background:#5b4be6}
+#vs-top #vs-toboard{position:static;margin-left:auto;height:30px;padding:0 14px;box-shadow:none}
+#vs-top #vs-toboard[hidden]{display:none}
+.vs-tabs .vs-ai{display:inline-flex;align-items:center;gap:6px}
+.vs-aiic{width:17px;height:17px;transform-origin:42% 40%;animation:vsaipulse 2.8s ease-in-out infinite}
+@keyframes vsaipulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.82}}
+#vs-top .vs-menus #vs-toboard{position:static;margin:0 0 0 6px;height:auto;padding:5px 10px;border-radius:6px;background:#efedfe;color:#5b4be6;font-weight:600;box-shadow:none}
+#vs-top .vs-menus #vs-toboard:hover{background:#e3dffd}
+#vs-top .vs-menus #vs-toboard[hidden]{display:none}
+#vs-top .vs-menus #vs-toboard{background:#6d5df5;color:#fff}#vs-top .vs-menus #vs-toboard:hover{background:#5b4be6}

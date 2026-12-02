@@ -165,7 +165,7 @@
       return '<button type="button" class="sk-b' + (on ? " on" : "") + '" data-k="' + k + '" title="' + title + '">' + ic(icon) + (dd ? '<span class="cv" data-dd="' + k + '">' + ic("chev", 11) + "</span>" : "") + "</button>";
     };
     return '<div class="sk-bar" id="sk-bar">' +
-      '<button type="button" class="sk-b sk-plus" data-k="plus" title="Add: blank canvas, image, paste, phone">' + ic("plus") + "</button><i></i>" +
+
       b("hand", "hand", "Hand: move the view (H, or hold Space)") + b("tr", "tr", "Move / transform the layer (V · Ctrl T)") + "<i></i>" +
       b("brush", brushIcon(), "Brush (B)", true) + b("erase", eraseIcon(), "Eraser (E)", true) +
       b("pick", "pick", "Pick a colour from the picture (I, or Alt with the brush)") + "<i></i>" +
@@ -227,7 +227,7 @@
     } else if (T.tool === "zoom") h = '<span class="note">Click to zoom in · Alt-click to zoom out · double-click Hand fits</span>';
     else if (T.tool === "pick") h = '<span class="note">Click the picture to take its colour</span>';
     else if (T.tool === "hand") h = '<span class="note">Drag to move the view · wheel zooms</span>';
-    return '<div class="sk-opts" id="sk-opts"' + (T.optsOff ? " hidden" : "") + ">" + h + "</div>";
+    return '<div class="sk-opts" id="sk-opts"' + (T.optsOff ? " hidden" : "") + '><button type="button" class="sk-oplus" data-o="plus" title="Add: blank canvas, image, paste, phone">' + ic("plus", 16) + "</button><i class=\"sep\"></i>" + h + "</div>";
   }
   // Size changes show at once: the ring and the Size slider, without rebuilding the bars.
   function updateSizeUI() {
@@ -273,6 +273,7 @@
     o.addEventListener("click", function (e) {
       var b = e.target.closest("[data-o]"); if (!b || b.disabled) return;
       var a = b.getAttribute("data-o");
+      if (a === "plus") { V().plusMenu(b, function (info) { if (window.VSBoard) window.VSBoard.addAndOpen(info); }); return; }
       if (a === "pressure") { T.pressure = !T.pressure; keep("pressure", T.pressure); refreshBars(); }
       else if (a.indexOf("mode:") === 0) { T.selMode = a.slice(5); V().painter.mode = T.selMode; refreshBars(); }
       else if (a === "snap") { T.snapObj = !T.snapObj; keep("snapObj", T.snapObj); V().painter.snapObj = T.snapObj; refreshBars(); }

@@ -8,6 +8,7 @@
   function $(id) { return document.getElementById(id); }
   var STUDIO = { create: 1, board: 1 };
   var LOGO = '<b class="vs-lg"><svg viewBox="0 0 24 24"><path d="M4 5l7 14L20 3"/></svg></b>';
+  var MARK = '<button type="button" class="vs-mark" id="vs-mark" title="Projects, Library, Assets, Settings"><img src="assets/mark.png" alt="Vistiq"></button>';
   var MENUS = {
     File: [["New canvas", "new", "Ctrl N"], ["Open… (PSD with layers)", "open", "Ctrl O"], null, ["Save as Photoshop (.psd)…", "savepsd", "Ctrl S"], ["Export…", "export", "Ctrl Shift E"], null, ["Send to Photoshop", "ps", ""]],
     Edit: [["Undo", "undo", "Ctrl Z"], ["Redo", "redo", "Ctrl Shift Z"], null, ["Transform", "transform", "Ctrl T"], ["Deselect", "deselect", "Ctrl D"]],
@@ -22,7 +23,7 @@
     if (built || !document.body.classList.contains("studio")) return; built = true;
     document.body.classList.add("vs-shell");
     var top = document.createElement("div"); top.id = "vs-top";
-    top.innerHTML = LOGO + '<span class="vs-brand">Vistiq Studio</span><i class="vs-vs"></i><nav class="vs-menus">' +
+    top.innerHTML = MARK + '<nav class="vs-menus">' +
       Object.keys(MENUS).map(function (m) { return '<button type="button" data-menu="' + m + '">' + m + "</button>"; }).join("") +
       '</nav><span class="vs-file" id="vs-file"></span><div class="vs-cb" id="vs-cb"><button type="button" data-go="create">▭ Canvas</button><button type="button" data-go="board">▦ Board</button></div>';
     document.body.appendChild(top);
@@ -46,10 +47,11 @@
     });
     $("vs-heart").addEventListener("click", function () { var s = $("support"); if (s) s.hidden = false; });
     $("vs-v").addEventListener("click", function (e) { e.stopPropagation(); vmenu(!vmenuOpen); });
+    $("vs-mark").addEventListener("click", function (e) { e.stopPropagation(); vmenu(!vmenuOpen); });
     vm.addEventListener("click", function (e) { var g = e.target.closest("[data-go]"); if (g) { vmenu(false); V().go(g.getAttribute("data-go")); } });
     dd.addEventListener("click", function (e) { var a = e.target.closest("[data-a]"); if (!a) return; closeMenu(); act(a.getAttribute("data-a")); });
     document.addEventListener("pointerdown", function (e) {
-      if (vmenuOpen && !e.target.closest("#vs-vmenu") && !e.target.closest("#vs-v")) vmenu(false);
+      if (vmenuOpen && !e.target.closest("#vs-vmenu") && !e.target.closest("#vs-v") && !e.target.closest("#vs-mark")) vmenu(false);
       if (menuOpen && !e.target.closest("#vs-dd") && !e.target.closest("[data-menu]")) closeMenu();
     }, true);
     panelTabs();
@@ -58,11 +60,11 @@
   }
 
   function vmenu(on) {
-    vmenuOpen = on; var vm = $("vs-vmenu"); vm.hidden = !on; $("vs-v").classList.toggle("on", on);
+    vmenuOpen = on; var vm = $("vs-vmenu"); vm.hidden = !on; $("vs-v").classList.toggle("on", on); $("vs-mark").classList.toggle("on", on);
     if (!on) return;
     var S = V().S, n = (S.projects && S.projects.list && S.projects.list.length) || 0;
     var it = function (go, icon, t, sub) { return '<button type="button" data-go="' + go + '"><i>' + icon + "</i><span>" + t + "</span><small>" + (sub || "") + "</small></button>"; };
-    vm.innerHTML = '<div class="vh">' + LOGO + "<b>Vistiq Studio</b><small>" + (S.version || "") + "</small></div>" +
+    vm.innerHTML = '<div class="vh"><img src="assets/mark.png" alt="" style="height:18px">' + "<b>Vistiq Studio</b><small>" + (S.version || "") + "</small></div>" +
       it("projects", "▢", "Projects", n ? n + " projects" : "") + it("board", "▦", "Board", "") + it("library", "▦", "Library", "all your pictures") +
       it("assets", "▣", "Assets", "folders and prompts") + it("trash", "🗑", "Trash", "") + '<i class="vs-sep"></i>' + it("settings", "⚙", "Settings", "key, models, folder");
   }
@@ -108,7 +110,7 @@
   function panelTabs() {
     var rail = document.querySelector("#p-create .s-rail"); if (!rail || rail.querySelector(".vs-tabs")) return;
     var t = document.createElement("div"); t.className = "vs-tabs";
-    t.innerHTML = '<button type="button" data-t="color">Color</button><button type="button" data-t="brushes">Brushes</button><button type="button" class="vs-ai" data-t="ai">✦ AI</button>';
+    t.innerHTML = '<button type="button" data-t="ai" class="vs-ai"><svg class="vs-aiic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="vsaig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e5b"/></linearGradient></defs><path d="M10 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6z" fill="url(#vsaig)"/><rect x="16.5" y="14.5" width="3.2" height="3.2" rx=".6" fill="#c084fc"/><rect x="19.4" y="18.6" width="2.4" height="2.4" rx=".5" fill="#f59e5b"/></svg>AI</button><button type="button" data-t="color">Color</button><button type="button" data-t="brushes">Brushes</button>';
     rail.insertBefore(t, rail.firstChild);
     var c = document.createElement("div"); c.className = "vs-tp"; c.id = "vs-color"; rail.insertBefore(c, t.nextSibling);
     var b = document.createElement("div"); b.className = "vs-tp"; b.id = "vs-brushes"; rail.insertBefore(b, c.nextSibling);
@@ -321,14 +323,10 @@
   }
   // Board: a purple button beside the brush options, where it used to be.
   function boardBtn(on) {
-    var v = $("c-view"), b = $("vs-toboard");
-    if (!on || !v) { if (b) b.hidden = true; return; }
+    var nav = document.querySelector("#vs-top .vs-menus"), b = $("vs-toboard");
     if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "vs-toboard"; b.innerHTML = "▦ Board"; b.title = "Back to the board"; b.addEventListener("click", function () { V().go("board"); }); }
-    if (b.parentNode !== v) v.appendChild(b);
-    var o = $("sk-opts"), vr = v.getBoundingClientRect();
-    if (o && !o.hidden && o.offsetWidth) { var r = o.getBoundingClientRect(); b.style.right = "auto"; b.style.left = (r.right - vr.left + 10) + "px"; b.style.top = (r.top - vr.top + (r.height - 32) / 2) + "px"; }
-    else { b.style.left = "auto"; b.style.right = "14px"; b.style.top = "8px"; }
-    b.hidden = false;
+    if (nav && b.parentNode !== nav) nav.appendChild(b);
+    b.hidden = !on;
   }
   // Shortcuts: F1 / F2 flip the view, Tab hides the panels, Ctrl T transform, Ctrl G group.
   document.addEventListener("keydown", function (e) {
