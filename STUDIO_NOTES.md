@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.8.4
+- Tidier Canvas: no file names; the Vistiq V (top left) opens Projects, Board, Library, Assets, Trash and Settings.
+- AI · Color · Brushes in one row of tabs, with a softly pulsing AI spark.
+- + sits at the start of the brush bar; Board sits next to View; only the heart stays at the bottom of the tool strip.
+- Updates are found even when GitHub's list of releases is late.
+
 ## 0.8.3
 - Tools sit in the left strip (they didn't show on the Mac).
 - Layer buttons stay at the bottom of the panel; Layers fill the space under Color / Brushes.
