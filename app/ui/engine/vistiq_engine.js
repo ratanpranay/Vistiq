@@ -4,6 +4,75 @@ let wasm_bindgen = (function(exports) {
         script_src = new URL(document.currentScript.src, location.href).toString();
     }
 
+    /**
+     * Photoshop brushes (.abr): each preset's name, size, spacing and (for sampled tips) its tip picture.
+     */
+    class Abr {
+        __destroy_into_raw() {
+            const ptr = this.__wbg_ptr;
+            this.__wbg_ptr = 0;
+            AbrFinalization.unregister(this);
+            return ptr;
+        }
+        free() {
+            const ptr = this.__destroy_into_raw();
+            wasm.__wbg_abr_free(ptr, 0);
+        }
+        constructor() {
+            const ret = wasm.abr_new();
+            this.__wbg_ptr = ret;
+            AbrFinalization.register(this, this.__wbg_ptr, this);
+            return this;
+        }
+        /**
+         * @param {string} name
+         * @param {Uint8Array | number[]} bytes
+         * @returns {string}
+         */
+        open(name, bytes) {
+            let deferred4_0;
+            let deferred4_1;
+            try {
+                let ptr0, len0, ptr1, len1;
+                try {
+                    ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+                    len1 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
+                const ret = wasm.abr_open(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+                var ptr3 = ret[0];
+                var len3 = ret[1];
+                if (ret[3]) {
+                    ptr3 = 0; len3 = 0;
+                    throw takeFromExternrefTable0(ret[2]);
+                }
+                deferred4_0 = ptr3;
+                deferred4_1 = len3;
+                return getStringFromWasm0(ptr3, len3);
+            } finally {
+                wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+            }
+        }
+        /**
+         * The tip as 8-bit coverage (tipW × tipH), empty for round tips.
+         * @param {number} i
+         * @returns {Uint8Array}
+         */
+        tip(i) {
+            const ret = wasm.abr_tip(this.__wbg_ptr, i);
+            var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+            return v1;
+        }
+    }
+    if (Symbol.dispose) Abr.prototype[Symbol.dispose] = Abr.prototype.free;
+    exports.Abr = Abr;
+
     class Psd {
         __destroy_into_raw() {
             const ptr = this.__wbg_ptr;
@@ -192,6 +261,9 @@ let wasm_bindgen = (function(exports) {
         };
     }
 
+    const AbrFinalization = (typeof FinalizationRegistry === 'undefined')
+        ? { register: () => {}, unregister: () => {} }
+        : new FinalizationRegistry(ptr => wasm.__wbg_abr_free(ptr, 1));
     const PsdFinalization = (typeof FinalizationRegistry === 'undefined')
         ? { register: () => {}, unregister: () => {} }
         : new FinalizationRegistry(ptr => wasm.__wbg_psd_free(ptr, 1));

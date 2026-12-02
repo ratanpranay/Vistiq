@@ -1857,3 +1857,4 @@ body.vs-resizing,body.vs-resizing *{user-select:none!important}
 .sk-ov{pointer-events:none}
 [data-tool=zoom] .sk-catch{cursor:zoom-in}[data-tool=text] .sk-catch{cursor:text}[data-tool=crop] .sk-catch,[data-tool=grad] .sk-catch,[data-tool=shape] .sk-catch{cursor:crosshair}
 body.vs-shell.vs-studio #p-create .sk-bar .sk-b{width:34px;height:30px}
+.vs-br img{width:150px;height:22px;object-fit:contain}

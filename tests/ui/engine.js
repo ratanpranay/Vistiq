@@ -16,5 +16,8 @@ eval(fs.readFileSync(path.join(dir, "vistiq_engine.js"), "utf8") + "\n;globalThi
   const red = q.layer_rgba(2);
   const ok = got === want && info.w === w && red[0] === 255 && red[3] > 100;
   console.log((ok ? "ok    " : "FAIL  ") + "PSD with layers and a group round-trips" + (ok ? "" : "  -> " + got + " | " + red.slice(0, 4)));
-  process.exit(ok ? 0 : 1);
+  const ab = new __wb.Abr(), ai = JSON.parse(ab.open("stars", fs.readFileSync(path.join(__dirname, "fixtures/stars.abr"))));
+  const tip = ab.tip(0), ok2 = ai.presets.length === 2 && ai.presets[0].name === "Star" && ai.presets[0].tipW === 48 && tip.length === 48 * 48 && tip[24 * 48 + 24] > 200;
+  console.log((ok2 ? "ok    " : "FAIL  ") + "Photoshop brushes (.abr) import with their tips" + (ok2 ? "" : "  -> " + JSON.stringify(ai.presets)));
+  process.exit(ok && ok2 ? 0 : 1);
 })().catch((e) => { console.log("FAIL  engine: " + e); process.exit(1); });

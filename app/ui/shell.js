@@ -166,14 +166,48 @@
     var b = $("vs-brushes"); if (!b) return;
     var sk = window.VSSketch, cur = sk && sk.brush ? sk.brush() : "sketch", mine = (sk && sk.importedBrushes && sk.importedBrushes()) || [];
     b.innerHTML = '<div class="vs-bh"><span>All brushes</span><button type="button" class="vs-gear" data-bset="1" title="Brush settings">⚙</button></div>' +
-      BR.concat(mine).map(function (r) {
+      BR.map(function (r) {
         return '<button type="button" class="vs-br' + (r[0] === cur ? " on" : "") + '" data-brush="' + r[0] + '"><span>' + r[1] + '</span><svg viewBox="0 0 160 22"><path d="M6 14 C 40 2, 90 22, 154 7" style="stroke-width:' + r[2] + ";filter:blur(" + r[3] + 'px)"/></svg></button>';
-      }).join("");
+      }).join("") + (mine.length ? '<div class="vs-bh"><span>Imported</span></div>' : "") +
+      mine.map(function (t) { return '<button type="button" class="vs-br' + (t.id === cur ? " on" : "") + '" data-brush="' + t.id + '"><span>' + V().esc(t.name) + '</span><img src="' + t.preview + '" alt=""></button>'; }).join("");
   }
   function setBrush(k) { var sk = window.VSSketch; if (sk && sk.setBrush) sk.setBrush(k); paintBrushes(); }
   function brushSettings(btn) {
-    V().pop(btn, '<button type="button" class="it" data-p="import"><span>Import brushes (.abr)…</span></button><button type="button" class="it" data-p="edit"><span>Edit this brush…</span></button>', function (v) {
-      if (v === "import") V().toast("Photoshop brushes (.abr) import with the new paint engine — coming in this update");
+    var sk = window.VSSketch, cur = sk && sk.brush && sk.brush(), t = cur && sk.tipInfo && sk.tipInfo(cur);
+    V().pop(btn, '<button type="button" class="it" data-p="import"><span>Import brushes (.abr)…</span></button><button type="button" class="it" data-p="sel"><span>New brush from selection</span></button>' +
+      '<button type="button" class="it" data-p="edit"' + (t ? "" : " disabled") + '><span>Edit this brush…</span></button><button type="button" class="it red" data-p="del"' + (t ? "" : " disabled") + "><span>Delete this brush</span></button>", function (v) {
+      if (v === "import") importAbr();
+      else if (v === "sel") { var nb = sk.tipFromSelection && sk.tipFromSelection(); if (nb) { sk.setBrush(nb.id); paintBrushes(); V().toast("New brush made from the selection"); } }
+      else if (v === "edit") setTimeout(function () { editBrush(btn, t); }, 30);
+      else if (v === "del") { sk.delTip(cur); paintBrushes(); }
+    });
+  }
+  function editBrush(anchor, t) {
+    var el = V().pop(anchor, '<div class="sk-adjp"><label>Name<input class="vs-in" data-e="name" value="' + V().esc(t.name) + '"></label><label>Spacing <em>' + Math.round(t.spacing * 100) + '%</em><input type="range" min="1" max="200" value="' + Math.round(t.spacing * 100) + '" data-e="spacing"></label></div>', function () {});
+    setTimeout(function () { document.querySelectorAll("[data-e]").forEach(function (i) { i.addEventListener("input", function () {
+      if (i.getAttribute("data-e") === "name") t.name = i.value || t.name; else { t.spacing = +i.value / 100; i.previousElementSibling.textContent = i.value + "%"; }
+      window.VSSketch.saveTips(); paintBrushes(); }); }); }, 0); void el;
+  }
+  function fromB64(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  // Photoshop brushes: PhotoCraft's engine reads the .abr; each tip becomes a brush here.
+  function importAbr() {
+    var api = V().api(); if (!api || !api.studio_abr_pick) return;
+    api.studio_abr_pick().then(function (path) {
+      if (!path) return;
+      var name = path.split(/[\\/]/).pop();
+      V().toast("Importing " + name + "…");
+      Promise.all([window.VSPsd.engine(), api.studio_read_b64(path)]).then(function (r) {
+        var E = r[0], a = new E.Abr(), info = JSON.parse(a.open(name.replace(/\.abr$/i, ""), fromB64(r[1]))), n = 0;
+        info.presets.forEach(function (p) {
+          var c = document.createElement("canvas"), g;
+          if (p.tipW) { var gray = a.tip(p.i); c.width = p.tipW; c.height = p.tipH; g = c.getContext("2d"); var im = g.createImageData(p.tipW, p.tipH);
+            for (var i = 0; i < gray.length; i++) im.data[i * 4 + 3] = gray[i]; g.putImageData(im, 0, 0); }
+          else { c.width = c.height = 64; g = c.getContext("2d"); var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(Math.min(0.99, p.hardness || 0), "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+          window.VSSketch.addTip(p.name || "Brush " + (n + 1), c, p.spacing || 0.25, p.size || 30); n++;
+        });
+        a.free(); paintBrushes(); tab = "brushes"; paintTab();
+        V().toast(n + " brush" + (n === 1 ? "" : "es") + " imported from " + name);
+      }).catch(function (e) { V().toast("Couldn't import " + name + ": " + (e && e.message || e)); });
     });
   }
 

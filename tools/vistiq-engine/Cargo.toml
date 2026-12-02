@@ -14,5 +14,9 @@ photocraft-io = { workspace = true }
 photocraft-doc = { workspace = true }
 photocraft-compose = { workspace = true }
 photocraft-geom = { workspace = true }
+photocraft-paint = { workspace = true }
 serde_json = { workspace = true }
 wasm-bindgen = "0.2"
+
+[dev-dependencies]
+craft-psd = { workspace = true }

@@ -77,3 +77,31 @@ impl Psd {
         photocraft_io::export(d, ext, &photocraft_io::ExportOptions::default()).map(|r| r.bytes).map_err(err)
     }
 }
+
+/// Photoshop brushes (.abr): each preset's name, size, spacing and (for sampled tips) its tip picture.
+#[wasm_bindgen]
+pub struct Abr { presets: Vec<photocraft_paint::BrushPreset> }
+
+#[wasm_bindgen]
+impl Abr {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Abr { Abr { presets: Vec::new() } }
+    pub fn open(&mut self, name: &str, bytes: &[u8]) -> Result<String, JsValue> {
+        let r = photocraft_io::abr_map::read_abr(bytes, name).map_err(err)?;
+        self.presets = r.presets;
+        let list: Vec<_> = self.presets.iter().enumerate().map(|(i, p)| {
+            let b = &p.brush;
+            let (tw, th) = match &*b.tip { photocraft_paint::TipShape::Sampled(t) => (t.width, t.height), _ => (0, 0) };
+            json!({ "i": i, "name": p.name, "size": b.size, "spacing": b.spacing, "hardness": b.hardness, "angle": b.angle, "roundness": b.roundness,
+                    "tipW": tw, "tipH": th, "folder": p.folder })
+        }).collect();
+        Ok(json!({ "version": r.version, "presets": list, "warnings": r.warnings }).to_string())
+    }
+    /// The tip as 8-bit coverage (tipW × tipH), empty for round tips.
+    pub fn tip(&self, i: usize) -> Vec<u8> {
+        match self.presets.get(i).map(|p| &*p.brush.tip) {
+            Some(photocraft_paint::TipShape::Sampled(t)) => t.data.iter().map(|v| (v >> 8) as u8).collect(),
+            _ => Vec::new(),
+        }
+    }
+}

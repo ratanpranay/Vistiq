@@ -1492,6 +1492,36 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("mac setup: no page errors", !p.errors.length, p.errors.join("; "));
     await p.close();
   }
+  // Dec 2026 editor: menus, AI split button, tools, transform modes, layers footer.
+  {
+    const p = await open(browser);
+    await p.evaluate(() => { const a = window.pywebview.api; a.studio_image = (x) => Promise.resolve({ path: x, name: "r.png", w: 1600, h: 900, preview: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'><rect width='1600' height='900' fill='%23ddd'/></svg>" }); });
+    await p.evaluate(() => VS.api().studio_image("C:/a/r.png").then((i) => { VS.setImage(VS.S.create, "src", i); VS.go("create"); }));
+    await p.waitForTimeout(700);
+    await p.click('#vs-top [data-menu="Layer"]');
+    check("Layer menu drops down under its name", await p.evaluate(() => { const d = document.getElementById("vs-dd"), m = document.querySelector('[data-menu="Layer"]').getBoundingClientRect(); return !d.hidden && d.getBoundingClientRect().top >= m.bottom; }), "");
+    await p.keyboard.press("Escape"); await p.mouse.click(600, 790);
+    await p.click("#vs-caret"); await p.waitForTimeout(100);
+    check("AI ▾ drops DOWN with six choices", await p.evaluate(() => { const d = document.getElementById("vs-modes"), r = document.querySelector(".vs-split").getBoundingClientRect(); return !d.hidden && d.getBoundingClientRect().top >= r.bottom && d.querySelectorAll("[data-m]").length === 6; }), "");
+    await p.click('#vs-modes [data-m="upscale"]');
+    check("Upscale mode switches the panel with a back control", await p.evaluate(() => !!document.querySelector("#vs-mode .vs-mback") && document.querySelector("#p-create .s-rail").getAttribute("data-mode") === "upscale"), "");
+    await p.click("#vs-mode .vs-mback");
+    check("‹ goes back to the words", await p.evaluate(() => !document.querySelector("#p-create .s-rail").getAttribute("data-mode")), "");
+    check("left tools: crop, gradient, dodge, text, shapes, zoom", await p.evaluate(() => ["crop", "grad", "dodge", "text", "shape", "zoom"].every((k) => document.querySelector('#sk-bar [data-k="' + k + '"]'))), "");
+    await p.click('#sk-panel .ft [data-a="add"]');
+    const fb = await p.evaluate(() => { const r = document.querySelector("#c-view .s-fit").getBoundingClientRect(); return [r.x, r.y]; });
+    await p.mouse.move(fb[0] + 200, fb[1] + 200); await p.mouse.down(); await p.mouse.move(fb[0] + 400, fb[1] + 300, { steps: 8 }); await p.mouse.up();
+    await p.keyboard.press("Control+t"); await p.waitForTimeout(100);
+    check("Ctrl T shows Free · Scale · Rotate · Distort · Perspective · Warp", await p.evaluate(() => [...document.querySelectorAll('#sk-opts [data-o^="tf:mode:"]')].map((b) => b.textContent).join(",")) === "Free,Scale,Rotate,Distort,Perspective,Warp", "");
+    await p.click('#sk-opts [data-o="tf:mode:warp"]'); await p.waitForTimeout(100);
+    check("Warp shows a 3×3 grid of handles", await p.evaluate(() => document.querySelectorAll(".sk-pins i").length === 9), "");
+    await p.keyboard.press("Escape");
+    await p.keyboard.press("Control+g"); await p.waitForTimeout(100);
+    check("Ctrl G puts the layer in a group", await p.evaluate(() => !!document.querySelector("#sk-panel .row.grp")), "");
+    check("layers footer: new, mask, fill/adjust, group, merge, delete", await p.evaluate(() => [...document.querySelectorAll("#sk-panel .ft [data-a]")].map((b) => b.dataset.a).join(",")) === "add,mask,adjm,group,merge,del", "");
+    check("editor: no page errors", !p.errors.length, p.errors.join("; "));
+    await p.close();
+  }
   await browser.close();
   console.log(failed ? failed + " screen test(s) failed" : "all screen tests passed");
   process.exit(failed ? 1 : 0);

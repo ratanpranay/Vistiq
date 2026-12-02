@@ -323,6 +323,11 @@ class Api:
             file_types=("Photoshop (*.psd;*.psb)", "Images (*.png;*.jpg;*.jpeg;*.webp;*.tif;*.tiff)", "All files (*.*)"))
         return picked[0] if picked else None
 
+    def studio_abr_pick(self):
+        picked = self._app.window.create_file_dialog(
+            webview.OPEN_DIALOG, allow_multiple=False, file_types=("Photoshop brushes (*.abr)", "All files (*.*)"))
+        return picked[0] if picked else None
+
     def studio_read_b64(self, path):
         import base64
         try:

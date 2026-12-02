@@ -152,7 +152,7 @@
               rect: ["Rectangle", "M", ""], pen: ["Pen (curves)", "P", "Click: corner · drag: curve"],
               object: ["Object", "S", "Click a part, it selects itself"] };
   function isSel(t) { return !!SEL[t]; }
-  function brushIcon() { return T.brush === "sketch" ? "pencil" : T.brush; }
+  function brushIcon() { return T.brush === "sketch" ? "pencil" : I[T.brush] ? T.brush : "brush"; }
   function eraseIcon() { return T.eraser === "magic" ? "magic" : "erase"; }
 
   function toolbarHTML() {
@@ -187,7 +187,7 @@
     var h = "";
     if (T.tool === "brush" || T.tool === "erase") {
       var names = { sketch: "Sketching", soft: "Soft", hard: "Hard", magic: "Magic eraser" };
-      h = '<span class="tg">' + ic(T.tool === "brush" ? brushIcon() : eraseIcon(), 14) + (T.tool === "brush" ? names[T.brush] : names[T.eraser] || "") + "</span>" +
+      h = '<span class="tg">' + ic(T.tool === "brush" ? brushIcon() : eraseIcon(), 14) + (T.tool === "brush" ? (names[T.brush] || (TIPS[T.brush] && V().esc(TIPS[T.brush].name)) || "Brush") : names[T.eraser] || "") + "</span>" +
         slider("size", "Size", T.sizes[sizeKey()], 300, "px");
       if (!(T.tool === "erase" && T.eraser === "magic")) h += slider("opacity", "Opacity", T.opacity, 1) + slider("flow", "Flow", T.flow, 1) + slider("smooth", "Smoothing", T.smooth, 1) +
         '<button type="button" class="tg' + (T.pressure ? " on" : "") + '" data-o="pressure" title="Pen tablet pressure changes size and opacity">' + ic("pressure", 14) + "Pressure</button>";
@@ -418,9 +418,46 @@
     return [u * doc.w, v * doc.h];
   }
   function scale() { var q = V().local({ clientX: 0, clientY: 0 }, fit); return q[2] ? doc.w / q[2] : 1; }
+  // Dec 2026: brush tips (imported Photoshop brushes, or made from a selection). Kept in this browser.
+  var TIPS = {};
+  (function () { var l = load("abr", []); l.forEach(function (t) { var im = new Image(); im.src = t.tip; TIPS[t.id] = { id: t.id, name: t.name, spacing: t.spacing || 0.25, size: t.size || 30, img: im, tip: t.tip, preview: t.preview }; }); })();
+  function saveTips() { keep("abr", Object.keys(TIPS).map(function (k) { var t = TIPS[k]; return { id: t.id, name: t.name, spacing: t.spacing, size: t.size, tip: t.tip, preview: t.preview }; })); }
+  function tinted(t, col) {
+    if (t._c && t._col === col) return t._c;
+    var c = document.createElement("canvas"); c.width = t.img.naturalWidth || 1; c.height = t.img.naturalHeight || 1;
+    var g = c.getContext("2d"); g.drawImage(t.img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+    t._c = c; t._col = col; return c;
+  }
+  // tip: a canvas whose alpha is the paint (black on transparent). Returns the stored brush.
+  function addTip(name, tipCanvas, spacing, size) {
+    var c = tipCanvas, m = Math.max(c.width, c.height), k = Math.min(1, 200 / m), d = document.createElement("canvas");
+    d.width = Math.max(1, Math.round(c.width * k)); d.height = Math.max(1, Math.round(c.height * k)); d.getContext("2d").drawImage(c, 0, 0, d.width, d.height);
+    var pv = document.createElement("canvas"); pv.width = 300; pv.height = 44; var g = pv.getContext("2d"), r = 14, w = r * 2, h = w * d.height / d.width, st = Math.max(2, w * (spacing || 0.25));
+    for (var x = 12; x < 288; x += st) { var y = 22 + Math.sin(x / 300 * Math.PI * 2) * 10; g.globalAlpha = 0.85; g.drawImage(d, x - r, y - h / 2, w, h); }
+    var id = "abr:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), im = new Image(); im.src = d.toDataURL("image/png");
+    TIPS[id] = { id: id, name: name, spacing: spacing || 0.25, size: size || 30, img: im, tip: im.src, preview: pv.toDataURL("image/png") };
+    saveTips(); return TIPS[id];
+  }
+  // New brush from the selection: dark = paint (like Photoshop's Define Brush Preset).
+  function tipFromSelection() {
+    var P = V().painter; if (!P || !P.any) { V().toast("Select an area first, then make a brush from it"); return null; }
+    var b = bbox({ canvas: P.canvas }); if (!b) return null;
+    var sx = P.canvas.width / doc.w, flat = flatten(), w = Math.round((b[2] - b[0]) / sx), h = Math.round((b[3] - b[1]) / sx), c = document.createElement("canvas"); c.width = w; c.height = h;
+    var g = c.getContext("2d"); g.drawImage(flat, b[0] / sx, b[1] / sx, w, h, 0, 0, w, h);
+    var px = g.getImageData(0, 0, w, h), m = document.createElement("canvas"); m.width = P.canvas.width; m.height = P.canvas.height;
+    var mk = m.getContext("2d"); mk.drawImage(P.canvas, 0, 0); var md = mk.getImageData(b[0], b[1], Math.max(1, b[2] - b[0]), Math.max(1, b[3] - b[1]));
+    for (var i = 0; i < px.data.length; i += 4) {
+      var x = (i / 4) % w, y = Math.floor(i / 4 / w), mi = (Math.min(md.height - 1, Math.floor(y * sx)) * md.width + Math.min(md.width - 1, Math.floor(x * sx))) * 4;
+      var lum = 0.299 * px.data[i] + 0.587 * px.data[i + 1] + 0.114 * px.data[i + 2];
+      px.data[i] = px.data[i + 1] = px.data[i + 2] = 0; px.data[i + 3] = Math.round((255 - lum) * md.data[mi + 3] / 255);
+    }
+    g.putImageData(px, 0, 0);
+    return addTip("From selection", c, 0.25, Math.max(w, h));
+  }
   function dab(ctx, x, y, rad, a, kind) {
     if (rad < 0.3) rad = 0.3;
     ctx.globalAlpha = Math.max(0, Math.min(1, a));
+    if (ctx._tipc) { var tc = ctx._tipc, th = 2 * rad * tc.height / tc.width; ctx.drawImage(tc, x - rad, y - th / 2, 2 * rad, th); return; }
     if (kind === "soft") {
       var g = ctx.createRadialGradient(x, y, 0, x, y, rad);
       g.addColorStop(0, ctx._col); g.addColorStop(1, ctx._col0);
@@ -445,6 +482,7 @@
     ctx._col0 = magic ? "rgba(232,72,72,0)" : erase ? "rgba(0,0,0,0)" : rgba(T.color, 0);
     ctx.globalCompositeOperation = erase ? "destination-out" : "source-over";
     if (kind === "sketch" && !erase) { ctx._col = rgba(T.color, 1); ctx._tooth = toothFor(ctx, ctx._col); } else ctx._tooth = null;
+    var tipB = !erase && !magic && TIPS[kind]; ctx._tipc = tipB ? tinted(tipB, rgba(T.color, 1)) : null;
     stroke = { L: L, ctx: ctx, target: target, kind: kind, erase: erase, magic: magic, before: L.canvas.getContext("2d").getImageData(0, 0, doc.w, doc.h),
                last: null, pos: null, left: 0, pen: e.pointerType === "pen" };
     buf.style.opacity = magic ? 0 : T.opacity; magicBuf.style.opacity = magic ? 0.45 : 0;
@@ -473,7 +511,7 @@
     var rad = size / 2 * (s.kind === "sketch" ? 0.08 + 0.92 * pr : 0.35 + 0.65 * pr);
     var a = s.magic ? 1 : T.flow * (s.kind === "sketch" ? 0.18 + 0.82 * pr : 0.55 + 0.45 * pr) * (s.erase ? T.opacity : 1);
     var pencil = s.kind === "sketch" && !s.erase && !s.magic;
-    var step = Math.max(pencil ? 0.35 : 0.6, rad * (s.kind === "soft" ? 0.18 : pencil ? 0.22 : 0.3));
+    var step = TIPS[s.kind] && !s.erase ? Math.max(0.6, rad * 2 * TIPS[s.kind].spacing) : Math.max(pencil ? 0.35 : 0.6, rad * (s.kind === "soft" ? 0.18 : pencil ? 0.22 : 0.3));
     var ctx = s.ctx;
     if (pencil) {
       // Shape dynamics: a slightly flattened tip that follows the stroke,
@@ -1251,7 +1289,9 @@
     flip: function () { return { h: T.flipH, v: T.flipV }; }, tool: function () { return T.tool; },
     isSelTool: function () { return isSel(T.tool); }, unmount: function () { if (tf) applyTf(); view = fit = catcher = null; },
     _state: function () { return { T: T, doc: doc, docs: docs }; }, setTool: setTool, flipView: flipView, importLayers: importLayers, exportLayers: exportLayers, color: function () { return T.color; }, setColor: function (h) { setColor(h, true); }, brush: function () { return T.brush; },
-    setBrush: function (k) { T.brush = k; try { localStorage.setItem("sk.brush", JSON.stringify(k)); } catch (e) {} setTool("brush"); },
+    importedBrushes: function () { return Object.keys(TIPS).map(function (k) { return TIPS[k]; }); }, addTip: addTip, tipFromSelection: tipFromSelection,
+    tipInfo: function (k) { return TIPS[k] || null; }, saveTips: saveTips, delTip: function (k) { delete TIPS[k]; saveTips(); if (T.brush === k) { T.brush = "sketch"; keep("brush", "sketch"); } },
+    setBrush: function (k) { if (TIPS[k] && T.brush !== k) { T.sizes.brush = Math.max(2, Math.min(300, Math.round(TIPS[k].size))); keep("sizes", T.sizes); } T.brush = k; try { localStorage.setItem("sk.brush", JSON.stringify(k)); } catch (e) {} setTool("brush"); },
     undo: undo, redo: redo, sample: function (x, y) { return sample(x, y); }
   };
 })();
