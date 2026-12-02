@@ -415,11 +415,11 @@
     var set = document.createElement("div");
     set.className = "s-page"; set.id = "p-settings";
     set.innerHTML = '<div class="s-scroll"><div class="s-col" id="s-body"></div>' +
-      '<div class="s-sec">Upscaler</div><div class="s-up" id="s-up"></div>' +
+      '<div id="st-extra"><div class="s-sec">Upscaler</div><div class="s-up" id="s-up"></div>' +
       '<div class="s-sec">Clean up</div><p class="s-hint">Studio keeps its own copy of every picture you bring in, so deleting the original never breaks a board. Copies that no project uses any more can go.</p>' +
       '<div class="s-btns"><button type="button" class="s-btn" data-su="cleanup">Find unused copies…</button><span class="s-hint" id="su-clean"></span></div>' +
       '<div class="s-sec s-danger-h">Delete everything</div><p class="s-hint">Removes all downloaded models, everything you made, your projects and settings, then closes Vistiq Studio. Use this only to remove Studio or set it up fresh.</p>' +
-      '<div class="s-btns"><button type="button" class="s-btn s-danger" data-su="wipe">Delete everything…</button></div></div>';
+      '<div class="s-btns"><button type="button" class="s-btn s-danger" data-su="wipe">Delete everything…</button></div></div></div>';
     document.body.appendChild(set);
     // One settings page for everything: the upscaler's own settings (engine,
     // largest size, logs) move in here; its updates are the card at the top.
@@ -3089,15 +3089,25 @@
       (us === "ready" ? '<button type="button" class="s-btn p" data-su="restart">Restart to update</button>'
                       : '<button type="button" class="s-btn" data-su="check"' + (us === "checking" || us === "downloading" ? " disabled" : "") + ">Check for updates</button>") +
       (S.restartMsg ? '<small class="s-miss">' + esc(S.restartMsg) + "</small>" : "") + "</div>";
-    var h = '<div class="s-ttl">Settings</div>' + upd +
-      '<div class="s-sec">Online models</div><div class="s-ocs">' + keyCard() + plusCard() + "</div>" +
-      '<div class="s-sec">Vistiq Studio folder</div>' +
+    // Dec 2026: one page without scrolling. Four cards: on this computer (one download), your key,
+    // Vistiq Plus, your folder. Everything detailed sits under "Details" of the first card.
+    var miss = st.mac ? st.files.filter(function (f) { return !f.ready; }).reduce(function (x, f) { return x + f.gb; }, 0) + (st.select_ready ? 0 : 0.1)
+                      : Math.max(0, setupGB(st, st.chosen || st.tier || "best") - (st.engine_installed ? 0 : 2.1) - (st.select_ready ? 0 : 0.1));
+    var have = st.files.filter(function (f) { return f.ready; }).reduce(function (x, f) { return x + f.gb; }, 0);
+    var localReady = st.mac ? (st.create_ready || !st.mac.can_generate) && miss < 0.05 : miss < 0.05;
+    var localCard = '<div class="st-card st-local"><div class="st-h"><b>On this computer</b>' + (localReady ? '<span class="s-ok">● Ready</span>' : "") + "</div>" +
+      '<p class="s-hint">' + (st.mac ? esc(st.mac.chip) + " · " + st.mac.ram + " GB memory. " : "") + "Free, private, no internet needed: sketch to render, edits, relight, 3D views and upscaling.</p>" +
+      (running ? progressHTML() : localReady ? '<div class="st-big"><span>' + gb(have) + ' of models on this computer</span></div>'
+        : '<button type="button" class="s-go st-dl" data-su="download"><span>Download for local use · ' + gb(miss) + "</span></button>") +
+      (S.setup.error && !running ? '<div class="s-err">' + esc(S.setup.error) + "</div>" : "") + "</div>";
+    var folderCard = '<div class="st-card"><div class="st-h"><b>Your folder</b></div>' +
       '<button type="button" class="s-folder" data-su="home"><code>' + esc(st.home) + "</code><em>Change</em></button>" +
-      '<p class="s-hint"><b>Outputs</b> every result, by date · <b>Models</b> the model files · <b>Models/loras</b> your own styles</p>' +
       '<div class="s-btns"><button type="button" class="s-btn" data-su="outputs">Open Outputs</button><button type="button" class="s-btn" data-su="models">Open Models</button>' +
       '<button type="button" class="s-btn" data-su="take-other"' + (running ? " disabled" : "") + ">Take files from a folder…</button>" +
-      (st.comfy_models ? '<button type="button" class="s-btn" data-su="take" data-path="' + esc(st.comfy_models) + '"' + (running ? " disabled" : "") + ">Take from my ComfyUI</button>" : "") + "</div>" +
-      progressHTML() +
+      (st.comfy_models ? '<button type="button" class="s-btn" data-su="take" data-path="' + esc(st.comfy_models) + '"' + (running ? " disabled" : "") + ">Take from my ComfyUI</button>" : "") + "</div></div>";
+    var h = '<div class="st-top"><div class="s-ttl">Settings</div>' + upd + "</div>" +
+      '<div class="st-grid">' + localCard + keyCard() + plusCard() + folderCard + "</div>" +
+      '<details class="st-more"' + (S.detailsOpen ? " open" : "") + '><summary>Details · models, setup, quality, upscaler, clean up</summary>' +
       (st.mac ? '<div class="s-sec">Setup</div><p class="s-hint">Pick a setup to switch. One that isn\'t downloaded yet downloads with one click.</p>' + macTierCards(st) + macSwitch(st, running) : "") +
       (st.mac ? '<div class="s-sec">This Mac</div><p class="s-hint">' + esc(st.mac.chip) + " · " + st.mac.ram + " GB memory · creates at up to " + st.mac.work_side + " px, upscales up to " + st.mac.max_side + " px" +
         (st.mac.can_generate ? "" : " · image generation needs 16 GB or more") + '</p><div class="s-list">' + fileRows(st.files) + selectRow + "</div>" + extras(macModelRows(st, running) + smartRow(st, running, true) + helperRow) : "") +
@@ -3112,16 +3122,17 @@
       (function () { var miss = setupGB(st, st.chosen || st.tier || "best") - (st.engine_installed ? 0 : 2.1) - (st.select_ready ? 0 : 0.1);
         return miss > 0.05 && !running ? '<div class="s-btns"><button type="button" class="s-btn p" data-su="download">Download (' + gb(miss) + ")</button>" +
           '<button type="button" class="s-btn" data-su="download-all" title="The engine, the image models, Qwen Image Edit, both picture readers, the prompt helper, Select and the magic eraser, one after another">Download everything (about 55 GB)</button></div>' : ""; })()) +
-      (st.mac ? "" : '<div class="s-sec">Looks</div><p class="s-hint">Extra styles for Create, shown under Style. To add one, put its file in Models › loras; it shows up when you come back to Studio.</p>' +
-      '<div class="s-list">' + styleRows(looks, "None yet.") + "</div>" +
-      '<div class="s-btns"><button type="button" class="s-btn" data-su="models">Open the loras folder</button></div>' +
-      "") +
+      // Dec 2026: no styles list in Settings; style files in Models › loras still work quietly.
+
 
       (st.mac ? "" : '<div class="s-sec">Image engine</div><p class="s-hint">' + (st.engine_installed ? "Installed. " : "Not set up yet. ") + esc(S.engine.message || "") +
       " The upscaler keeps its own engine; they take turns on the graphics card.</p>" +
-      '<div class="s-btns"><button type="button" class="s-btn" data-su="refresh">Check again</button></div>');
+      '<div class="s-btns"><button type="button" class="s-btn" data-su="refresh">Check again</button></div>') + '<div id="st-more-slot"></div></details>';
     if (el.getAttribute("data-h") !== h) {
+      var keep = document.getElementById("st-extra"); if (keep) document.body.appendChild(keep);
       el.innerHTML = h; el.setAttribute("data-h", h);
+      var slot = document.getElementById("st-more-slot"); if (slot && keep) slot.appendChild(keep);
+      var dm = el.querySelector(".st-more"); if (dm) dm.addEventListener("toggle", function () { S.detailsOpen = dm.open; });
       var adv = el.querySelector(".s-adv");
       if (adv) adv.addEventListener("toggle", function () { S.advOpen = adv.open; });
       el.querySelectorAll(".s-extras").forEach(function (d) { d.addEventListener("toggle", function () { S.extrasOpen = d.open; }); });

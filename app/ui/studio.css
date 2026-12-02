@@ -1968,3 +1968,18 @@ body.vs-shell #vs-vmenu:not([hidden]){left:10px;top:44px;bottom:auto}
 #vs-top .vs-menus #vs-toboard:hover{background:#e3dffd}
 #vs-top .vs-menus #vs-toboard[hidden]{display:none}
 #vs-top .vs-menus #vs-toboard{background:#6d5df5;color:#fff}#vs-top .vs-menus #vs-toboard:hover{background:#5b4be6}
+/* Dec 2026 settings: four cards, details folded */
+#p-settings .s-col{max-width:1100px}
+.st-top{display:flex;align-items:center;gap:16px;margin-bottom:14px}.st-top .s-ttl{margin:0}.st-top .s-upd{flex:1;margin:0}
+.st-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.st-grid>*{margin:0!important}
+.st-card{background:#fff;border:1px solid #e6e8ee;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.st-h{display:flex;align-items:center;gap:10px}.st-h b{font-size:15px}
+.st-card .s-hint{margin:0}
+.st-dl{margin-top:auto}
+.st-big{margin-top:auto;font-size:13px;color:#5d6273;background:#f6f7fa;border-radius:10px;padding:10px 12px}
+.st-card .s-folder{margin:0}.st-card .s-btns{margin:0}
+.st-more{margin-top:18px;background:#fff;border:1px solid #e6e8ee;border-radius:14px;padding:4px 18px}
+.st-more>summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:13.5px;color:#3b4050}
+.st-more[open]>summary{border-bottom:1px solid #eceef3;margin-bottom:8px}
+@media (max-width:900px){.st-grid{grid-template-columns:1fr}}

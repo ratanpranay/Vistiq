@@ -167,7 +167,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
   // 7. Settings: headings line up with their boxes.
   {
     const p = await open(browser);
-    await p.evaluate(() => window.VS.go("settings"));
+    await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(200); await p.evaluate(() => { const d = document.querySelector(".st-more"); if (d) d.open = true; });
     await p.waitForTimeout(300);
     const r = await p.evaluate(() => {
       const s = [...document.querySelectorAll("#p-settings .s-sec")].find((x) => x.textContent === "Upscaler");
@@ -252,7 +252,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     if (process.env.WSHOT) { await p.setViewportSize({ width: 1600, height: 960 }); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/create.png" });
       await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/projects.png" });
       await p.board(); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/board.png" });
-      await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/settings.png" });
+      await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(300); await p.evaluate(() => { const d = document.querySelector(".st-more"); if (d) d.open = true; }); await p.screenshot({ path: process.env.WSHOT + "/settings.png" });
       await p.evaluate(() => { const mk = (w, h, c) => { const k = document.createElement("canvas"); k.width = w / 8; k.height = h / 8; const g = k.getContext("2d"); const gr = g.createLinearGradient(0, 0, k.width, k.height); gr.addColorStop(0, c); gr.addColorStop(1, "#222"); g.fillStyle = gr; g.fillRect(0, 0, k.width, k.height); return k.toDataURL(); };
         const L = [[2448, 1376, "#c9b49a"], [1376, 768, "#9fb3c8"], [1024, 1024, "#b8c4a8"], [2448, 1376, "#d8c0a8"], [900, 1600, "#a89cc8"], [3168, 1344, "#c8b0a0"], [1600, 900, "#bbb"], [2448, 1376, "#7a8aa0"]];
         window.pywebview.api.studio_library = () => Promise.resolve(L.map((x, i) => ({ path: "C:/o/p" + i + ".png", name: "Vistiq_interior_v" + i + ".png", kind: ["create", "upscale", "reference"][i % 3], w: x[0], h: x[1], thumb: mk(x[0], x[1], x[2]), made: i }))); });
@@ -1346,7 +1346,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("projects: delete is never greyed out", await p.evaluate(() => !document.querySelector('.s-pop [data-p="del"]').disabled), "");
     await p.keyboard.press("Escape");
     check("left strip: only the heart at the bottom (the V moved to the top bar)", await p.evaluate(() => [...document.querySelectorAll("#vs-left > button")].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.id).join(",") === "vs-heart" && !!document.getElementById("vs-mark")), "");
-    await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(300);
+    await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(300); await p.evaluate(() => { const d = document.querySelector(".st-more"); if (d) d.open = true; });
     check("settings: Delete everything button", !!(await p.$('[data-su="wipe"]')), "");
     await p.click('[data-su="wipe"]'); await p.waitForTimeout(150);
     check("wipe: first warning", /not a reversible process/.test(await p.text("#pj-modal")), await p.text("#pj-modal"));
@@ -1405,7 +1405,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("usage panel: limit, Add balance, Plus greyed", await p.evaluate(() => !!document.querySelector("#s-usage [data-us=lim]") && /Add balance/.test(document.querySelector("#s-usage").textContent) && !!document.querySelector("#s-usage .su-plus.off button:disabled")), "");
     await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/usage.png" : "/tmp/usage.png" });
     await p.evaluate(() => document.querySelector("#s-usage .su-pill").click());
-    await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(250);
+    await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(250); await p.evaluate(() => { const d = document.querySelector(".st-more"); if (d) d.open = true; });
     check("Settings: own key in use, Plus coming soon", await p.evaluate(() => /In use/.test(document.querySelector("#s-body .s-oc").textContent) && !!document.querySelector("#s-body .s-plus.off")), "");
     if (process.env.WSHOT) await p.screenshot({ path: process.env.WSHOT + "/settings.png", fullPage: false });
     await p.evaluate(() => { window.VS.S.skipSetup = false; });
