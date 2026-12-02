@@ -68,6 +68,22 @@ def latest_release():
     if not mine:
         raise RuntimeError("no Studio release yet")
     d = dict(mine[0])
+    # Dec 2026: GitHub's release list can lag behind a new release for a while; ask for the next
+    # versions by name too, so an update is seen as soon as it is published.
+    try:
+        v = [int(x) for x in d["tag_name"][len(flavor.TAG_PREFIX):].split(".")[:3]]
+        for nxt in ("%d.%d.%d" % (v[0], v[1], v[2] + 1), "%d.%d.0" % (v[0], v[1] + 1), "%d.0.0" % (v[0] + 1)):
+            u = "https://api.github.com/repos/%s/releases/tags/%s%s" % (REPO, flavor.TAG_PREFIX, nxt)
+            try:
+                with urllib.request.urlopen(urllib.request.Request(u, headers={"Accept": "application/vnd.github+json", "User-Agent": "Vistiq"}), timeout=10) as r2:
+                    n = json.load(r2)
+                if not n.get("draft") and n.get("assets"):
+                    d = dict(n)
+                    break
+            except Exception:
+                pass
+    except Exception:
+        pass
     d["tag_name"] = d["tag_name"][len(flavor.TAG_PREFIX):]
     return d
 
