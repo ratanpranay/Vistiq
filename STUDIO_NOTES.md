@@ -1,5 +1,8 @@
 # Vistiq Studio (test build)
 
+## 0.8.5
+- Settings on one screen: On this computer (one download), Your own key, Vistiq Plus, Your folder. Setup, models, upscaler, clean up and delete everything are under Details.
+
 ## 0.8.4
 - Tidier Canvas: no file names; the Vistiq V (top left) opens Projects, Board, Library, Assets, Trash and Settings.
 - AI · Color · Brushes in one row of tabs, with a softly pulsing AI spark.
