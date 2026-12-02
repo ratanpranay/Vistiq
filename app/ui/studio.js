@@ -3343,7 +3343,7 @@
   }
 
   // For the board (board.js): the shared state and the actions it reuses.
-  window.VS = { boardJob: boardJob, sharpen: function () { return sharpen.apply(null, arguments); }, useSource: function (v) { useSource(v); }, currentFile: currentFile, addRef: addRef, local: function (e, f) { return zoom.local(e, f); }, layout: function () { layout(); }, zoomSpace: function () { return zoom.space || !!zoom.pan; }, plusMenu: plusMenu, pop: pop, closePop: closePop, painter: painter, S: S, api: api, esc: esc, short: short, go: go, render: render, setImage: setImage, sendPS: sendPS,
+  window.VS = { boardJob: boardJob, sharpen: function () { return sharpen.apply(null, arguments); }, useSource: function (v) { useSource(v); }, currentFile: currentFile, addRef: addRef, local: function (e, f) { return zoom.local(e, f); }, zoomBy: function (f, x, y) { var v = document.getElementById("c-view"); if (v) zoom.by(v, f, x, y); }, layout: function () { layout(); }, zoomSpace: function () { return zoom.space || !!zoom.pan; }, plusMenu: plusMenu, pop: pop, closePop: closePop, painter: painter, S: S, api: api, esc: esc, short: short, go: go, render: render, setImage: setImage, sendPS: sendPS,
                 toast: toast, refresh: refresh, current: current, P: P, job: job, readRef: readRef, engineNow: engineNow, onlineCost: onlineCost };
 
   // Upscale opened from Create (Export › Upscale and export) or the Library: its × takes you back there,

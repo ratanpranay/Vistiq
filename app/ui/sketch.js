@@ -116,6 +116,13 @@
   // -------------------------------------------------------------------- toolbar
 
   var I = {
+    crop: '<path d="M6 2v16h16M2 6h16v16"/>',
+    grad: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l12-12M3 21L21 3M9 21l12-12"/>',
+    dodge: '<circle cx="9" cy="9" r="5"/><path d="M12.5 12.5L20 20"/>',
+    burn: '<path d="M8 4a5 5 0 0 0 0 10 4 4 0 0 1 0-10z"/><path d="M11 13l8 7"/>',
+    text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+    shape: '<rect x="3" y="10" width="11" height="11" rx="1"/><circle cx="16" cy="8" r="5"/>',
+    zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5M10.5 8v5"/>',
     board: '<rect x="3" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="8" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/><path d="M11 6h2v5M11 17h4v-3"/>',
     brush: '<path d="M4 20c2 0 4-1 4-3s2-3 3-3l7-7-3-3-7 7c0 1-1 3-3 3s-3 2-3 4z"/>',
     pencil: '<path d="M15 4l5 5L9 20H4v-5z"/>',
@@ -159,6 +166,8 @@
       b("brush", brushIcon(), "Brush (B)", true) + b("erase", eraseIcon(), "Eraser (E)", true) +
       '<button type="button" class="sk-sw" data-k="color" title="Colour" style="background:' + T.color + '"></button>' +
       b("pick", "pick", "Pick a colour from the picture (I, or Alt with the brush)") + "<i></i>" +
+      b("crop", "crop", "Crop (C)") + b("grad", "grad", "Gradient (G)") + b("dodge", T.dodgeKind === "burn" ? "burn" : "dodge", "Dodge / Burn (O)", true) +
+      b("text", "text", "Text (X)") + b("shape", "shape", "Shapes (U)") + b("zoom", "zoom", "Zoom (Z) · Alt-click zooms out") + "<i></i>" +
       b("sel", SEL[T.selTool] ? T.selTool : "lasso", "Selection: the area Create changes", true) +
       '<button type="button" class="sk-b" data-k="deselect" title="Deselect (Ctrl D)">' + ic("deselect") + "</button><i></i>" +
       b("flip", "flip", "Flip the view to check proportions", true) + "<i></i>" +
@@ -194,7 +203,25 @@
       h = [["free", "Free"], ["scale", "Scale"], ["rotate", "Rotate"], ["distort", "Distort"], ["perspective", "Perspective"], ["warp", "Warp"]].map(function (m) { return '<button type="button" class="tg' + (tm === m[0] ? " on" : "") + '" data-o="tf:mode:' + m[0] + '">' + m[1] + "</button>"; }).join("") +
         '<i class="sep"></i><button type="button" class="tg" data-o="tf:fh">Flip H</button><button type="button" class="tg" data-o="tf:fv">Flip V</button>' +
         '<button type="button" class="tg" data-o="tf:reset">Reset</button><button type="button" class="tg" data-o="tf:cancel">Cancel · Esc</button><button type="button" class="tg dark" data-o="tf:apply">Apply · Enter</button>';
-    } else if (T.tool === "pick") h = '<span class="note">Click the picture to take its colour</span>';
+    } else if (T.tool === "grad") {
+      h = [["linear", "Linear"], ["radial", "Radial"]].map(function (m) { return '<button type="button" class="tg' + ((T.gradKind || "linear") === m[0] ? " on" : "") + '" data-o="grad:' + m[0] + '">' + m[1] + "</button>"; }).join("") +
+        [["fade", "Colour → transparent"], ["white", "Colour → white"]].map(function (m) { return '<button type="button" class="tg' + ((T.gradTo || "fade") === m[0] ? " on" : "") + '" data-o="gto:' + m[0] + '">' + m[1] + "</button>"; }).join("") +
+        '<span class="note">Drag across the picture · new layer · stays inside a selection</span>';
+    } else if (T.tool === "dodge") {
+      h = [["dodge", "Dodge (lighter)"], ["burn", "Burn (darker)"]].map(function (m) { return '<button type="button" class="tg' + ((T.dodgeKind || "dodge") === m[0] ? " on" : "") + '" data-o="db:' + m[0] + '">' + m[1] + "</button>"; }).join("") +
+        slider("size", "Size", T.sizes.brush, 300, "px") + slider("exposure", "Exposure", T.exposure == null ? 0.25 : T.exposure, 1) +
+        '<span class="note">Paints on a “Dodge & burn” overlay layer, so the picture stays untouched</span>';
+    } else if (T.tool === "crop") {
+      h = '<span class="note">Drag the area to keep</span><button type="button" class="tg" data-o="crop:cancel">Cancel · Esc</button><button type="button" class="tg dark" data-o="crop:apply"' + (cropR ? "" : " disabled") + ">Crop · Enter</button>";
+    } else if (T.tool === "text") {
+      h = '<label class="sk-sl">Size<input type="number" class="sk-num" data-o="tsize" min="6" max="600" value="' + (T.textSize || 64) + '"></label>' +
+        ["Inter", "Georgia", "Arial Black", "Courier New"].map(function (f) { return '<button type="button" class="tg' + ((T.textFont || "Inter") === f ? " on" : "") + '" data-o="tfont:' + f + '" style="font-family:\'' + f + '\'">' + f.split(" ")[0] + "</button>"; }).join("") +
+        '<span class="note">Click the picture, type, Enter for a new line · click outside or Ctrl Enter to place</span>';
+    } else if (T.tool === "shape") {
+      h = [["rect", "Rectangle"], ["ellipse", "Ellipse"], ["line", "Line"]].map(function (m) { return '<button type="button" class="tg' + ((T.shapeKind || "rect") === m[0] ? " on" : "") + '" data-o="shp:' + m[0] + '">' + m[1] + "</button>"; }).join("") +
+        '<button type="button" class="tg' + (T.shapeFill === false ? "" : " on") + '" data-o="shpfill">Filled</button><span class="note">Drag · Shift keeps it square</span>';
+    } else if (T.tool === "zoom") h = '<span class="note">Click to zoom in · Alt-click to zoom out · double-click Hand fits</span>';
+    else if (T.tool === "pick") h = '<span class="note">Click the picture to take its colour</span>';
     else if (T.tool === "hand") h = '<span class="note">Drag to move the view · wheel zooms</span>';
     return '<div class="sk-opts" id="sk-opts"' + (T.optsOff ? " hidden" : "") + ">" + h + "</div>";
   }
@@ -246,7 +273,15 @@
       else if (a === "deselect") deselect();
       else if (a === "pssel") V().painter.psSelection();
       else if (a.indexOf("tf:") === 0) tfAction(a.slice(3));
+      else if (a.indexOf("grad:") === 0) { T.gradKind = a.slice(5); refreshBars(); }
+      else if (a.indexOf("gto:") === 0) { T.gradTo = a.slice(4); refreshBars(); }
+      else if (a.indexOf("db:") === 0) { T.dodgeKind = a.slice(3); refreshBars(); }
+      else if (a.indexOf("shp:") === 0) { T.shapeKind = a.slice(4); refreshBars(); }
+      else if (a === "shpfill") { T.shapeFill = T.shapeFill === false; refreshBars(); }
+      else if (a.indexOf("tfont:") === 0) { T.textFont = a.slice(6); refreshBars(); }
+      else if (a === "crop:apply") cropApply(); else if (a === "crop:cancel") cropCancel();
     });
+    o.addEventListener("change", function (e) { if (e.target.getAttribute("data-o") === "tsize") T.textSize = Math.max(6, Math.min(600, +e.target.value || 64)); });
     o.addEventListener("pointerdown", function (e) {
       var s = e.target.closest("[data-s]"); if (!s) return;
       var tr = s.querySelector(".tr"), k = s.getAttribute("data-s");
@@ -741,7 +776,7 @@
   function cursor() {
     if (!view) return;
     view.setAttribute("data-tool", T.tool);
-    if (ring) ring.hidden = !(T.tool === "brush" || T.tool === "erase");
+    if (ring) ring.hidden = !(T.tool === "brush" || T.tool === "erase" || T.tool === "dodge");
   }
   function moveRing(e) {
     if (e) lastPtr = { clientX: e.clientX, clientY: e.clientY }; else e = lastPtr;
@@ -762,10 +797,14 @@
       if (T.tool === "tr") { if (tf) tfDown(e); return; }
       if (isSel(T.tool)) { V().painter.pointerDown(e); return; }
       if (e.button !== 0) return;
+      if (T.tool === "zoom") { var vr = view.getBoundingClientRect(); V().zoomBy && V().zoomBy(e.altKey ? 1 / 1.5 : 1.5, e.clientX - vr.left, e.clientY - vr.top); return; }
+      if (T.tool === "text") { textAt(e); return; }
+      if (T.tool === "grad" || T.tool === "shape" || T.tool === "crop") { c.setPointerCapture(e.pointerId); dragStart(e); return; }
+      if (T.tool === "dodge") { dodgeStart(e); c.setPointerCapture(e.pointerId); return; }
       c.setPointerCapture(e.pointerId); strokeStart(e);
     });
-    c.addEventListener("pointermove", function (e) { moveRing(e); if (stroke) strokeMove(e); else if (isSel(T.tool)) V().painter.pointerMove(e); });
-    c.addEventListener("pointerup", function (e) { if (stroke) strokeEnd(); else if (isSel(T.tool)) V().painter.pointerUp(e); });
+    c.addEventListener("pointermove", function (e) { moveRing(e); if (drg) { dragMove(e); return; } if (stroke) strokeMove(e); else if (isSel(T.tool)) V().painter.pointerMove(e); });
+    c.addEventListener("pointerup", function (e) { if (drg) { dragEnd(e); return; } if (stroke) { var rs = stroke.restore; strokeEnd(); if (rs) Object.assign(T, rs); return; } else if (isSel(T.tool)) V().painter.pointerUp(e); });
     c.addEventListener("dblclick", function (e) { if (isSel(T.tool)) V().painter.dblclick(e); });
     c.addEventListener("pointerenter", function (e) { cursor(); moveRing(e); });
     c.addEventListener("pointerleave", function () { if (ring) ring.hidden = true; });
@@ -787,8 +826,91 @@
     });
   }
 
+  // -------------------------------------------------------------------- Dec 2026: gradient, shapes, crop, dodge/burn, text
+  var drg = null, cropR = null, ov = null, textOpen = false;
+  function overlay() { if (!ov) { ov = document.createElement("canvas"); ov.className = "sk-layer sk-ov"; } ov.width = doc.w; ov.height = doc.h; ov.style.zIndex = 900; if (ov.parentNode !== fit) fit.appendChild(ov); return ov.getContext("2d"); }
+  function newLayerOnTop(name) { var L = addLayer(doc, name); L.canvas.className = "sk-layer"; fit.appendChild(L.canvas); order(); panel(); return L; }
+  function inSel(ctx) { var P = V().painter; if (P && P.any) { ctx.globalCompositeOperation = "destination-in"; ctx.drawImage(P.canvas, 0, 0, doc.w, doc.h); ctx.globalCompositeOperation = "source-over"; } }
+  function dragStart(e) { var p = point(e); drg = { x0: p[0], y0: p[1], x1: p[0], y1: p[1] }; dragMove(e); }
+  function shapeBox(d, sh) { var x = d.x1, y = d.y1; if (sh) { var m = Math.max(Math.abs(x - d.x0), Math.abs(y - d.y0)); x = d.x0 + m * Math.sign(x - d.x0 || 1); y = d.y0 + m * Math.sign(y - d.y0 || 1); } return [d.x0, d.y0, x, y]; }
+  function paintDrag(ctx, d, shift) {
+    ctx.clearRect(0, 0, doc.w, doc.h);
+    if (T.tool === "grad") {
+      var to = T.gradTo === "white" ? "#ffffff" : rgba(T.color, 0), r = Math.hypot(d.x1 - d.x0, d.y1 - d.y0), g = T.gradKind === "radial" ? ctx.createRadialGradient(d.x0, d.y0, 0, d.x0, d.y0, Math.max(1, r)) : ctx.createLinearGradient(d.x0, d.y0, d.x1, d.y1);
+      g.addColorStop(0, rgba(T.color, 1)); g.addColorStop(1, to); ctx.fillStyle = g; ctx.fillRect(0, 0, doc.w, doc.h); inSel(ctx);
+    } else if (T.tool === "shape") {
+      var b = shapeBox(d, shift); ctx.fillStyle = ctx.strokeStyle = T.color; ctx.lineWidth = Math.max(1, T.sizes.brush); ctx.lineCap = "round"; ctx.beginPath();
+      if (T.shapeKind === "line") { ctx.moveTo(b[0], b[1]); ctx.lineTo(b[2], b[3]); ctx.stroke(); return; }
+      if (T.shapeKind === "ellipse") ctx.ellipse((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.abs(b[2] - b[0]) / 2, Math.abs(b[3] - b[1]) / 2, 0, 0, Math.PI * 2);
+      else ctx.rect(Math.min(b[0], b[2]), Math.min(b[1], b[3]), Math.abs(b[2] - b[0]), Math.abs(b[3] - b[1]));
+      if (T.shapeFill === false) ctx.stroke(); else ctx.fill();
+    } else if (T.tool === "crop") {
+      var c = [Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0)];
+      ctx.fillStyle = "rgba(14,16,32,.55)"; ctx.fillRect(0, 0, doc.w, doc.h); ctx.clearRect(c[0], c[1], c[2], c[3]);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1, doc.w / 800); ctx.strokeRect(c[0], c[1], c[2], c[3]);
+      ctx.globalAlpha = 0.5; ctx.beginPath(); for (var i = 1; i < 3; i++) { ctx.moveTo(c[0] + c[2] * i / 3, c[1]); ctx.lineTo(c[0] + c[2] * i / 3, c[1] + c[3]); ctx.moveTo(c[0], c[1] + c[3] * i / 3); ctx.lineTo(c[0] + c[2], c[1] + c[3] * i / 3); } ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+  var dragRaf = 0;
+  function dragMove(e) { var p = point(e); drg.x1 = Math.max(0, Math.min(doc.w, p[0])); drg.y1 = Math.max(0, Math.min(doc.h, p[1])); var sh = e.shiftKey;
+    if (!dragRaf) dragRaf = requestAnimationFrame(function () { dragRaf = 0; if (drg) paintDrag(overlay(), drg, sh); }); }
+  function dragEnd(e) {
+    var d = drg; drg = null; if (!d) return;
+    if (Math.hypot(d.x1 - d.x0, d.y1 - d.y0) < 3) { if (T.tool !== "crop" && ov) ov.remove(); return; }
+    if (T.tool === "crop") { cropR = [Math.round(Math.min(d.x0, d.x1)), Math.round(Math.min(d.y0, d.y1)), Math.round(Math.abs(d.x1 - d.x0)), Math.round(Math.abs(d.y1 - d.y0))]; refreshBars(); return; }
+    var L = newLayerOnTop(T.tool === "grad" ? "Gradient" : { rect: "Rectangle", ellipse: "Ellipse", line: "Line" }[T.shapeKind || "rect"]);
+    paintDrag(L.canvas.getContext("2d"), d, e.shiftKey);
+    if (ov) ov.remove(); thumbs(); V().render();
+  }
+  function cropCancel() { cropR = null; if (ov) ov.remove(); refreshBars(); }
+  // Crop: every layer cut to the box; the picture becomes a new file next to the sketches.
+  function cropApply() {
+    if (!cropR) return;
+    var r = cropR, src = V().S.create.src, base = fit.querySelector(".sk-base"), sx = (base.naturalWidth || doc.w) / doc.w;
+    var cut = function (img, k) { var c = document.createElement("canvas"); c.width = Math.round(r[2] * k); c.height = Math.round(r[3] * k); c.getContext("2d").drawImage(img, r[0] * k, r[1] * k, r[2] * k, r[3] * k, 0, 0, c.width, c.height); return c; };
+    var baseC = cut(base, sx), stem = (src.name || "picture").replace(/\.[^.]+$/, "");
+    var rest = doc.layers.filter(function (L) { return L.kind !== "base" && hasPaint(L) && !L.adj; }).map(function (L) { var g = gOf(doc, L);
+      return { url: cut(L.canvas, 1).toDataURL("image/png"), name: L.name, opacity: L.opacity, visible: L.visible, blend: L.blend, group: g ? g.name : "" }; });
+    var groups = []; rest.forEach(function (l) { if (l.group && groups.indexOf(l.group) < 0) groups.push(l.group); });
+    cropR = null; if (ov) ov.remove(); T.tool = "brush"; refreshBars();
+    V().api().studio_save_layer(baseC.toDataURL("image/png"), stem + " · cropped").then(function (info) {
+      if (!info) { V().toast("Couldn't crop"); return; }
+      V().setImage(V().S.create, "src", info);
+      setTimeout(function () { importLayers(V().S.create.src, rest, groups); }, 60);
+      V().toast("Cropped to " + info.w + " × " + info.h);
+    });
+  }
+  // Dodge & burn: white or black on a soft-light layer above the picture (the classic, non-destructive way).
+  function dodgeStart(e) {
+    var L = doc.layers.filter(function (x) { return x.dodge; })[0];
+    if (!L) { L = newLayerOnTop("Dodge & burn"); L.blend = "soft-light"; L.dodge = true; order(); panel(); }
+    doc.active = L.id; order();
+    var rs = { color: T.color, brush: T.brush, opacity: T.opacity, tool: "dodge" };
+    T.color = T.dodgeKind === "burn" ? "#000000" : "#ffffff"; T.brush = "soft"; T.opacity = T.exposure == null ? 0.25 : T.exposure; T.tool = "brush";
+    strokeStart(e); if (stroke) stroke.restore = rs; else Object.assign(T, rs);
+  }
+  // Text: type in place; it becomes its own layer.
+  function textAt(e) {
+    var p = point(e), k = fit.clientWidth / doc.w, size = T.textSize || 64, font = T.textFont || "Inter";
+    var ed = document.createElement("div"); ed.className = "sk-text"; ed.contentEditable = "true";
+    ed.style.left = p[0] * k + "px"; ed.style.top = p[1] * k + "px"; ed.style.fontSize = size * k + "px"; ed.style.fontFamily = "'" + font + "'"; ed.style.color = T.color;
+    fit.appendChild(ed); ed.focus(); setTimeout(function () { ed.focus(); }, 0); textOpen = true;
+    var done = false, place = function () {
+      if (done) return; done = true; textOpen = false; var t = ed.innerText.replace(/\n$/, ""); ed.remove(); document.removeEventListener("pointerdown", outside, true);
+      if (!t.trim()) return;
+      var L = newLayerOnTop(t.split("\n")[0].slice(0, 24) || "Text"), g = L.canvas.getContext("2d");
+      g.fillStyle = T.color; g.font = size + "px '" + font + "'"; g.textBaseline = "top";
+      t.split("\n").forEach(function (line, i) { g.fillText(line, p[0], p[1] + i * size * 1.2); });
+      thumbs(); V().render();
+    };
+    var outside = function (ev) { if (ev.target !== ed && !ed.contains(ev.target)) { place(); if (ev.target.closest && ev.target.closest(".sk-catch")) { ev.stopPropagation(); ev.preventDefault(); } } };
+    setTimeout(function () { document.addEventListener("pointerdown", outside, true); }, 0);
+    ed.addEventListener("keydown", function (ev) { ev.stopPropagation(); if (ev.key === "Escape") { done = true; textOpen = false; ed.remove(); document.removeEventListener("pointerdown", outside, true); } if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); place(); } });
+  }
+
   function key(e) {
     if (!doc || !view) return false;
+    if (textOpen || (document.activeElement && document.activeElement.isContentEditable)) return false;
     var k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return true; }
     if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); redo(); return true; }
@@ -802,7 +924,9 @@
       T.sizes[sk] = Math.max(1, Math.min(300, cur + (e.key === "]" ? step : -step)));
       keep("sizes", T.sizes); updateSizeUI(); moveRing(); return true;
     }
-    var map = { b: "brush", e: "erase", i: "pick", t: "tr", l: "lasso", m: "rect", p: "pen", s: "object" };
+    if (cropR && e.key === "Enter") { e.preventDefault(); cropApply(); return true; }
+    if (cropR && e.key === "Escape") { cropCancel(); return true; }
+    var map = { b: "brush", e: "erase", i: "pick", t: "tr", l: "lasso", m: "rect", p: "pen", s: "object", c: "crop", g: "grad", o: "dodge", x: "text", u: "shape", z: "zoom" };
     if (k === "h") { if (e.shiftKey) flipView("fv"); else flipView("fh"); return true; }
     if (map[k]) { setTool(map[k]); return true; }
     return false;
