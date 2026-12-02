@@ -378,7 +378,8 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       await p.waitForTimeout(100);
       const tb = await p.evaluate(() => { const r = document.querySelector('.b-tile[data-id="rf1"] .b-h').getBoundingClientRect(); return [r.x + 40, r.y + 10]; });
       const nb2 = await p.evaluate(() => { const r = document.querySelector(".b-node .bn-refs").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-      await p.mouse.move(tb[0], tb[1]); await p.mouse.down(); await p.mouse.move(nb2[0], nb2[1], { steps: 10 });
+      await p.waitForTimeout(150);
+      await p.mouse.move(tb[0], tb[1]); await p.mouse.down(); await p.mouse.move(nb2[0], nb2[1], { steps: 10 }); await p.waitForTimeout(60);
       check("a dragged picture rides over the window", await p.evaluate(() => { const t = document.querySelector('.b-tile[data-id="rf1"]'), n = document.querySelector(".b-node"); return t.classList.contains("b-dragging") && +getComputedStyle(t).zIndex > +getComputedStyle(n).zIndex; }), "");
       await p.mouse.up(); await p.waitForTimeout(150);
       check("a picture dragged onto the window becomes @6 and goes back to its place", await p.evaluate((xy) => { const st = window.VSBoard._state(), n = st.nodes[0], t = st.tiles.find((k) => k.id === "rf1"); return n.refs.length === 2 && n.refs[1].path === "C:/s/wood.png" && t.x === xy[0] && t.y === xy[1]; }, t2),
@@ -497,8 +498,23 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     const nu = '.b-node[data-nid="' + await p.evaluate(() => window.VSBoard._state().nodes.find((n) => n.kind === "upscale").id) + '"]';
     await p.evaluate((sel) => { document.querySelector(sel + ' [data-nu="4"]').click(); document.querySelector(sel + " [data-nr]").click(); }, nu); await p.waitForTimeout(200);
     check("Upscale sets the size and starts", (await p.evaluate(() => window.__ups.join(","))) === "scale=4,start", await p.evaluate(() => window.__ups.join(",")));
+    await p.ev("added", [{ id: "u1", name: "g2.png", preview: img, path: "C:/o/g2.png", status: "queued" }]);
+    await p.ev("item", { id: "u1", name: "g2.png", preview: img, path: "C:/o/g2.png", status: "running", progress: 0.4, stage: "Upscaling" }); await p.waitForTimeout(200);
+    check("the upscale placeholder shows the picture sharpening behind a moving line", await p.evaluate(() => !!document.querySelector(".b-upg .bg-up .scan") && !!document.querySelector(".b-upg .bg-up .sharp")), await p.evaluate(() => (document.querySelector(".b-ghost") || {}).outerHTML));
+    check("a board upscale stays off the Upscale page's list", await p.evaluate(() => window.VUpscale.hide({ path: "C:/o/g2.png" }) && !document.querySelector('#strip [data-id="u1"]')), await p.evaluate(() => document.getElementById("strip").innerHTML.slice(0, 200)));
+    await p.evaluate(() => window.VS.go("upscale")); await p.waitForTimeout(1300);
+    check("the Upscale page shows Running now", await p.evaluate(() => { const r = document.getElementById("s-runs"); return r && !r.hidden && /1 making/.test(r.textContent); }), await p.evaluate(() => (document.getElementById("s-runs") || {}).outerHTML));
+    await p.click("#s-runs .rn-pill"); await p.waitForTimeout(80);
+    check("…and opens to say what it is", await p.evaluate(() => /Board/.test(document.querySelector("#s-runs .rn-list").textContent)), "");
+    await p.evaluate(() => window.VS.go("board")); await p.waitForTimeout(200);
     await p.ev("item", { id: "u1", name: "g2.png", preview: img, path: "C:/o/g2.png", status: "done", out_path: "C:/o/g2_x4.png", out_w: 6400, out_h: 3600, out_preview: img });
     await p.waitForTimeout(150);
+    { const ut = await p.evaluate(() => window.VSBoard._state().tiles.find((t) => t.path === "C:/o/g2_x4.png").id);
+      await p.dblclick('.b-tile[data-id="' + ut + '"] .b-h'); await p.waitForTimeout(250);
+      check("double-clicking an upscaled picture opens the before / after with the magnifier", await p.evaluate(() => document.body.getAttribute("data-page") === "upscale" && window.VUpscale.current().id === "u1" && !document.getElementById("compare").hidden), await p.evaluate(() => document.body.getAttribute("data-page")));
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      check("Esc goes on to Create with that picture", await p.evaluate(() => document.body.getAttribute("data-page")) === "create", await p.evaluate(() => document.body.getAttribute("data-page")));
+      await p.evaluate(() => window.VS.go("board")); await p.waitForTimeout(200); }
     check("the upscaled picture lands at the end of the Upscale window", await p.evaluate(() => window.VSBoard._state().tiles.some((t) => t.path === "C:/o/g2_x4.png" && t.via)), "");
     check("the selected window's line is dark, the others grey", await p.evaluate(() => document.querySelectorAll("#b-links path.dk").length >= 1 && document.querySelectorAll("#b-links path.gr").length >= 1), "");
     // ‹ goes back to the tool list where the window was.
@@ -510,6 +526,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     const nu2 = '.b-node[data-nid="' + await p.evaluate(() => window.VSBoard._state().nodes.find((n) => n.kind === "upscale").id) + '"]';
     await p.evaluate((sel) => document.querySelector(sel + " [data-nx]").click(), nu2); await p.waitForTimeout(80);
     check("× closes the window; its pictures stay", await p.evaluate(() => !window.VSBoard._state().nodes.some((n) => n.kind === "upscale") && window.VSBoard._state().tiles.some((t) => t.path === "C:/o/g2_x4.png")), "");
+    await p.waitForTimeout(700);
     check("windows are saved with the board", await p.evaluate(() => (window.__board.nodes || []).length === 2), await p.evaluate(() => JSON.stringify((window.__board || {}).nodes)));
     check("no page errors with tool windows", p.errors.length === 0, p.errors.join(" | "));
     await p.close();

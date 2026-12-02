@@ -1295,7 +1295,7 @@
           '<button type="button" class="it" data-p="up">' + svg("image") + '<span>Upscale and export<small>Bigger and sharper · PNG, JPEG or WebP</small></span></button>', function (what) {
           var run = function (t) {
             if (what === "orig") api().studio_save_copy(t.path).then(function (r) { if (r) toast("Saved " + r); });
-            else api().studio_to_upscale(t.path).then(function () { S.upBack = S.page; go("upscale"); });
+            else { if (window.VSBoard && VSBoard.unmarkUp) VSBoard.unmarkUp(t.path); api().studio_to_upscale(t.path).then(function () { S.upBack = S.page; S.upLook = null; go("upscale"); }); }
           };
           if (current(p)) run(c); else withTarget(p, function (t) { run(t); });   // the original, with its layers
         });
@@ -1390,7 +1390,7 @@
       var path = b.closest(".s-card").getAttribute("data-path"), act = b.getAttribute("data-act");
       if (act === "folder") api().reveal(path);
       else if (act === "ps") sendPS(path);
-      else if (act === "upscale") api().studio_to_upscale(path).then(function () { S.upBack = S.page; go("upscale"); });
+      else if (act === "upscale") { if (window.VSBoard && VSBoard.unmarkUp) VSBoard.unmarkUp(path); api().studio_to_upscale(path).then(function () { S.upBack = S.page; S.upLook = null; go("upscale"); }); }
       else if (act === "edit") api().studio_image(path).then(function (info) { setImage(S.create, "src", info); go("create"); });
       else if (act === "ref") api().studio_image(path).then(function (info) { addRef(info); go("create"); });
     });
@@ -3345,6 +3345,40 @@
 
   // Upscale opened from Create (Export › Upscale and export) or the Library: its × takes you back there,
   // to the picture you were on, not to an empty Upscale page (Dec 2026).
+  // An upscaled board picture opened to compare: × and Esc leave it as it is and go on (× back to the board,
+  // Esc into Create to keep working on it).
+  document.addEventListener("click", function (e) {
+    if (!S.upLook || S.page !== "upscale" || !e.target.closest || !e.target.closest("#remove-cur")) return;
+    e.stopPropagation(); e.preventDefault(); S.upLook = null; if (window.VUpscale) VUpscale.showing = null; go("board");
+  }, true);
+  if (window.VUpscale) {
+    window.VUpscale.hide = function (it) { return !!(window.VSBoard && VSBoard.isBoardUp && VSBoard.isBoardUp(it)); };
+    window.VUpscale.onEscape = function () { if (S.page === "upscale" && S.upLook && window.VSBoard) { VUpscale.showing = null; VSBoard.openPicture(S.upLook); return true; } return false; };
+  }
+  // "Running now": every upscale and board run, wherever it was started (Upscale page, Dec 2026)
+  var runsOpen = false;
+  function renderRuns() {
+    var el = $("s-runs");
+    if (!el) { el = document.createElement("div"); el.id = "s-runs"; document.body.appendChild(el);
+      el.addEventListener("click", function (e) { if (e.target.closest(".rn-pill")) { runsOpen = !runsOpen; renderRuns(); } }); }
+    var rows = [];
+    var ups = (window.VUpscale && VUpscale.items) ? VUpscale.items() : [], cur = window.VUpscale && VUpscale.current();
+    ups.filter(function (i) { return i.status === "running" || i.status === "queued"; }).forEach(function (i) {
+      var board = VUpscale.hide && VUpscale.hide(i);
+      rows.push({ who: cur && cur.id === i.id && !board ? "This picture" : board ? "Board" : esc(short(i.name || "")), what: "Upscale", eng: "local", state: i.status === "running" ? "run" : "wait", frac: i.progress || i.frac || 0, thumb: i.preview });
+    });
+    if (window.VSBoard && VSBoard.activity) rows = rows.concat(VSBoard.activity());
+    var making = rows.filter(function (r) { return r.state === "run"; }).length, waiting = rows.length - making;
+    if (S.page !== "upscale" || !rows.length) { el.hidden = true; return; }
+    el.hidden = false;
+    var ENG = { local: "Local", standard: "Standard", pro: "Pro" };
+    el.innerHTML = (runsOpen ? '<div class="rn-list"><div class="rn-h"><b>Running now</b><span>' + making + " making" + (waiting ? " · " + waiting + " waiting" : "") + "</span></div>" + rows.map(function (r) {
+      return '<div class="rn-row' + (r.state === "wait" ? " wait" : "") + '"><i style="' + (r.thumb ? "background-image:url(" + r.thumb + ")" : "") + '"></i><div><b>' + r.who + "</b> · " + esc(r.what) + " · " + ENG[r.eng] +
+        (r.state === "wait" ? ' <em>· waits for the Local run before it</em>' : r.eng !== "local" ? ' <em class="par">· side by side</em>' : "") +
+        (r.state === "run" ? '<span class="rn-bar"><u style="width:' + Math.round((r.frac || 0) * 100) + '%"></u></span>' : "") + "</div></div>";
+    }).join("") + "</div>" : "") + '<button type="button" class="rn-pill"><i></i>' + making + " making" + (waiting ? " · " + waiting + " waiting" : "") + (runsOpen ? " ▾" : " ▴") + "</button>";
+  }
+  setInterval(function () { if (S.page === "upscale" || ($("s-runs") && !$("s-runs").hidden)) renderRuns(); }, 1000);
   document.addEventListener("click", function (e) {
     if (!e.target.closest || !e.target.closest("#remove-cur") || S.page !== "upscale") return;
     var back = S.upBack || "create"; S.upBack = null;

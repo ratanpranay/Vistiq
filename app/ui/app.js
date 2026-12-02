@@ -81,8 +81,9 @@
   }
 
   function current() {
-    for (var i = 0; i < state.items.length; i++) if (state.items[i].id === state.sel) return state.items[i];
-    return state.items[0] || null;
+    var vis = function (it) { return !hiddenItem(it) || (window.VUpscale && window.VUpscale.showing === it.id); };
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].id === state.sel && vis(state.items[i])) return state.items[i];
+    return state.items.filter(vis)[0] || null;
   }
 
   function pending() {
@@ -462,6 +463,7 @@
   function renderStrip() {
     var strip = $("strip"), html = "";
     state.items.forEach(function (it) {
+      if (hiddenItem(it) && it.id !== window.VUpscale.showing) return;     // started from the board: it stays on the board
       var badge = it.status === "done" ? '<span class="badge done">' + check + "</span>"
         : it.status === "error" ? '<span class="badge error">' + cross + "</span>"
         : (it.status === "running" || it.status === "queued") ? '<span class="badge running"></span>' : "";
@@ -747,12 +749,22 @@
     renderRail(); renderUpdate(); renderBanner(); renderStrip(); renderStage();
     if (!state.running) refreshEstimates();
     if (window.VUpscale && window.VUpscale.onRender) { try { window.VUpscale.onRender(); } catch (e) {} } }
-  window.VUpscale = { current: function () { return current(); }, onRender: null };
+  window.VUpscale = { current: function () { return current(); }, onRender: null, hide: null,
+    items: function () { return state.items.slice(); },
+    // show a finished upscale (by its result file): the comparison and the magnifier
+    select: function (out) {
+      var nm = function (x) { return String(x || "").replace(/\\/g, "/").toLowerCase(); };
+      var it = state.items.filter(function (i) { return i.status === "done" && (nm(i.out_path) === nm(out) || nm(i.path) === nm(out)); })[0];
+      if (!it) return false;
+      state.sel = it.id; window.VUpscale.showing = it.id; $("compare").value = 50; render(); return true;
+    } };
 
   // ---------------------------------------------------------------- actions
+  function hiddenItem(it) { try { return !!(window.VUpscale.hide && window.VUpscale.hide(it)); } catch (e) { return false; } }
   function merge(added) {
-    (added || []).forEach(function (a) { state.items.push(a); });
-    if (added && added.length) state.sel = added[0].id;
+    (added || []).forEach(function (a) { if (!state.items.some(function (i) { return i.id === a.id; })) state.items.push(a); });
+    var mine = (added || []).filter(function (a) { return !hiddenItem(a); });
+    if (mine.length) state.sel = mine[0].id;
     render();
   }
 
@@ -886,6 +898,7 @@
     if (e.key === "Escape" && !$("sheet").hidden) { $("sheet").hidden = true; return; }
     if (e.key === "Escape" && !$("support").hidden) { $("support").hidden = true; return; }
     if (e.key === "Escape" && state.menu.open) { openMenu(false); return; }
+    if (e.key === "Escape" && window.VUpscale.onEscape && window.VUpscale.onEscape()) return;
     if (e.key === "Delete" && $("sheet").hidden && $("support").hidden) { var c = current(); if (c) removeItem(c.id); return; }
     if (!e.ctrlKey && !e.metaKey) return;
     var k = e.key.toLowerCase();

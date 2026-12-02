@@ -456,8 +456,17 @@
 
   function has(path) { return B.tiles.some(function (t) { return t.path === path; }); }
 
+  // Upscales started on the board stay on the board: the Upscale page doesn't list them (Dec 2026).
+  var boardUps = {};
+  function upNorm(x) { return String(x || "").replace(/\\/g, "/").toLowerCase(); }
   function open(t) {
     var V = VS(), S = V.S;
+    // an upscaled picture opens with the before / after slider and the magnifier; Esc goes on to Create
+    if (t.kind !== "live" && t.path && t.info && t.info.what === "Upscale" && window.VUpscale && window.VUpscale.select) {
+      V.go("upscale");
+      if (window.VUpscale.select(t.path)) { S.upLook = t; S.upBack = null; return; }
+      S.upLook = null;
+    }
     if (t.kind === "live") {
       // The Live page: only the live file, or the steps to connect (never the last picture you had open).
       V.useSource("live");
@@ -879,6 +888,17 @@
             '<div class="bg-ph" style="height:' + g.h + 'px"><span>' + sub + "</span>" + (g.first ? '<i style="width:' + Math.round((r.frac || 0) * 100) + '%"></i>' : "") + "</div></div>";
           return;
         }
+        if (n.kind === "upscale" && g.first) {
+          // like the Upscale page: the picture itself, sharp left of a moving line, soft right of it (Dec 2026)
+          var us = byId(insOf(n)[0]), uth = us && thumbOf(us.path), uf = Math.max(0, Math.min(1, n.frac || 0));
+          var ueng = nodeEngine(n), sc = n.scale === "max" ? "Max" : (n.scale || "2") + "×";
+          var ust = esc((n.status || "Starting").replace(/ · \d+%$/, "").replace(/ · about \d+ s$/, ""));
+          gh += '<div class="b-ghost b-upg" data-gn="' + n.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' +
+            (n.enhancing ? "Enhancing · " + (ueng === "pro" ? "Pro" : "Standard") : "Upscaling · " + (ueng && !n.enhancing ? "after " + (ueng === "pro" ? "Pro" : "Standard") + " · " : "Local · ") + sc) + "</span><small>" + (us && us.w ? us.w + " × " + us.h : "") + "</small></div>" +
+            '<div class="bg-up" style="height:' + g.h + 'px">' + (uth ? '<img class="soft" src="' + uth + '" alt=""><div class="sharp" style="width:' + (uf * 100).toFixed(1) + '%"><img src="' + uth + '" alt="" style="width:' + g.w + "px;height:" + g.h + 'px"></div><i class="scan" style="left:' + (uf * 100).toFixed(1) + '%"></i>' : "") +
+            '<span class="up-st">' + ust + " · " + Math.round(uf * 100) + "%" + "</span></div></div>";
+          return;
+        }
         gh += '<div class="b-ghost" data-gn="' + n.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' + (g.first ? "Making…" : "Next") + "</span></div>" +
           '<div class="bg-ph" style="height:' + g.h + 'px"><span>' + (g.first ? esc((n.status || "Starting").replace(/ · \d+%$/, "")) : "waiting") + "</span>" +
           (g.first ? '<i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i>' : "") + "</div></div>";
@@ -1091,7 +1111,9 @@
     if (n.kind === "upscale") {
       if (n.busy && !n.enhPath) return;
       var upFrom = n.enhPath || t.path; n.enhPath = null;
+      boardUps[upNorm(upFrom)] = 1;
       call("set_setting", "scale", n.scale).then(function () { return call("studio_to_upscale", upFrom); }).then(function (added) {
+        (added || []).forEach(function (a) { boardUps[upNorm(a.path)] = 1; });
         var it = (added || [])[0];
         if (!it) { n.err = "Couldn't add it to Upscale."; render(); return; }
         hook(); n.upPath = it.path; n.busy = true; n.frac = 0; n.got = 0; n.status = "Starting"; B.selNode = n.id; planRun(n, 1); render();
@@ -1689,5 +1711,15 @@
   function addAndOpen(info) { var t = add(info, null); if (t) open(t); return t; }
 
   window.VSBoard = { load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, open: function (id) { var t = byId(id); if (t) open(t); },
-                     _state: function () { return B; }, _runs: function () { return RUNS; } };
+                     _state: function () { return B; }, _runs: function () { return RUNS; },
+    isBoardUp: function (it) { return !!(it && (boardUps[upNorm(it.path)])); },
+    unmarkUp: function (pa) { delete boardUps[upNorm(pa)]; },
+    openPicture: function (t) { var S = VS().S; S.upLook = null; call("studio_image", t.path).then(function (info) { if (!info) return; S.create.source = "image"; VS().setImage(S.create, "src", info); S.boardFrom = t.id; VS().go("create"); }); },
+    // everything running on the board, for the "Running now" list
+    activity: function () {
+      var out = [];
+      RUNS.forEach(function (r) { out.push({ who: "Board", what: (toolOf(r.n.kind) || ["", "", r.n.kind])[2], eng: r.eng || "local", state: r.state, frac: r.frac || 0, t0: r.started || r.at, thumb: thumbOf(r.t.path) }); });
+      nodes().forEach(function (n) { if (n.kind === "upscale" && n.busy && n.enhancing) { var s0 = byId(insOf(n)[0]); out.push({ who: "Board", what: "Enhance", eng: nodeEngine(n) || "standard", state: "run", frac: n.frac || 0, thumb: s0 && thumbOf(s0.path) }); } });
+      return out;
+    } };
 })();
