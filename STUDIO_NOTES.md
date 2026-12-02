@@ -1,5 +1,16 @@
 # Vistiq Studio (test build)
 
+## 0.8.0 — the new editor
+- New frame: top bar with File, Edit, Image, Layer, Select, View and a Canvas | Board switch; tools down the left; heart and V menu (Projects, Board, Library, Assets, Trash, Settings) at the bottom; pages open with "← Back to Studio".
+- Right panel: Color | Brushes tabs and the purple ✦ AI button; drag its left edge to resize; Layers | Paths below with a splitter.
+- AI: no Keep bar, your words decide; Improve, Prompts and Save as icons; the ▾ on the render button drops down with Render with your words, Instant render, Relight, 3D view, Upscale, Remove object.
+- Layers: new, mask, fill/adjustment (Brightness/Contrast, Hue/Saturation), group (Ctrl G), merge, delete; groups fold.
+- Photoshop files: open (Ctrl O) and save (Ctrl S) .psd with layers and groups, using PhotoCraft's engine (MIT / Apache-2.0).
+- Photoshop brushes: import .abr, make a brush from a selection, edit or delete brushes.
+- Ctrl T: Free, Scale, Rotate, Distort, Perspective, Warp.
+- New tools: Crop (C), Gradient (G), Dodge/Burn (O), Text (X), Shapes (U), Zoom (Z). F1/F2 flip the view, Tab hides the panels, hold R rotates the canvas.
+- Board: fixes from 0.7.1 for the upscale queue.
+
 ## 0.7.1
 - Board: an upscale shows the picture sharpening behind a moving line, like the Upscale page.
 - Upscales started on the board stay on the board; the Upscale page has a Running now list of everything that's going.
