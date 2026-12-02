@@ -1923,3 +1923,4 @@ body.vs-shell.vs-sub>.shell{margin-top:46px;height:calc(100% - 46px)}
 .sk-fly button svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .sk-fly button:hover{background:#f4f3ff}.sk-fly button.on{background:#efedfe;color:#4a3bd4}
 .sk-fly kbd{margin-left:auto;font:inherit;font-size:11px;color:#8b90a0}
+body.vs-shell .s-machine{left:58px!important;bottom:10px!important}

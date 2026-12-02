@@ -557,7 +557,10 @@
       var last = null; try { last = JSON.parse(localStorage.getItem("vs.last") || "null"); } catch (x) {}
       if (last && last.pid !== top.id) last = null;
       var hc = top.cover || top.covers[0];
-      hero = '<div class="pj-hero" data-pid="' + esc(top.id) + '"><div class="pj-hpic">' + (hc ? '<img src="' + pjThumb(hc) + '" alt="">' : '<span class="pj-empty">No pictures yet</span>') + '</div>' +
+      S.heroBig = S.heroBig || {};
+      if (hc && !S.heroBig[hc]) { S.heroBig[hc] = "…"; api().studio_image(hc).then(function (info) { if (info && info.preview) { S.heroBig[hc] = info.preview; var im = document.querySelector(".pj-hpic img"); if (im) im.src = info.preview; } }); }
+      var big = hc && S.heroBig[hc] && S.heroBig[hc] !== "…" ? S.heroBig[hc] : "";
+      hero = '<div class="pj-hero" data-pid="' + esc(top.id) + '"><div class="pj-hpic">' + (hc ? '<img src="' + (big || pjThumb(hc)) + '" alt="">' : '<span class="pj-empty">No pictures yet</span>') + '</div>' +
         '<div class="pj-hinfo"><small>Continue where you left off</small><b>' + esc(top.name) + '</b><span>' + (last ? "Last open: " + esc(short(last.name)) + " · " : "") + "edited " + ago(top.edited) + " · " + top.count + " picture" + (top.count === 1 ? "" : "s") + '</span>' +
         '<div class="pj-hbtns"><button type="button" class="s-btn p" data-pj="continue">▶ Continue</button><button type="button" class="s-btn" data-pj="board">Open board</button></div></div><button type="button" class="pj-more" data-pj="more" title="Rename, delete">⋯</button></div><div class="pj-sub">All projects</div>';
       list = list.slice(1);
