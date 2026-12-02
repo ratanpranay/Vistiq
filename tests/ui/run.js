@@ -375,13 +375,13 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.waitForTimeout(60);
       check("@5 shows purple in the words", await p.evaluate(() => /<b>@5<\/b>/.test(document.querySelector(".b-node .bn-hl").innerHTML)), "");
       // a picture on the board dragged onto the window becomes a reference and stays where it was
-      const t2 = await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; const t = { id: "rf1", kind: "image", path: "C:/s/wood.png", name: "wood.png", w: 1600, h: 900, x: n.x - 400, y: n.y + 520, made: 1 }; st.tiles.push(t); window.VSBoard.render(); return [t.x, t.y]; });
+      const t2 = await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; const t = { id: "rf1", kind: "image", path: "C:/s/wood.png", name: "wood.png", w: 1600, h: 900, x: n.x - 400, y: n.y + 420, made: 1 }; st.tiles.push(t); window.VSBoard.render(); return [t.x, t.y]; });
       await p.waitForTimeout(100);
       const tb = await p.evaluate(() => { const r = document.querySelector('.b-tile[data-id="rf1"] .b-h').getBoundingClientRect(); return [r.x + 40, r.y + 10]; });
       const nb2 = await p.evaluate(() => { const r = document.querySelector(".b-node .bn-refs").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
       await p.waitForTimeout(150);
       await p.mouse.move(tb[0], tb[1]); await p.mouse.down(); await p.mouse.move(nb2[0], nb2[1], { steps: 10 }); await p.waitForTimeout(60);
-      check("a dragged picture rides over the window", await p.evaluate(() => { const t = document.querySelector('.b-tile[data-id="rf1"]'), n = document.querySelector(".b-node"); return t.classList.contains("b-dragging") && +getComputedStyle(t).zIndex > +getComputedStyle(n).zIndex; }), "");
+      check("a dragged picture rides over the window", await p.evaluate(() => { const t = document.querySelector('.b-tile[data-id="rf1"]'), n = document.querySelector(".b-node"); return t.classList.contains("b-dragging") && +getComputedStyle(t).zIndex > +getComputedStyle(n).zIndex; }), await p.evaluate(() => { const t = document.querySelector('.b-tile[data-id="rf1"]'), n = document.querySelector(".b-node"); return t.className + " " + getComputedStyle(t).zIndex + " " + getComputedStyle(n).zIndex + " " + JSON.stringify(t.getBoundingClientRect()); }));
       await p.mouse.up(); await p.waitForTimeout(150);
       check("a picture dragged onto the window becomes @6 and goes back to its place", await p.evaluate((xy) => { const st = window.VSBoard._state(), n = st.nodes[0], t = st.tiles.find((k) => k.id === "rf1"); return n.refs.length === 2 && n.refs[1].path === "C:/s/wood.png" && t.x === xy[0] && t.y === xy[1]; }, t2),
         await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].refs)));
@@ -764,10 +764,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.fill("#c-text", "make the seats red leather, at sunset"); await p.waitForTimeout(80);
     check("words win over Materials and Light: no warning", await p.evaluate(() => document.getElementById("c-warn").hidden), await p.text("#c-warn"));
     await p.fill("#c-text", "make the seats red leather, seen from a side view"); await p.waitForTimeout(80);
-    check("words that move a locked camera show a warning", /locked/.test(await p.text("#c-warn")), await p.text("#c-warn"));
+    check("words that move the camera free it, no warning (no Keep bar)", await p.evaluate(() => document.getElementById("c-warn").hidden), await p.text("#c-warn"));
     await p.fill("#c-text", "red leather, maintain the original camera view and composition"); await p.waitForTimeout(80);
     check("keeping the camera is not a clash", await p.evaluate(() => document.getElementById("c-warn").hidden), await p.text("#c-warn"));
-    await p.click("#c-locks button[data-v=materials]"); await p.click("#c-locks button[data-v=light]");
+    await p.evaluate(() => { const c = window.VS.S.create; c.locks = Object.assign({}, c.locks, { materials: false, light: false }); c.locksAuto = false; });
     await p.fill("#c-text", "make the seats red leather, at sunset"); await p.waitForTimeout(80);
     await p.evaluate(() => { window.__job = null; window.pywebview.api.studio_run = (j) => { window.__job = j; return Promise.resolve("j7"); }; window.VS.S.status = Object.assign(window.VS.S.status || {}, { create_ready: true }); });
     await p.click("#c-go"); await p.waitForTimeout(80);

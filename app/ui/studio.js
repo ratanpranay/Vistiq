@@ -125,6 +125,9 @@
   function effLocks(p) {
     var L = Object.assign({}, p.locks || defaultLocks(p.src)), by = refLocks(p);
     Object.keys(by).forEach(function (k) { L[k] = false; });
+    // Dec 2026: no Keep bar; the words decide. Words that move the camera free it.
+    var t = (p.text || "").replace(/\b(keep|keeps|keeping|maintain\w*|preserv\w*|retain\w*|same|original|do not change|don'?t change)\b[^.,;!?]*/gi, " ");
+    if (L.camera && LOCK_WORDS.camera && LOCK_WORDS.camera.test(t)) L.camera = false;
     return L;
   }
   var RPH = {
@@ -2231,7 +2234,7 @@
     Object.keys(LOCK_WORDS).forEach(function (k) { var m = L[k] && t.match(LOCK_WORDS[k]); if (m) hit.push([k, m[0]]); });
     // A sketch is rendered: describing its materials and light is the point, not a clash.
     // Your words win over the Design, Materials and Light locks (Nov 2026), so only Camera can clash.
-    hit = hit.filter(function (h) { return h[0] === "camera"; });
+    hit = [];   // Dec 2026: the words decide (effLocks frees the camera), no warning
     if (p.libText && p.libText === p.text) hit = [];      // a library prompt comes with its own locks
     var names = { design: "Design", materials: "Materials", light: "Light", camera: "Camera" };
     var h = hit.length ? svg("lock") + '<span><b>"' + hit.map(function (x) { return esc(x[1]); }).join('", "') + '"</b> would change ' +

@@ -176,6 +176,66 @@
     });
   }
 
+
+  // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
+  var MODES = [["words", "Render with your words"], ["instant", "Instant render"], ["relight", "Relight"], ["3d", "3D view"], ["upscale", "Upscale"], ["remove", "Remove object"]];
+  var LIGHTS = ["Golden hour", "Soft overcast", "Night", "Studio key light", "Blue hour", "Harsh noon sun"];
+  var mode = "", light = "Golden hour", upx = "2x";
+  function aiSetup() {
+    var pc = $("p-create"); if (!pc || pc.querySelector("#vs-caret")) return;
+    var body = pc.querySelector(".s-rail-body"), row = pc.querySelector(".s-gorow"), refs = $("c-refs-w"), eng = $("c-eng");
+    if (!body || !row || !refs) return;
+    var cancel = $("c-cancel"), meta = $("c-meta");
+    var md = document.createElement("div"); md.id = "vs-mode"; md.hidden = true;
+    refs.parentNode.insertBefore(md, refs.nextSibling);
+    if (eng) md.parentNode.insertBefore(eng, md.nextSibling);
+    var after = eng || md; after.parentNode.insertBefore(row, after.nextSibling);
+    if (cancel) row.parentNode.insertBefore(cancel, row.nextSibling);
+    if (meta) row.parentNode.insertBefore(meta, (cancel || row).nextSibling);
+    var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, 3D view, Upscale, Remove object"; c.textContent = "▾";
+    row.appendChild(c); row.classList.add("vs-split");
+    var dd = document.createElement("div"); dd.id = "vs-modes"; dd.hidden = true; document.body.appendChild(dd);
+    c.addEventListener("click", function (e) { e.stopPropagation(); if (!dd.hidden) { dd.hidden = true; return; }
+      dd.innerHTML = MODES.map(function (m) { return '<button type="button" data-m="' + m[0] + '">' + m[1] + "</button>"; }).join("");
+      var r = row.getBoundingClientRect(); dd.style.left = r.left + "px"; dd.style.width = r.width + "px"; dd.style.top = r.bottom + 4 + "px"; dd.hidden = false; });
+    dd.addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (!b) return; dd.hidden = true; pick(b.getAttribute("data-m")); });
+    document.addEventListener("pointerdown", function (e) { if (!dd.hidden && !e.target.closest("#vs-modes") && !e.target.closest("#vs-caret")) dd.hidden = true; }, true);
+    md.addEventListener("click", function (e) {
+      if (e.target.closest(".vs-mback")) { setMode(""); return; }
+      var l = e.target.closest("[data-light]"); if (l) { light = l.getAttribute("data-light"); paintMode(); return; }
+      var u = e.target.closest("[data-ux]"); if (u) { upx = u.getAttribute("data-ux"); paintMode(); return; }
+      if (e.target.closest(".vs-mgo")) runMode();
+    });
+    // Improve · Prompts · Save become icons on the right under the words.
+    var imp = $("c-imp"); if (imp) { imp.classList.add("vs-icons");
+      imp.querySelectorAll(".s-impb").forEach(function (b) { var t = b.textContent.trim(), ic = t.split(" ")[0], nm = t.slice(ic.length).trim(); if (nm) { b.title = b.title || nm; b.setAttribute("aria-label", nm); b.textContent = ic; } }); }
+  }
+  function txt(v) { var t = $("c-text"); if (!t) return; t.value = v; t.dispatchEvent(new Event("input", { bubbles: true })); }
+  function pick(m) {
+    if (m === "words") { setMode(""); var t = $("c-text"); if (t) t.focus(); }
+    else if (m === "instant") { setMode(""); txt(""); var g = $("c-go"); if (g && !g.disabled) g.click(); }
+    else setMode(m);
+  }
+  function setMode(m) {
+    mode = m; var rail = document.querySelector("#p-create .s-rail"); if (rail) rail.setAttribute("data-mode", m);
+    var md = $("vs-mode"); md.hidden = !m; paintMode();
+  }
+  function paintMode() {
+    var md = $("vs-mode"); if (!md || !mode) return;
+    var head = '<button type="button" class="vs-mback">‹ ' + { relight: "Relight", "3d": "3D view", upscale: "Upscale", remove: "Remove object" }[mode] + "</button>", h = "";
+    if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips">' + LIGHTS.map(function (x) { return '<button type="button" data-light="' + x + '"' + (x === light ? ' class="on"' : "") + ">" + x + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
+    else if (mode === "upscale") h = '<div class="s-label">Size</div><div class="vs-chips">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + '</div><p class="s-hint">Local upscales on your PC. Standard and Pro also enhance detail.</p>';
+    else if (mode === "3d") h = '<p class="s-hint">Turn the camera around this picture: drag the ring, set Height and Lens.</p>';
+    else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
+    md.innerHTML = head + h + '<button type="button" class="vs-mgo">' + { relight: "Relight", "3d": "Open 3D view", upscale: "Upscale", remove: "Remove object" }[mode] + "</button>";
+  }
+  function runMode() {
+    var g = $("c-go");
+    if (mode === "relight") { var more = ($("vs-more") || {}).value || ""; txt("Relight the scene: " + light.toLowerCase() + (more ? ", " + more : "") + ". Keep the design, materials and camera exactly the same."); if (g && !g.disabled) g.click(); }
+    else if (mode === "remove") { txt("Remove the selected object and fill the area naturally so it matches its surroundings. Keep everything else exactly the same."); if (g && !g.disabled) g.click(); }
+    else if (mode === "upscale") { var u = $("c-up"); if (u && !u.disabled) u.click(); }
+    else if (mode === "3d") { var d = $("c-to3d"); if (d) d.click(); }
+  }
   // Keep the frame in step with the page.
   function sync() {
     if (!built) return;
@@ -188,7 +248,7 @@
     var bt = $("vs-bt"); if (bt) bt.textContent = { projects: "Projects", library: "Library", assets: "Assets", settings: "Settings", trash: "Trash", upscale: "Upscale", "3d": "3D views" }[p] || "";
     var f = $("vs-file"), src = S.create && S.create.src, proj = S.projects && S.projects.current;
     if (f) f.innerHTML = p === "board" ? (proj && proj.name ? V().esc(proj.name) + "<small>board</small>" : "") : src && src.name ? V().esc(V().short(src.name)) + "<small>" + (src.w ? src.w + " × " + src.h : "") + "</small>" : "";
-    panelTabs();
+    panelTabs(); aiSetup();
   }
   // Shortcuts: F1 / F2 flip the view, Tab hides the panels, Ctrl T transform, Ctrl G group.
   document.addEventListener("keydown", function (e) {
