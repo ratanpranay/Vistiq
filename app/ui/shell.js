@@ -1,0 +1,205 @@
+// Vistiq Studio's new frame (Dec 2026): a top bar (logo · menus · file · Canvas ⇄ Board), the tools down
+// the left with the heart and the V button at the bottom, and Projects / Library / Assets / Settings /
+// Trash as full pages with "Back to Studio". The canvas's right panel gets Color · Brushes tabs and the
+// purple AI button; Layers stay below.
+(function () {
+  "use strict";
+  function V() { return window.VS; }
+  function $(id) { return document.getElementById(id); }
+  var STUDIO = { create: 1, board: 1 };
+  var LOGO = '<b class="vs-lg"><svg viewBox="0 0 24 24"><path d="M4 5l7 14L20 3"/></svg></b>';
+  var MENUS = {
+    File: [["New canvas", "new", "Ctrl N"], ["Open…", "open", "Ctrl O"], null, ["Save a copy", "savecopy", "Ctrl S"], ["Export…", "export", "Ctrl Shift E"], null, ["Send to Photoshop", "ps", ""]],
+    Edit: [["Undo", "undo", "Ctrl Z"], ["Redo", "redo", "Ctrl Shift Z"], null, ["Transform", "transform", "Ctrl T"], ["Deselect", "deselect", "Ctrl D"]],
+    Image: [["Flip canvas horizontally", "fliph", "F1"], ["Flip canvas vertically", "flipv", "F2"], null, ["Upscale…", "upscale", ""]],
+    Layer: [["New layer", "newlayer", "Ctrl Shift N"], ["Group layers", "group", "Ctrl G"], ["Merge down", "merge", "Ctrl E"]],
+    Select: [["Deselect", "deselect", "Ctrl D"], ["Invert selection", "invert", "Ctrl Shift I"]],
+    View: [["Fit on screen", "fit", "Ctrl 0"], ["Actual pixels", "actual", "Ctrl 1"], null, ["Hide panels", "panels", "Tab"]]
+  };
+  var built = false, vmenuOpen = false, menuOpen = null;
+
+  function build() {
+    if (built || !document.body.classList.contains("studio")) return; built = true;
+    document.body.classList.add("vs-shell");
+    var top = document.createElement("div"); top.id = "vs-top";
+    top.innerHTML = LOGO + '<span class="vs-brand">Vistiq Studio</span><i class="vs-vs"></i><nav class="vs-menus">' +
+      Object.keys(MENUS).map(function (m) { return '<button type="button" data-menu="' + m + '">' + m + "</button>"; }).join("") +
+      '</nav><span class="vs-file" id="vs-file"></span><div class="vs-cb" id="vs-cb"><button type="button" data-go="create">▭ Canvas</button><button type="button" data-go="board">▦ Board</button></div>';
+    document.body.appendChild(top);
+    var dd = document.createElement("div"); dd.id = "vs-dd"; dd.hidden = true; document.body.appendChild(dd);
+    var left = document.createElement("div"); left.id = "vs-left";
+    left.innerHTML = '<div class="vs-sp"></div><button type="button" class="vs-heart" id="vs-heart" title="Support Vistiq">♥</button><button type="button" class="vs-v" id="vs-v" title="Projects, Library, Assets, Settings">' + LOGO + "</button>";
+    document.body.appendChild(left);
+    var vm = document.createElement("div"); vm.id = "vs-vmenu"; vm.hidden = true; document.body.appendChild(vm);
+    var back = document.createElement("div"); back.id = "vs-back";
+    back.innerHTML = '<button type="button" class="vs-bk" id="vs-bk">← Back to Studio</button>' + LOGO + '<b class="vs-bt" id="vs-bt"></b><span class="vs-bl">' +
+      ["projects", "library", "assets", "settings"].map(function (p) { return '<button type="button" data-go="' + p + '">' + p.charAt(0).toUpperCase() + p.slice(1) + "</button>"; }).join("") + "</span>";
+    document.body.appendChild(back);
+
+    top.addEventListener("click", function (e) {
+      var g = e.target.closest("[data-go]"); if (g) { V().go(g.getAttribute("data-go")); return; }
+      var m = e.target.closest("[data-menu]"); if (m) { openMenu(m); return; }
+    });
+    back.addEventListener("click", function (e) {
+      if (e.target.closest("#vs-bk")) { V().go(V().S.lastStudio || "create"); return; }
+      var g = e.target.closest("[data-go]"); if (g) V().go(g.getAttribute("data-go"));
+    });
+    $("vs-heart").addEventListener("click", function () { var s = $("support"); if (s) s.hidden = false; });
+    $("vs-v").addEventListener("click", function (e) { e.stopPropagation(); vmenu(!vmenuOpen); });
+    vm.addEventListener("click", function (e) { var g = e.target.closest("[data-go]"); if (g) { vmenu(false); V().go(g.getAttribute("data-go")); } });
+    dd.addEventListener("click", function (e) { var a = e.target.closest("[data-a]"); if (!a) return; closeMenu(); act(a.getAttribute("data-a")); });
+    document.addEventListener("pointerdown", function (e) {
+      if (vmenuOpen && !e.target.closest("#vs-vmenu") && !e.target.closest("#vs-v")) vmenu(false);
+      if (menuOpen && !e.target.closest("#vs-dd") && !e.target.closest("[data-menu]")) closeMenu();
+    }, true);
+    panelTabs();
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["data-page"] });
+    sync();
+  }
+
+  function vmenu(on) {
+    vmenuOpen = on; var vm = $("vs-vmenu"); vm.hidden = !on; $("vs-v").classList.toggle("on", on);
+    if (!on) return;
+    var S = V().S, n = (S.projects && S.projects.list && S.projects.list.length) || 0;
+    var it = function (go, icon, t, sub) { return '<button type="button" data-go="' + go + '"><i>' + icon + "</i><span>" + t + "</span><small>" + (sub || "") + "</small></button>"; };
+    vm.innerHTML = '<div class="vh">' + LOGO + "<b>Vistiq Studio</b><small>" + (S.version || "") + "</small></div>" +
+      it("projects", "▢", "Projects", n ? n + " projects" : "") + it("board", "▦", "Board", "") + it("library", "▦", "Library", "all your pictures") +
+      it("assets", "▣", "Assets", "folders and prompts") + it("trash", "🗑", "Trash", "") + '<i class="vs-sep"></i>' + it("settings", "⚙", "Settings", "key, models, folder");
+  }
+  function openMenu(btn) {
+    var name = btn.getAttribute("data-menu"), dd = $("vs-dd");
+    if (menuOpen === name) { closeMenu(); return; }
+    menuOpen = name;
+    dd.innerHTML = MENUS[name].map(function (r) { return r ? '<button type="button" data-a="' + r[1] + '"><span>' + r[0] + "</span>" + (r[2] ? "<kbd>" + r[2] + "</kbd>" : "") + "</button>" : "<i></i>"; }).join("");
+    var r = btn.getBoundingClientRect(); dd.style.left = r.left + "px"; dd.style.top = r.bottom + 4 + "px"; dd.hidden = false;
+    document.querySelectorAll("#vs-top [data-menu]").forEach(function (b) { b.classList.toggle("on", b === btn); });
+  }
+  function closeMenu() { menuOpen = null; $("vs-dd").hidden = true; document.querySelectorAll("#vs-top [data-menu]").forEach(function (b) { b.classList.remove("on"); }); }
+
+  function key(k, o) { document.dispatchEvent(new KeyboardEvent("keydown", Object.assign({ key: k, bubbles: true }, o || {}))); }
+  function skBtn(k) { var b = document.querySelector('#sk-bar [data-k="' + k + '"]'); if (b) b.click(); return !!b; }
+  function act(a) {
+    var S = V().S;
+    if (S.page !== "create" && ["new", "open", "export", "ps", "upscale"].indexOf(a) < 0) V().go("create");
+    if (a === "new") skBtn("plus");
+    else if (a === "open") V().api() && V().api().studio_pick_path && V().api().studio_pick_path().then(function (p) { if (p) V().api().studio_image(p).then(function (info) { if (info) { V().setImage(S.create, "src", info); V().go("create"); } }); });
+    else if (a === "undo") skBtn("undo") || key("z", { ctrlKey: true });
+    else if (a === "redo") skBtn("redo") || key("z", { ctrlKey: true, shiftKey: true });
+    else if (a === "transform") skBtn("tr");
+    else if (a === "deselect") skBtn("deselect");
+    else if (a === "invert") { var t = document.querySelector('#sk-opts [data-o="invert"]'); if (t) t.click(); }
+    else if (a === "fliph") window.VSSketch.flipView("fh");
+    else if (a === "flipv") window.VSSketch.flipView("fv");
+    else if (a === "fit") key("0", { ctrlKey: true });
+    else if (a === "actual") key("1", { ctrlKey: true });
+    else if (a === "panels") togglePanels();
+    else if (a === "newlayer") { var nl = document.querySelector('#c-layers [data-a="add"]'); if (nl) nl.click(); }
+    else if (a === "merge") { var mg = document.querySelector('#c-layers [data-a="merge"]'); if (mg) mg.click(); }
+    else if (a === "group") V().toast("Layer groups come with the new layer engine");
+    else if (a === "savecopy" || a === "export") { var up = $("c-up"); if (up) up.click(); }
+    else if (a === "ps") { var ps = document.querySelector("#c-ps button, #c-tops"); if (ps) ps.click(); }
+    else if (a === "upscale") { var u2 = $("c-up"); if (u2) u2.click(); }
+  }
+  function togglePanels() { document.body.classList.toggle("vs-nopanels"); }
+
+  // The canvas's right panel: Color · Brushes tabs, the purple AI button; the panel itself is the AI part.
+  var tab = "ai";
+  function panelTabs() {
+    var rail = document.querySelector("#p-create .s-rail"); if (!rail || rail.querySelector(".vs-tabs")) return;
+    var t = document.createElement("div"); t.className = "vs-tabs";
+    t.innerHTML = '<button type="button" data-t="color">Color</button><button type="button" data-t="brushes">Brushes</button><button type="button" class="vs-ai" data-t="ai">✦ AI</button>';
+    rail.insertBefore(t, rail.firstChild);
+    var c = document.createElement("div"); c.className = "vs-tp"; c.id = "vs-color"; rail.insertBefore(c, t.nextSibling);
+    var b = document.createElement("div"); b.className = "vs-tp"; b.id = "vs-brushes"; rail.insertBefore(b, c.nextSibling);
+    t.addEventListener("click", function (e) { var x = e.target.closest("[data-t]"); if (x) { tab = x.getAttribute("data-t"); paintTab(); } });
+    c.addEventListener("input", colorInput); c.addEventListener("pointerdown", colorDown);
+    b.addEventListener("click", function (e) { var r = e.target.closest("[data-brush]"); if (r) setBrush(r.getAttribute("data-brush")); var g = e.target.closest("[data-bset]"); if (g) brushSettings(g); });
+    paintTab();
+  }
+  function paintTab() {
+    var rail = document.querySelector("#p-create .s-rail"); if (!rail) return;
+    rail.setAttribute("data-tab", tab);
+    rail.querySelectorAll(".vs-tabs [data-t]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-t") === tab); });
+    if (tab === "color") paintColor(); else if (tab === "brushes") paintBrushes();
+  }
+  // Color: saturation/value square, hue strip, hex.
+  var HSV = [230, 0.55, 0.27];
+  function hsv2rgb(h, s, v) { var f = function (n) { var k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)].map(function (x) { return Math.round(x * 255); }); }
+  function hex(rgb) { return "#" + rgb.map(function (x) { return ("0" + x.toString(16)).slice(-2); }).join("").toUpperCase(); }
+  function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; }
+  var recent = [];
+  function curColor() { var sk = window.VSSketch; return (sk && sk.color && sk.color()) || hex(hsv2rgb(HSV[0], HSV[1], HSV[2])); }
+  function paintColor() {
+    var c = $("vs-color"); if (!c) return;
+    var hx = curColor(), m = /^#?([0-9a-f]{6})$/i.exec(hx);
+    if (m) { var n = parseInt(m[1], 16); HSV = rgb2hsv(n >> 16, (n >> 8) & 255, n & 255).map(function (x, i) { return i ? x : (HSV[1] < 0.01 || HSV[2] < 0.01 ? HSV[0] : x); }); }
+    var rgb = hsv2rgb(HSV[0], HSV[1], HSV[2]);
+    c.innerHTML = '<div class="vs-sv" style="background-color:hsl(' + HSV[0] + ',100%,50%)"><i style="left:' + HSV[1] * 100 + "%;top:" + (1 - HSV[2]) * 100 + '%"></i></div>' +
+      '<div class="vs-hue"><i style="left:' + HSV[0] / 3.6 + '%"></i></div>' +
+      '<div class="vs-hex"><span class="sw" style="background:' + hex(rgb) + '"></span><input id="vs-hexin" value="' + hex(rgb) + '" maxlength="7" spellcheck="false"><span>R ' + rgb[0] + "</span><span>G " + rgb[1] + "</span><span>B " + rgb[2] + "</span></div>" +
+      '<div class="vs-rec">' + recent.concat(["#000000", "#1F2A44", "#5B6B8A", "#C9CBD4", "#FFFFFF", "#E0823D", "#D9B36A", "#8A5A3C", "#6D5DF5", "#2F9E6E"]).slice(0, 10).map(function (x) { return '<button type="button" data-hex="' + x + '" style="background:' + x + '"></button>'; }).join("") + "</div>";
+  }
+  function setColor(hx) {
+    var sk = window.VSSketch; if (sk && sk.setColor) sk.setColor(hx);
+    recent = [hx].concat(recent.filter(function (x) { return x !== hx; })).slice(0, 4);
+  }
+  function colorInput(e) { if (e.target.id === "vs-hexin" && /^#?[0-9a-f]{6}$/i.test(e.target.value)) { setColor((e.target.value[0] === "#" ? "" : "#") + e.target.value.toUpperCase()); paintColor(); var i = $("vs-hexin"); if (i) { i.focus(); i.setSelectionRange(7, 7); } } }
+  function colorDown(e) {
+    var sw = e.target.closest("[data-hex]"); if (sw) { setColor(sw.getAttribute("data-hex")); paintColor(); return; }
+    var sv = e.target.closest(".vs-sv"), hu = e.target.closest(".vs-hue"); if (!sv && !hu) return;
+    var el = sv || hu, move = function (ev) {
+      var r = el.getBoundingClientRect(), u = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), v = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
+      if (sv) { HSV[1] = u; HSV[2] = 1 - v; } else HSV[0] = u * 360;
+      var hx = hex(hsv2rgb(HSV[0], HSV[1], HSV[2])), sk = window.VSSketch; if (sk && sk.setColor) sk.setColor(hx);
+      var dot = el.querySelector("i"); if (sv) { dot.style.left = u * 100 + "%"; dot.style.top = v * 100 + "%"; } else { dot.style.left = u * 100 + "%"; el.previousElementSibling.style.backgroundColor = "hsl(" + HSV[0] + ",100%,50%)"; }
+      var hi = $("vs-hexin"); if (hi) hi.value = hx; var s2 = document.querySelector("#vs-color .sw"); if (s2) s2.style.background = hx;
+    };
+    move(e); el.setPointerCapture(e.pointerId);
+    var up = function () { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); setColor(hex(hsv2rgb(HSV[0], HSV[1], HSV[2]))); paintColor(); };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+  }
+  // Brushes: one per row, its name and its stroke; the gear holds Import brushes.
+  var BR = [["sketch", "Pencil (sketching)", 1.3, 0, ""], ["hard", "Hard round", 3, 0, ""], ["soft", "Soft round", 7, 3, ""]];
+  function paintBrushes() {
+    var b = $("vs-brushes"); if (!b) return;
+    var sk = window.VSSketch, cur = sk && sk.brush ? sk.brush() : "sketch", mine = (sk && sk.importedBrushes && sk.importedBrushes()) || [];
+    b.innerHTML = '<div class="vs-bh"><span>All brushes</span><button type="button" class="vs-gear" data-bset="1" title="Brush settings">⚙</button></div>' +
+      BR.concat(mine).map(function (r) {
+        return '<button type="button" class="vs-br' + (r[0] === cur ? " on" : "") + '" data-brush="' + r[0] + '"><span>' + r[1] + '</span><svg viewBox="0 0 160 22"><path d="M6 14 C 40 2, 90 22, 154 7" style="stroke-width:' + r[2] + ";filter:blur(" + r[3] + 'px)"/></svg></button>';
+      }).join("");
+  }
+  function setBrush(k) { var sk = window.VSSketch; if (sk && sk.setBrush) sk.setBrush(k); paintBrushes(); }
+  function brushSettings(btn) {
+    V().pop(btn, '<button type="button" class="it" data-p="import"><span>Import brushes (.abr)…</span></button><button type="button" class="it" data-p="edit"><span>Edit this brush…</span></button>', function (v) {
+      if (v === "import") V().toast("Photoshop brushes (.abr) import with the new paint engine — coming in this update");
+    });
+  }
+
+  // Keep the frame in step with the page.
+  function sync() {
+    if (!built) return;
+    var S = V().S, p = document.body.getAttribute("data-page") || S.page, st = !!STUDIO[p];
+    if (st) S.lastStudio = p;
+    document.body.classList.toggle("vs-studio", st);
+    document.body.classList.toggle("vs-sub", !st && p !== "welcome");
+    document.querySelectorAll("#vs-cb [data-go]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-go") === p); });
+    document.querySelectorAll("#vs-back [data-go]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-go") === p); });
+    var bt = $("vs-bt"); if (bt) bt.textContent = { projects: "Projects", library: "Library", assets: "Assets", settings: "Settings", trash: "Trash", upscale: "Upscale", "3d": "3D views" }[p] || "";
+    var f = $("vs-file"), src = S.create && S.create.src, proj = S.projects && S.projects.current;
+    if (f) f.innerHTML = p === "board" ? (proj && proj.name ? V().esc(proj.name) + "<small>board</small>" : "") : src && src.name ? V().esc(V().short(src.name)) + "<small>" + (src.w ? src.w + " × " + src.h : "") + "</small>" : "";
+    panelTabs();
+  }
+  // Shortcuts: F1 / F2 flip the view, Tab hides the panels, Ctrl T transform, Ctrl G group.
+  document.addEventListener("keydown", function (e) {
+    if (!built || !V() || V().S.page !== "create") return;
+    var tg = e.target && e.target.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
+    if (e.key === "F1" || e.key === "F2") { e.preventDefault(); act(e.key === "F1" ? "fliph" : "flipv"); }
+    else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) { e.preventDefault(); togglePanels(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "t") { e.preventDefault(); skBtn("tr"); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "g") { e.preventDefault(); act("group"); }
+  }, true);
+  var t0 = setInterval(function () { if (window.VS && window.VS.S && document.body.classList.contains("studio")) { build(); clearInterval(t0); } }, 100);
+  setInterval(function () { if (built) sync(); }, 400);
+  window.VSShell = { sync: sync, act: act };
+})();

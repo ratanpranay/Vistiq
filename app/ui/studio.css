@@ -1745,3 +1745,68 @@ body.studio .s-nav .s-heart .s-hw::before{content:"";position:absolute;left:-6px
 #s-runs .rn-row.wait{color:#888}
 #s-runs .rn-bar{display:block;height:3px;background:#eee;border-radius:2px;margin-top:4px}#s-runs .rn-bar u{display:block;height:3px;background:#6d5df5;border-radius:2px}
 #s-runs[hidden]{display:none!important}
+/* ===== New frame (shell.js) ===== */
+#vs-top,#vs-left,#vs-back,#vs-vmenu,#vs-dd{display:none}
+body.vs-shell .s-nav{display:none!important}
+body.vs-shell.vs-studio #vs-top{display:flex;position:fixed;top:0;left:0;right:0;height:40px;align-items:center;gap:10px;padding:0 10px;background:#fff;border-bottom:1px solid #e6e8ee;z-index:60;font-size:12.5px}
+body.vs-shell.vs-studio #vs-left{display:flex;position:fixed;top:40px;left:0;bottom:0;width:48px;flex-direction:column;align-items:center;padding:8px 0;gap:6px;background:#fff;border-right:1px solid #e6e8ee;z-index:1}
+body.vs-shell.vs-studio .s-app,body.vs-shell.vs-studio #studio{padding-top:40px}
+body.vs-shell.vs-studio .s-page.on{margin-left:48px;margin-top:40px;height:calc(100vh - 40px);position:relative;z-index:2}
+body.vs-shell.vs-sub #vs-back{display:flex;position:fixed;top:0;left:0;right:0;height:46px;align-items:center;gap:12px;padding:0 14px;background:#fff;border-bottom:1px solid #e6e8ee;z-index:60}
+body.vs-shell.vs-sub .s-page.on{margin-top:46px;height:calc(100vh - 46px)}
+.vs-lg{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#6d5df5}
+.vs-lg svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.vs-brand{font-weight:600;color:#1b1e2b}.vs-vs{width:1px;height:18px;background:#e6e8ee}
+.vs-menus{display:flex;gap:1px}
+.vs-menus button,.vs-bl button{border:0;background:none;padding:5px 9px;border-radius:6px;font:inherit;color:#3b4050;cursor:pointer}
+.vs-menus button:hover,.vs-menus button.on,.vs-bl button:hover{background:#f0f1f5}
+.vs-bl button.on{background:#efedfe;color:#5b4be6}
+.vs-file{margin-left:auto;color:#1b1e2b;font-weight:500;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-file small{color:#8b90a0;margin-left:8px;font-weight:400}
+.vs-cb{display:flex;background:#f0f1f5;border-radius:8px;padding:2px;margin-left:12px}
+.vs-cb button{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:12px;color:#5d6273;cursor:pointer;transition:background .12s}
+.vs-cb button.on{background:#fff;color:#1b1e2b;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+body.vs-shell #vs-dd:not([hidden]){display:flex;flex-direction:column;position:fixed;z-index:80;min-width:230px;padding:5px;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(14,16,32,.18);animation:vsdrop .12s ease-out}
+#vs-dd button{display:flex;justify-content:space-between;gap:20px;border:0;background:none;padding:7px 10px;border-radius:6px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;color:#1b1e2b}
+#vs-dd button:hover{background:#f0f1f5}#vs-dd kbd{font:inherit;color:#8b90a0;font-size:11px}#vs-dd>i{height:1px;background:#eceef3;margin:4px 6px}
+@keyframes vsdrop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.vs-sp{flex:1}
+.vs-heart{border:0;background:none;width:34px;height:34px;border-radius:50%;color:#e5486b;font-size:17px;cursor:pointer;position:relative;animation:vsbeat 1.6s ease-in-out infinite}
+.vs-heart::before{content:"";position:absolute;inset:3px;border-radius:50%;border:1.5px solid rgba(229,72,107,.35);animation:vsring 1.6s ease-out infinite}
+@keyframes vsbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.14)}30%{transform:scale(1)}}
+@keyframes vsring{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.vs-v{border:0;background:none;padding:4px;border-radius:9px;cursor:pointer}.vs-v.on,.vs-v:hover{background:#efedfe}
+body.vs-shell #vs-vmenu:not([hidden]){display:flex;flex-direction:column;position:fixed;left:54px;bottom:10px;width:250px;padding:6px;background:#fff;border-radius:12px;box-shadow:0 12px 34px rgba(14,16,32,.2);z-index:80;animation:vsdrop .12s ease-out}
+#vs-vmenu .vh{display:flex;align-items:center;gap:8px;padding:8px 8px 10px;border-bottom:1px solid #eceef3;margin-bottom:4px}
+#vs-vmenu .vh small{margin-left:auto;color:#8b90a0}
+#vs-vmenu button{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;border:0;background:none;padding:8px;border-radius:8px;font:inherit;font-size:13px;text-align:left;cursor:pointer;color:#1b1e2b}
+#vs-vmenu button:hover{background:#f4f3ff}#vs-vmenu button small{color:#8b90a0;font-size:11px}#vs-vmenu .vs-sep{height:1px;background:#eceef3;margin:4px}
+.vs-bk{border:0;background:#6d5df5;color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer}.vs-bk:hover{background:#5b4be6}
+.vs-bt{font-size:14px;color:#1b1e2b}.vs-bl{margin-left:auto;display:flex;gap:2px;font-size:12.5px}
+/* left tools: the sketch toolbar goes vertical into the left strip */
+body.vs-shell.vs-studio #p-create .sk-bar{position:fixed;top:48px;left:6px;transform:none;flex-direction:column;padding:2px;border-radius:10px;box-shadow:none;background:transparent;z-index:61;gap:2px}
+body.vs-shell.vs-studio #p-create .sk-bar>i{width:22px;height:1px;background:#e6e8ee;margin:3px 0}
+body.vs-shell.vs-studio #p-create .sk-bar .sk-board{display:none}
+body.vs-shell.vs-studio #p-create .sk-opts{top:8px}
+body.vs-nopanels #vs-left,body.vs-nopanels #p-create .s-rail,body.vs-nopanels #p-create .sk-bar{display:none!important}
+body.vs-nopanels .s-page.on{margin-left:0!important}
+/* right panel tabs */
+.vs-tabs{display:flex;align-items:center;gap:2px;padding:6px 6px 0;border-bottom:1px solid #eceef3;flex-shrink:0}
+.vs-tabs button{border:0;background:none;padding:6px 12px;font:inherit;font-size:12px;color:#8b90a0;cursor:pointer;border-bottom:2px solid transparent}
+.vs-tabs button.on{color:#1b1e2b;border-bottom-color:#1b1e2b}
+.vs-tabs .vs-ai{margin-left:auto;background:#6d5df5;color:#fff;border-radius:7px;padding:5px 12px;margin-bottom:5px;border:0;font-weight:600}
+.vs-tabs .vs-ai.on{background:#5b4be6;box-shadow:0 0 0 3px #e3dffd;color:#fff}
+.vs-tp{display:none;padding:12px;flex-direction:column;gap:10px}
+.s-rail[data-tab=color] #vs-color,.s-rail[data-tab=brushes] #vs-brushes{display:flex}
+.s-rail[data-tab=color]>:not(.vs-tabs):not(#vs-color):not(#c-layers),.s-rail[data-tab=brushes]>:not(.vs-tabs):not(#vs-brushes):not(#c-layers){display:none!important}
+.vs-sv{position:relative;height:150px;border-radius:8px;background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent);cursor:crosshair;touch-action:none}
+.vs-sv i,.vs-hue i{position:absolute;width:12px;height:12px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.3);transform:translate(-50%,-50%);pointer-events:none}
+.vs-hue{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red);cursor:pointer;touch-action:none}.vs-hue i{top:50%}
+.vs-hex{display:flex;align-items:center;gap:8px;font-size:11px;color:#5d6273}.vs-hex .sw{width:22px;height:22px;border-radius:6px;border:1px solid #e6e8ee}
+.vs-hex input{width:70px;border:1px solid #e6e8ee;border-radius:6px;padding:4px 6px;font:inherit;font-size:12px}
+.vs-rec{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.vs-rec button{aspect-ratio:1;border-radius:5px;border:1px solid #e6e8ee;cursor:pointer}
+.vs-bh{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#8b90a0;text-transform:uppercase;letter-spacing:.04em}
+.vs-gear{border:0;background:none;font-size:15px;cursor:pointer;color:#5d6273;border-radius:6px;padding:2px 6px}.vs-gear:hover{background:#f0f1f5}
+.vs-br{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:8px;border:1px solid transparent;background:none;padding:8px;border-radius:8px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;color:#1b1e2b}
+.vs-br:hover{background:#f6f7fa}.vs-br.on{border-color:#d9d4fd;background:#f4f3ff}
+.vs-br svg{width:150px;height:22px}.vs-br path{fill:none;stroke:#1b1e2b;stroke-linecap:round}

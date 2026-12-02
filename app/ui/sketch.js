@@ -924,6 +924,8 @@
     mount: mount, key: key, payload: payload, addImageLayer: addImageLayer, branch: branch, edited: function (src) { var d = docs[keyOf(src)]; return !!(d && edited(d)); },
     flip: function () { return { h: T.flipH, v: T.flipV }; }, tool: function () { return T.tool; },
     isSelTool: function () { return isSel(T.tool); }, unmount: function () { if (tf) applyTf(); view = fit = catcher = null; },
-    _state: function () { return { T: T, doc: doc, docs: docs }; }, setTool: setTool, undo: undo, redo: redo, sample: function (x, y) { return sample(x, y); }
+    _state: function () { return { T: T, doc: doc, docs: docs }; }, setTool: setTool, flipView: flipView, color: function () { return T.color; }, setColor: function (h) { setColor(h, true); }, brush: function () { return T.brush; },
+    setBrush: function (k) { T.brush = k; try { localStorage.setItem("sk.brush", JSON.stringify(k)); } catch (e) {} setTool("brush"); },
+    undo: undo, redo: redo, sample: function (x, y) { return sample(x, y); }
   };
 })();

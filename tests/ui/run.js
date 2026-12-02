@@ -287,8 +287,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     // Projects tab with work open: first back to that work, then (again) all projects.
     await p.dblclick('.b-tile[data-id]:not([data-id="live"])'); await p.waitForTimeout(250);
     await p.evaluate(() => window.VS.go("upscale")); await p.waitForTimeout(150);
-    await p.click(".s-nav button[data-page=projects]"); await p.waitForTimeout(150);
-    check("Projects brings you back to the picture you were working on", await p.evaluate(() => document.body.getAttribute("data-page")) === "create", await p.evaluate(() => document.body.getAttribute("data-page")));
+    await p.evaluate(() => VS.go("projects")); await p.waitForTimeout(150);
+    await p.click("#vs-bk"); await p.waitForTimeout(150);
+    check("Back to Studio brings you back to the picture you were working on", await p.evaluate(() => document.body.getAttribute("data-page")) === "create", await p.evaluate(() => document.body.getAttribute("data-page")));
     await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(150);
     check("clicking Projects again shows all projects", await p.evaluate(() => document.body.getAttribute("data-page")) === "projects", "");
     await p.board(); await p.waitForTimeout(150);
@@ -1114,7 +1115,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
   // 3D views: order, tabs, hold, loading, height.
   {
     const p = await open(browser);
-    check("left bar: Projects, Library, Assets, Trash, Settings", await p.evaluate(() => [...document.querySelectorAll(".s-nav button[data-page]")].map((b) => b.dataset.f || b.dataset.page).join(",")) === "projects,library,assets,trash,settings", await p.evaluate(() => [...document.querySelectorAll(".s-nav button[data-page]")].map((b) => b.dataset.f || b.dataset.page).join(",")));
+    await p.click("#vs-v"); check("V menu: Projects, Board, Library, Assets, Trash, Settings", await p.evaluate(() => [...document.querySelectorAll("#vs-vmenu [data-go]")].map((b) => b.dataset.go).join(",")) === "projects,board,library,assets,trash,settings", ""); await p.click("#vs-v");
     await p.evaluate(() => {
       const api = window.pywebview.api;
       api.studio_describe = () => Promise.resolve({ text: "kind=product; nose=right; end=none; side=left; height=eye" });
@@ -1344,8 +1345,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click('.pj-card[data-pid="myboard"]', { button: "right" }); await p.waitForTimeout(100);
     check("projects: delete is never greyed out", await p.evaluate(() => !document.querySelector('.s-pop [data-p="del"]').disabled), "");
     await p.keyboard.press("Escape");
-    check("nav: Trash, then Settings, then the heart at the bottom", await p.evaluate(() => { const k = [...document.querySelectorAll(".s-nav > *")].map((e) => e.getAttribute("data-page") || (e.classList.contains("s-heart") ? "heart" : "")).filter(Boolean); return k.slice(-3).join(","); }) === "trash,settings,heart",
-      await p.evaluate(() => [...document.querySelectorAll(".s-nav > *")].map((e) => e.getAttribute("data-page") || e.className).join(",")));
+    check("left strip: heart, then the V button at the bottom", await p.evaluate(() => [...document.querySelectorAll("#vs-left > button")].map((e) => e.id).join(",")) === "vs-heart,vs-v", "");
     await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(300);
     check("settings: Delete everything button", !!(await p.$('[data-su="wipe"]')), "");
     await p.click('[data-su="wipe"]'); await p.waitForTimeout(150);
