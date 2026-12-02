@@ -1,5 +1,16 @@
 # Vistiq Studio (test build)
 
+## 0.8.2
+- Start page: Continue where you left off, all projects below; only Settings at the top. One click opens a project.
+- Canvas: the purple Board button is back beside the brush options; the ▾ is part of the render button.
+- Board: pictures whose file is gone are marked (Find it / Remove, or remove them all); Settings › Clean up removes unused copies to the Recycle Bin.
+- Dropped pictures appear on the board at once.
+- An upscale in progress shows on its board tile and as a small bar on the Canvas.
+- Refine is never greyed out: it asks for the words.
+- Right-click on the canvas opens the brushes; Alt + right-drag changes size and hardness.
+- Photoshop keys (B E L M P W I C G O T U Z H V, Shift to step through a group); tool groups open on hover; polygonal lasso; Z drag-zoom.
+- The Upscale page no longer sits under the top bar.
+
 ## 0.8.1
 - Clearer tool icons; small corner marks show which tools have more options.
 - The colour swatch sits below the tools.
