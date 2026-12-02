@@ -416,6 +416,8 @@
     set.className = "s-page"; set.id = "p-settings";
     set.innerHTML = '<div class="s-scroll"><div class="s-col" id="s-body"></div>' +
       '<div class="s-sec">Upscaler</div><div class="s-up" id="s-up"></div>' +
+      '<div class="s-sec">Clean up</div><p class="s-hint">Studio keeps its own copy of every picture you bring in, so deleting the original never breaks a board. Copies that no project uses any more can go.</p>' +
+      '<div class="s-btns"><button type="button" class="s-btn" data-su="cleanup">Find unused copies…</button><span class="s-hint" id="su-clean"></span></div>' +
       '<div class="s-sec s-danger-h">Delete everything</div><p class="s-hint">Removes all downloaded models, everything you made, your projects and settings, then closes Vistiq Studio. Use this only to remove Studio or set it up fresh.</p>' +
       '<div class="s-btns"><button type="button" class="s-btn s-danger" data-su="wipe">Delete everything…</button></div></div>';
     document.body.appendChild(set);
@@ -572,6 +574,24 @@
   }
   // New project: a small floating window with the name.
   // Settings › Delete everything: two checks, the second needs DELETE typed.
+  function cleanupDialog() {
+    var out = $("su-clean"); if (out) out.textContent = "Looking…";
+    api().studio_cleanup_scan().then(function (r) {
+      var mb = function (b) { return b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB"; };
+      if (!r || !r.count) { if (out) out.textContent = "Nothing to clean up: every copy is used."; return; }
+      if (out) out.textContent = "";
+      var m = document.createElement("div"); m.className = "pj-modal"; m.id = "pj-modal";
+      m.innerHTML = '<div class="pj-dlg" role="dialog" aria-label="Clean up"><b>Remove ' + r.count + " unused cop" + (r.count === 1 ? "y" : "ies") + " (" + mb(r.bytes) + ")?</b>" +
+        "<small>These are pictures you brought in earlier that no project uses now. They go to the Recycle Bin, so you can still get them back.</small>" +
+        '<div class="pj-btns"><button type="button" class="s-btn" data-dlg="cancel">Cancel</button><button type="button" class="s-btn s-danger" data-dlg="go">Remove</button></div></div>';
+      document.body.appendChild(m);
+      m.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-dlg]"); if (!b && e.target !== m) return;
+        if (!b || b.getAttribute("data-dlg") === "cancel") { m.remove(); return; }
+        m.remove(); api().studio_cleanup_run().then(function (x) { toast(x && x.count ? "Removed " + x.count + " cop" + (x.count === 1 ? "y" : "ies") + " · " + mb(x.bytes) + " freed" + (x.bin ? " (in the Recycle Bin)" : "") : "Nothing removed"); });
+      });
+    });
+  }
   function wipeDialog() {
     if ($("pj-modal")) return;
     var m = document.createElement("div"); m.className = "pj-modal"; m.id = "pj-modal";
@@ -1497,6 +1517,7 @@
       if (a === "take") api().studio_take_from(b.getAttribute("data-path") || "");
       else if (a === "take-other") api().studio_take_from("");
       else if (a === "wipe") wipeDialog();
+      else if (a === "cleanup") cleanupDialog();
       else if (a === "download-all") { S.setup.error = ""; api().studio_get_all(); S.setup.run = { label: "Starting", fraction: null }; render(); }
       else if (a === "download") {
         var go = function () { S.setup.error = ""; api().studio_setup(false); S.setup.run = { label: "Starting", fraction: null }; render(); };

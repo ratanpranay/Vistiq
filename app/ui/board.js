@@ -88,7 +88,39 @@
       }
       if (!B.view) B.view = { x: 60, y: 90, z: 0.8 };
       (B.nodes || []).forEach(function (n) { n.busy = false; n.status = ""; n.job = null; });
-      ensureLive(); loaded = true; lastHTML = null; render();
+      ensureLive(); loaded = true; lastHTML = null; render(); checkMissing();
+    });
+  }
+  // Dec 2026: pictures whose file was deleted or moved: marked on the board, with Find it / Remove.
+  var missing = {};
+  function checkMissing() {
+    var paths = B.tiles.filter(function (t) { return t.path && t.kind !== "live" && !/^live:|^data:/.test(t.path); }).map(function (t) { return t.path; });
+    if (!paths.length || !window.pywebview || !window.pywebview.api.studio_exists) return;
+    call("studio_exists", paths).then(function (r) {
+      if (!r) return; var m = {}, ch = false;
+      paths.forEach(function (p, i) { if (r[i] === false) m[p] = 1; });
+      Object.keys(m).concat(Object.keys(missing)).forEach(function (k) { if (!!m[k] !== !!missing[k]) ch = true; });
+      missing = m; if (ch) { lastHTML = null; render(); }
+    });
+  }
+  window.addEventListener("focus", function () { if (loaded) checkMissing(); });
+  document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("[data-miss],#b-missbar")) e.stopPropagation(); }, true);
+  function missingBar() {
+    var n = B.tiles.filter(function (t) { return t.path && missing[t.path]; }).length, bar = root && root.querySelector("#b-missbar");
+    if (!root) return;
+    if (!bar) { bar = document.createElement("div"); bar.id = "b-missbar"; root.appendChild(bar);
+      bar.addEventListener("click", function (e) { if (e.target.closest("[data-mb=rm]")) removeTiles(B.tiles.filter(function (t) { return t.path && missing[t.path]; })); else if (e.target.closest("[data-mb=x]")) { bar._closed = B.tiles.filter(function (t) { return t.path && missing[t.path]; }).length; bar.hidden = true; } }); }
+    bar.hidden = !n || bar._closed === n;
+    bar.innerHTML = n + " picture" + (n === 1 ? " is" : "s are") + ' missing (the file was moved or deleted) <button type="button" data-mb="rm">Remove ' + (n === 1 ? "it" : "them") + '</button><button type="button" data-mb="x" title="Hide">✕</button>';
+  }
+  function findIt(t) {
+    call("studio_pick_path").then(function (p) {
+      if (!p) return;
+      call("studio_image", p).then(function (info) {
+        if (!info) return; snap();
+        var old = t.path; t.path = info.path; t.name = info.name; t.w = info.w; t.h = info.h; delete thumbs[old]; delete missing[old];
+        lastHTML = null; save(); render(); VS().toast("Found: " + VS().short(info.name));
+      });
     });
   }
 
@@ -147,12 +179,14 @@
     if (t.kind === "live") return liveInWorld() ? liveCard(t, sel, false) : "";   // or below the bar, or folded away
     var th = thumbs[t.path];
     if (th === undefined) { thumbs[t.path] = null; call("studio_thumb", t.path).then(function (d) { thumbs[t.path] = d || "missing"; render(); }); }
+    if (th === "missing" && t.path) missing[t.path] = 1;
+    var miss = t.path && missing[t.path] ? '<div class="b-miss"><b>File missing</b><small>It was moved or deleted</small><span><button type="button" data-miss="find" data-mid="' + t.id + '">Find it</button><button type="button" data-miss="rm" data-mid="' + t.id + '">Remove</button></span></div>' : "";
     var pic = th && th !== "missing" ? '<div class="b-pic"><img data-p="' + esc(t.path) + '" src="' + th + '" alt=""></div>' : '<div class="b-empty">' + (th === "missing" ? "File moved or deleted" : "") + "</div>";
     pic = pic.replace('class="b-pic"', 'class="b-pic" style="height:' + shape(t)[1] + 'px"').replace('class="b-empty"', 'class="b-empty" style="height:' + shape(t)[1] + 'px"');
     var inf = t.info ? '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" +
       (t.info.text ? "<span>" + esc(t.info.text.length > 140 ? t.info.text.slice(0, 140) + "…" : t.info.text) + "</span>" : "") + "</div>" : "";
     return '<div class="b-tile' + sel + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
-      '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + badge + inf +
+      '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + miss + badge + inf +
       (t.path ? '<button type="button" class="b-port" data-port="' + t.id + '" title="Drag out for Refine, Relight, Variations, 3D views, Upscale"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>' : "") + "</div>";
   }
 
@@ -170,6 +204,7 @@
   var lastHTML = null, portDrag = null;
   function render() {
     if (!root || !loaded) return;
+    setTimeout(missingBar, 0);
     ensureLive();
     var h = B.tiles.map(tileHTML).join("");
     if (h !== lastHTML) {
@@ -1403,6 +1438,8 @@
       if (rp && !e.target.closest(".bn-rp") && !e.target.closest("[data-nradd]")) refPickClose();
     }, true);
     root.addEventListener("click", function (e) {
+      var mb = e.target.closest("[data-miss]");
+      if (mb) { e.stopPropagation(); var mt = byId(mb.getAttribute("data-mid")); if (!mt) return; if (mb.getAttribute("data-miss") === "find") findIt(mt); else removeTiles([mt]); return; }
       var b = e.target.closest("[data-b]");
       if (b) {
         var a = b.getAttribute("data-b");
@@ -1482,7 +1519,7 @@
     cv.addEventListener("dblclick", function (e) {
       // The canvas holds the pointer while dragging, so find the tile under it.
       var hit = document.elementFromPoint(e.clientX, e.clientY), el = hit && hit.closest(".b-tile");
-      if (el) open(byId(el.getAttribute("data-id")));
+      if (el) { var ot = byId(el.getAttribute("data-id")); if (ot && ot.path && missing[ot.path]) { VS().toast("That file is missing: Find it, or Remove the picture"); return; } open(ot); }
     });
     cv.addEventListener("contextmenu", function (e) {
       e.preventDefault();

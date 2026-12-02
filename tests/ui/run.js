@@ -1522,6 +1522,19 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("editor: no page errors", !p.errors.length, p.errors.join("; "));
     await p.close();
   }
+  // Dec 2026: a picture whose file is gone is marked, with Find it / Remove, and a bar for all of them.
+  {
+    const p = await open(browser, null, { board: true });
+    await p.evaluate(() => { const a = window.pywebview.api; a.studio_exists = (ps) => Promise.resolve(ps.map((x) => !/gone/.test(x)));
+      const st = window.VSBoard._state(); st.tiles.push({ id: "g1", kind: "image", path: "C:/i/gone.png", name: "gone.png", w: 800, h: 500, x: 100, y: 100 }, { id: "k1", kind: "image", path: "C:/i/here.png", name: "here.png", w: 800, h: 500, x: 500, y: 100 }); });
+    await p.evaluate(() => window.dispatchEvent(new Event("focus"))); await p.waitForTimeout(300);
+    check("missing picture: the tile says File missing", await p.evaluate(() => !!document.querySelector('.b-tile[data-id="g1"] .b-miss') && !document.querySelector('.b-tile[data-id="k1"] .b-miss')), "");
+    check("missing picture: a bar offers to remove them", await p.evaluate(() => { const b = document.getElementById("b-missbar"); return b && !b.hidden && /1 picture is missing/.test(b.textContent); }), "");
+    await p.click('.b-tile[data-id="g1"] [data-miss="rm"]'); await p.waitForTimeout(200);
+    check("missing picture: Remove takes it off the board", await p.evaluate(() => !window.VSBoard._state().tiles.some((t) => t.id === "g1") && document.getElementById("b-missbar").hidden), "");
+    check("missing picture: no page errors", !p.errors.length, p.errors.join("; "));
+    await p.close();
+  }
   await browser.close();
   console.log(failed ? failed + " screen test(s) failed" : "all screen tests passed");
   process.exit(failed ? 1 : 0);

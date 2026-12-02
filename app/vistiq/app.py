@@ -686,6 +686,50 @@ class Api:
         self._projects_save(data)
         return pr
 
+    def _unused_imports(self):
+        """Studio's own copies of pictures brought in that no project (or the trash) uses any more."""
+        from . import studio
+        d = studio.imported_dir(self._app.settings)
+        if not os.path.isdir(d):
+            return []
+        used = ""
+        root = self._projects_dir()
+        for dp, _dn, fn in os.walk(root):
+            for f in fn:
+                if f.endswith(".json"):
+                    try:
+                        with open(os.path.join(dp, f), encoding="utf-8") as fh:
+                            used += fh.read().replace("\\\\", "/").replace("\\", "/").lower()
+                    except Exception:
+                        pass
+        out = []
+        for f in os.listdir(d):
+            full = os.path.join(d, f)
+            # copies from the last day stay: the picture may be open right now without being on a board
+            if os.path.isfile(full) and f.lower() not in used and time.time() - os.path.getmtime(full) > 86400:
+                out.append(full)
+        return out
+
+    def studio_cleanup_scan(self):
+        files = self._unused_imports()
+        return {"count": len(files), "bytes": sum(os.path.getsize(f) for f in files if os.path.isfile(f))}
+
+    def studio_cleanup_run(self):
+        """Moves the unused copies to the Recycle Bin when it can, otherwise deletes them."""
+        files, n, size = self._unused_imports(), 0, 0
+        send2trash = _recycle_fn()
+        for f in files:
+            try:
+                b = os.path.getsize(f)
+                if send2trash:
+                    send2trash(f)
+                else:
+                    os.remove(f)
+                n += 1; size += b
+            except Exception as exc:
+                log.warning("couldn't clean %s: %s", f, exc)
+        return {"count": n, "bytes": size, "bin": bool(send2trash)}
+
     def studio_wipe_list(self):
         """What 'Delete everything' would remove (shown in the first warning)."""
         from . import wipe
@@ -1159,6 +1203,16 @@ class Api:
 
     def studio_library(self):
         return self._app.studio.library()
+
+    def studio_exists(self, paths):
+        """For each picture on a board: is its file still there?"""
+        out = []
+        for p in paths or []:
+            try:
+                out.append(os.path.isfile(self._app.studio.real_path(p)))
+            except Exception:
+                out.append(True)          # unsure: don't mark it
+        return out
 
     def studio_thumbs(self, paths):
         return self._app.studio.thumbs(paths)
@@ -1636,6 +1690,34 @@ def _on_drop(app):
             added = app.add(paths)
             app.emit("added", added)
     return handler
+
+
+def _recycle_fn():
+    """Moves a file to the Recycle Bin (Windows) or the Trash (macOS); None when it can't."""
+    import sys
+    if sys.platform == "win32":
+        def win(path):
+            import ctypes
+            from ctypes import wintypes
+
+            class SHFILEOPSTRUCTW(ctypes.Structure):
+                _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR), ("pTo", wintypes.LPCWSTR),
+                            ("fFlags", ctypes.c_uint16), ("fAnyOperationsAborted", wintypes.BOOL), ("hNameMappings", ctypes.c_void_p),
+                            ("lpszProgressTitle", wintypes.LPCWSTR)]
+            op = SHFILEOPSTRUCTW(None, 3, os.path.abspath(path) + "\0", None, 0x0040 | 0x0010 | 0x0004 | 0x0400, False, None, None)
+            if ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op)) != 0:
+                raise OSError("recycle failed")
+        return win
+    if sys.platform == "darwin":
+        def mac(path):
+            import shutil
+            trash = os.path.expanduser("~/.Trash")
+            dest = os.path.join(trash, os.path.basename(path))
+            if os.path.exists(dest):
+                base, ext = os.path.splitext(dest); dest = "%s %d%s" % (base, int(time.time()), ext)
+            shutil.move(path, dest)
+        return mac
+    return None
 
 
 def _image_info(path):
