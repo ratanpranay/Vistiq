@@ -1917,3 +1917,9 @@ body.vs-shell.vs-sub>.shell{margin-top:46px;height:calc(100% - 46px)}
 #vs-upbar i{width:140px;height:4px;border-radius:2px;background:#eceef3;overflow:hidden;display:block}#vs-upbar u{display:block;height:100%;background:#6d5df5;transition:width .5s}
 #vs-upbar b{font-weight:600;min-width:34px}#vs-upbar em{font-style:normal;color:#6d5df5;font-weight:600}
 .sk-altlab{position:absolute;z-index:40;background:rgba(27,30,43,.88);color:#fff;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:8px;pointer-events:none;white-space:nowrap}
+.sk-fly{position:fixed;z-index:90;display:flex;flex-direction:column;gap:1px;padding:5px;background:#fff;border-radius:11px;box-shadow:0 10px 30px rgba(14,16,32,.18);min-width:220px;animation:vsdrop .1s ease-out}
+.sk-fly[hidden]{display:none}
+.sk-fly button{display:flex;align-items:center;gap:10px;border:0;background:none;padding:7px 9px;border-radius:7px;font:inherit;font-size:12.5px;color:#1b1e2b;cursor:pointer;text-align:left}
+.sk-fly button svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.sk-fly button:hover{background:#f4f3ff}.sk-fly button.on{background:#efedfe;color:#4a3bd4}
+.sk-fly kbd{margin-left:auto;font:inherit;font-size:11px;color:#8b90a0}

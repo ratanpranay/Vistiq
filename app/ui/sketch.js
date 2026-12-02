@@ -116,6 +116,7 @@
   // -------------------------------------------------------------------- toolbar
 
   var I = {
+    sh_rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>', sh_ell: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', sh_line: '<path d="M5 19L19 5"/>',
     deselect: '<path d="M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M21 19a2 2 0 0 1-2 2M5 21a2 2 0 0 1-2-2M9 3h1M14 3h1M9 21h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
     redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
@@ -164,11 +165,11 @@
     };
     return '<div class="sk-bar" id="sk-bar">' +
       '<button type="button" class="sk-b sk-plus" data-k="plus" title="Add: blank canvas, image, paste, phone">' + ic("plus") + "</button><i></i>" +
-      b("hand", "hand", "Move the view (H, or hold Space)") + b("tr", "tr", "Transform the layer (T)") + "<i></i>" +
+      b("hand", "hand", "Hand: move the view (H, or hold Space)") + b("tr", "tr", "Move / transform the layer (V · Ctrl T)") + "<i></i>" +
       b("brush", brushIcon(), "Brush (B)", true) + b("erase", eraseIcon(), "Eraser (E)", true) +
       b("pick", "pick", "Pick a colour from the picture (I, or Alt with the brush)") + "<i></i>" +
       b("crop", "crop", "Crop (C)") + b("grad", "grad", "Gradient (G)") + b("dodge", T.dodgeKind === "burn" ? "burn" : "dodge", "Dodge / Burn (O)", true) +
-      b("text", "text", "Text (X)") + b("shape", "shape", "Shapes (U)") + b("zoom", "zoom", "Zoom (Z) · Alt-click zooms out") + "<i></i>" +
+      b("text", "text", "Type (T)") + b("shape", T.shapeKind === "ellipse" ? "sh_ell" : T.shapeKind === "line" ? "sh_line" : "shape", "Shapes (U)", true) + b("zoom", "zoom", "Zoom (Z) · Alt-click zooms out") + "<i></i>" +
       b("sel", SEL[T.selTool] ? T.selTool : "lasso", "Selection: the area Create changes", true) +
       '<button type="button" class="sk-b" data-k="deselect" title="Deselect (Ctrl D)">' + ic("deselect") + "</button><i></i>" +
       b("flip", "flip", "Flip the view to check proportions", true) + "<i></i>" +
@@ -252,9 +253,12 @@
 
   function wireToolbar() {
     var bar = view && view.querySelector("#sk-bar"); if (!bar || bar._w) return; bar._w = 1;
+    bar.addEventListener("mouseover", function (e) { var b = e.target.closest(".sk-b"); if (!b) return; if (KEYOF[b.getAttribute("data-k")]) { clearTimeout(flyT); flyT = setTimeout(function () { flyOpen(b); }, 90); } else flyLater(); });
+    bar.addEventListener("mouseleave", flyLater);
     bar.addEventListener("click", function (e) {
       var dd = e.target.closest("[data-dd]"), b = e.target.closest("[data-k]"); if (!b) return;
       var k = b.getAttribute("data-k");
+      if (dd && KEYOF[k]) { flyOpen(b); return; }
       if (dd || (k === "flip")) { menuFor(dd ? dd.getAttribute("data-dd") : k, b); return; }
       if (k === "plus") V().plusMenu(b, function (info) { if (window.VSBoard) window.VSBoard.addAndOpen(info); });
       else if (k === "color") colorPop(b);
@@ -840,7 +844,12 @@
       if (T.tool === "tr") { if (tf) tfDown(e); return; }
       if (isSel(T.tool)) { V().painter.pointerDown(e); return; }
       if (e.button !== 0) return;
-      if (T.tool === "zoom") { var vr = view.getBoundingClientRect(); V().zoomBy && V().zoomBy(e.altKey ? 1 / 1.5 : 1.5, e.clientX - vr.left, e.clientY - vr.top); return; }
+      if (T.tool === "zoom") {            // click: in (Alt: out); drag left / right: smooth zoom out / in around where you pressed
+        var vr = view.getBoundingClientRect(), ox = e.clientX - vr.left, oy = e.clientY - vr.top, lx = e.clientX, moved = false, alt = e.altKey;
+        var zm = function (ev) { var dx = ev.clientX - lx; if (!moved && Math.abs(ev.clientX - e.clientX) < 3) return; moved = true; lx = ev.clientX; if (dx && V().zoomBy) V().zoomBy(Math.exp(dx * 0.01), ox, oy); };
+        var zu = function () { document.removeEventListener("pointermove", zm); document.removeEventListener("pointerup", zu); if (!moved && V().zoomBy) V().zoomBy(alt ? 1 / 1.5 : 1.5, ox, oy); };
+        document.addEventListener("pointermove", zm); document.addEventListener("pointerup", zu); return;
+      }
       if (T.tool === "text") { textAt(e); return; }
       if (T.tool === "grad" || T.tool === "shape" || T.tool === "crop") { c.setPointerCapture(e.pointerId); dragStart(e); return; }
       if (T.tool === "dodge") { dodgeStart(e); c.setPointerCapture(e.pointerId); return; }
@@ -868,6 +877,30 @@
       if (r2) r2.addEventListener("input", function () { T.hardness = +r2.value / 100; document.getElementById("sk-ph").textContent = r2.value + "%"; });
     }, 0);
   }
+  // Tools with more than one kind open their choices as soon as the pointer is over them.
+  var GROUPS = {
+    b: { k: "brush", items: function () { return [["sketch", "pencil", "Pencil (sketching)"], ["soft", "soft", "Soft round"], ["hard", "hard", "Hard round"]]; }, on: function () { return T.brush; }, set: function (v) { T.brush = v; keep("brush", v); T.hardness = null; setTool("brush"); } },
+    e: { k: "erase", items: function () { return [["soft", "soft", "Soft eraser"], ["hard", "hard", "Hard eraser"], ["magic", "magic", "Magic eraser (AI)"]]; }, on: function () { return T.eraser; }, set: function (v) { T.eraser = v; keep("eraser", v); setTool("erase"); if (v === "magic" && V().api().studio_magic_warm) V().api().studio_magic_warm(); } },
+    l: { k: "sel", items: function () { return [["lasso", "lasso", "Lasso", "L"], ["poly", "poly", "Polygonal lasso", "Shift L"], ["rect", "rect", "Rectangle", "M"], ["pen", "pen", "Pen (curves)", "P"], ["object", "object", "Object select (AI)", "W"]]; }, on: function () { return T.selTool; }, set: function (v) { setTool(v); } },
+    o: { k: "dodge", items: function () { return [["dodge", "dodge", "Dodge (lighter)"], ["burn", "burn", "Burn (darker)"]]; }, on: function () { return T.dodgeKind || "dodge"; }, set: function (v) { T.dodgeKind = v; setTool("dodge"); } },
+    u: { k: "shape", items: function () { return [["rect", "sh_rect", "Rectangle"], ["ellipse", "sh_ell", "Ellipse"], ["line", "sh_line", "Line"]]; }, on: function () { return T.shapeKind || "rect"; }, set: function (v) { T.shapeKind = v; setTool("shape"); } }
+  };
+  var KEYOF = { brush: "b", erase: "e", sel: "l", dodge: "o", shape: "u" };
+  function cycle(k) { var g = GROUPS[k], it = g.items(), i = it.map(function (x) { return x[0]; }).indexOf(g.on()); g.set(it[(i + 1) % it.length][0]); }
+  var fly = null, flyT = 0;
+  function flyOpen(btn) {
+    var k = KEYOF[btn.getAttribute("data-k")]; if (!k) return;
+    clearTimeout(flyT); var g = GROUPS[k];
+    if (!fly) { fly = document.createElement("div"); fly.className = "sk-fly"; document.body.appendChild(fly);
+      fly.addEventListener("mouseenter", function () { clearTimeout(flyT); }); fly.addEventListener("mouseleave", flyLater);
+      fly.addEventListener("click", function (e) { var b = e.target.closest("[data-fv]"); if (!b) return; GROUPS[fly.getAttribute("data-g")].set(b.getAttribute("data-fv")); flyClose(); }); }
+    fly.setAttribute("data-g", k);
+    var cur = g.on(), key = k.toUpperCase();
+    fly.innerHTML = g.items().map(function (x) { return '<button type="button" data-fv="' + x[0] + '"' + (x[0] === cur ? ' class="on"' : "") + ">" + ic(x[1], 18) + "<span>" + x[2] + "</span><kbd>" + (x[3] || key) + "</kbd></button>"; }).join("");
+    var r = btn.getBoundingClientRect(); fly.style.left = r.right + 8 + "px"; fly.style.top = Math.max(8, r.top - 4) + "px"; fly.hidden = false;
+  }
+  function flyLater() { clearTimeout(flyT); flyT = setTimeout(flyClose, 220); }
+  function flyClose() { if (fly) fly.hidden = true; }
   var altOn = false;
   function altSize(e) {
     altOn = true;
@@ -1001,8 +1034,9 @@
     }
     if (cropR && e.key === "Enter") { e.preventDefault(); cropApply(); return true; }
     if (cropR && e.key === "Escape") { cropCancel(); return true; }
-    var map = { b: "brush", e: "erase", i: "pick", t: "tr", l: "lasso", m: "rect", p: "pen", s: "object", c: "crop", g: "grad", o: "dodge", x: "text", u: "shape", z: "zoom" };
-    if (k === "h") { if (e.shiftKey) flipView("fv"); else flipView("fh"); return true; }
+    // Photoshop's keys; Shift + the key steps through the tools in that group.
+    var map = { b: "brush", e: "erase", i: "pick", v: "tr", l: "lasso", m: "rect", p: "pen", w: "object", c: "crop", g: "grad", o: "dodge", t: "text", u: "shape", z: "zoom", h: "hand" };
+    if (e.shiftKey && GROUPS[k]) { cycle(k); return true; }
     if (map[k]) { setTool(map[k]); return true; }
     return false;
   }

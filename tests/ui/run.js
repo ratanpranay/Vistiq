@@ -667,9 +667,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.keyboard.press("Escape");
     // Drop-downs.
     await p.click('#sk-bar [data-dd=erase]'); await p.waitForTimeout(100);
-    check("the eraser menu offers the magic eraser", /Magic eraser/.test(await p.evaluate(() => document.querySelector(".s-pop").innerText)), "");
-    await p.click('#sk-bar [data-dd=erase]'); await p.waitForTimeout(100);
-    check("clicking the same tool again closes its menu", await p.evaluate(() => !document.querySelector(".s-pop")), "still open");
+    check("the eraser flyout offers the magic eraser", /Magic eraser/.test(await p.evaluate(() => (document.querySelector(".sk-fly") || {}).innerText || "")), "");
+    await p.mouse.move(700, 500); await p.waitForTimeout(350);
+    check("the flyout closes when the pointer leaves", await p.evaluate(() => { const f = document.querySelector(".sk-fly"); return !f || f.hidden; }), "still open");
     check("no page errors with zoom and selection tools", p.errors.length === 0, p.errors.join(" | "));
     await p.close();
   }
@@ -689,7 +689,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.keyboard.press("Control+Shift+z"); await p.waitForTimeout(50);
     check("Ctrl Shift Z redoes it", await p.evaluate(() => !!window.VSSketch.payload(window.VS.S.create.src)), "not back");
     // Transform: move the stroke and apply.
-    await p.keyboard.press("t"); await p.waitForTimeout(50);
+    await p.keyboard.press("v"); await p.waitForTimeout(50);
     check("Transform shows its box", await p.evaluate(() => !!document.querySelector(".sk-tf")), "no box");
     await p.mouse.move(...at(0.55, 0.55)); await p.mouse.down(); await p.mouse.move(...at(0.3, 0.3), { steps: 5 }); await p.mouse.up();
     await p.keyboard.press("Enter"); await p.waitForTimeout(50);
@@ -697,7 +697,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     // Magic eraser: paints a red mask, gets a patch back, puts it on its own layer.
     await p.evaluate(() => { window.pywebview.api.studio_magic_erase = (img, m) => { window.__magic = [img.slice(0, 22), m.slice(0, 22)]; const c = document.createElement("canvas"); c.width = c.height = 8; const g = c.getContext("2d"); g.fillStyle = "#0f0"; g.fillRect(0, 0, 8, 8); return Promise.resolve({ patch: c.toDataURL() }); }; });
     await p.click("#sk-bar [data-dd=erase]"); await p.waitForTimeout(80);
-    await p.click('.s-pop [data-p=magic]'); await p.waitForTimeout(50);
+    await p.click('.sk-fly [data-fv=magic]'); await p.waitForTimeout(50);
     await p.mouse.move(...at(0.4, 0.4)); await p.mouse.down(); await p.mouse.move(...at(0.5, 0.45), { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
     check("the magic eraser sends the picture and a mask", await p.evaluate(() => !!(window.__magic && /^data:image\/png/.test(window.__magic[0]) && /^data:image\/png/.test(window.__magic[1]))), JSON.stringify(await p.evaluate(() => window.__magic)));
     check("its result lands on a layer of its own", (await doc()).indexOf("Magic erase") >= 0, JSON.stringify(await doc()));
@@ -1566,6 +1566,31 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("upscaling: the Canvas shows a small progress bar", await p.evaluate(() => { const b = document.getElementById("vs-upbar"); return b && !b.hidden && /42%/.test(b.textContent); }), "");
     await p.click("#vs-upbar"); await p.waitForTimeout(200);
     check("upscaling: the bar opens the Upscale page", await p.evaluate(() => document.body.getAttribute("data-page")) === "upscale", "");
+    await p.close();
+  }
+  // Dec 2026: Photoshop keys, hover flyouts, polygonal lasso, drag-zoom.
+  {
+    const p = await open(browser);
+    await p.evaluate(() => { const a = window.pywebview.api; a.studio_image = (x) => Promise.resolve({ path: x, name: "r.png", w: 1600, h: 900, preview: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'><rect width='1600' height='900' fill='%23ddd'/></svg>" }); });
+    await p.evaluate(() => VS.api().studio_image("C:/a/r.png").then((i) => { VS.setImage(VS.S.create, "src", i); VS.go("create"); })); await p.waitForTimeout(700);
+    const keys = [["b", "brush"], ["e", "erase"], ["l", "lasso"], ["m", "rect"], ["p", "pen"], ["w", "object"], ["i", "pick"], ["c", "crop"], ["g", "grad"], ["o", "dodge"], ["t", "text"], ["u", "shape"], ["z", "zoom"], ["h", "hand"]];
+    let bad = [];
+    for (const [k, t] of keys) { await p.keyboard.press("Escape"); await p.keyboard.press(k); await p.waitForTimeout(30); const got = await p.evaluate(() => VSSketch.tool()); if (got !== t) bad.push(k + "→" + got); }
+    await p.keyboard.press("Escape");
+    check("Photoshop keys pick the tools (B E L M P W I C G O T U Z H)", !bad.length, bad.join(", "));
+    await p.keyboard.press("l"); await p.keyboard.press("Shift+L"); await p.waitForTimeout(30);
+    check("Shift L steps to the polygonal lasso", await p.evaluate(() => VSSketch.tool()) === "poly", await p.evaluate(() => VSSketch.tool()));
+    await p.hover('#sk-bar [data-k="sel"]'); await p.waitForTimeout(250);
+    check("hovering the lasso shows its five tools", await p.evaluate(() => { const f = document.querySelector(".sk-fly"); return f && !f.hidden && f.querySelectorAll("[data-fv]").length === 5 && /Polygonal lasso/.test(f.textContent); }), "");
+    await p.click('.sk-fly [data-fv="rect"]');
+    check("a flyout choice picks that tool", await p.evaluate(() => VSSketch.tool()) === "rect", "");
+    await p.keyboard.press("z");
+    const fb = await p.evaluate(() => { const r = document.querySelector("#c-view .s-fit").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    const z0 = await p.evaluate(() => document.querySelector("#c-view .s-fit").getBoundingClientRect().width);
+    await p.mouse.move(fb[0], fb[1]); await p.mouse.down(); await p.mouse.move(fb[0] + 120, fb[1], { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(100);
+    const z1 = await p.evaluate(() => document.querySelector("#c-view .s-fit").getBoundingClientRect().width);
+    check("Z: dragging right zooms in smoothly", z1 > z0 * 1.5, z0 + " → " + z1);
+    check("tools: no page errors", !p.errors.length, p.errors.join("; "));
     await p.close();
   }
   await browser.close();
