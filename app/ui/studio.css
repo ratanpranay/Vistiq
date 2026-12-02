@@ -1924,3 +1924,8 @@ body.vs-shell.vs-sub>.shell{margin-top:46px;height:calc(100% - 46px)}
 .sk-fly button:hover{background:#f4f3ff}.sk-fly button.on{background:#efedfe;color:#4a3bd4}
 .sk-fly kbd{margin-left:auto;font:inherit;font-size:11px;color:#8b90a0}
 body.vs-shell .s-machine{left:58px!important;bottom:10px!important}
+.s-rail[data-tab=color] #vs-lwrap,.s-rail[data-tab=brushes] #vs-lwrap{flex:1 1 auto;height:auto!important;min-height:200px}
+.s-rail[data-tab=color] #vs-color,.s-rail[data-tab=brushes] #vs-brushes{flex:0 1 auto;overflow:auto;max-height:55%}
+#vs-lsplit{margin-top:6px}
+.vs-ltabs{padding:8px 0 10px}
+#vs-lwrap #c-layers #sk-panel .row{margin-bottom:4px}
