@@ -116,29 +116,31 @@
   // -------------------------------------------------------------------- toolbar
 
   var I = {
-    crop: '<path d="M6 2v16h16M2 6h16v16"/>',
-    grad: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l12-12M3 21L21 3M9 21l12-12"/>',
-    dodge: '<circle cx="9" cy="9" r="5"/><path d="M12.5 12.5L20 20"/>',
-    burn: '<path d="M8 4a5 5 0 0 0 0 10 4 4 0 0 1 0-10z"/><path d="M11 13l8 7"/>',
-    text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
-    shape: '<rect x="3" y="10" width="11" height="11" rx="1"/><circle cx="16" cy="8" r="5"/>',
-    zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5M10.5 8v5"/>',
+    deselect: '<path d="M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M21 19a2 2 0 0 1-2 2M5 21a2 2 0 0 1-2-2M9 3h1M14 3h1M9 21h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
+    redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
+    grad: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 3v18M12.5 3v18M16 3v18M18.5 3v18"/>',
+    dodge: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',
+    burn: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.3 1.4 1.3 2.8 2.5 2.8z"/>',
+    text: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+    shape: '<rect x="3" y="11" width="10" height="10" rx="1"/><circle cx="16.5" cy="7.5" r="4.5"/>',
+    zoom: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/>',
     board: '<rect x="3" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="8" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/><path d="M11 6h2v5M11 17h4v-3"/>',
-    brush: '<path d="M4 20c2 0 4-1 4-3s2-3 3-3l7-7-3-3-7 7c0 1-1 3-3 3s-3 2-3 4z"/>',
-    pencil: '<path d="M15 4l5 5L9 20H4v-5z"/>',
+    brush: '<path d="M9.1 11.5l3.4 3.4"/><path d="M12.5 14.9l8.6-8.6a2.4 2.4 0 0 0-3.4-3.4l-8.6 8.6"/><path d="M7 14c-1.7 0-3 1.3-3 3 0 1.3-2 2-2 2 1 1.5 3 2 4.5 2a4.5 4.5 0 0 0 4.5-4.5c0-1.7-1.3-3-3-3z"/>',
+    pencil: '<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 22l5-1.3a2 2 0 0 0 .8-.5z"/><path d="M15 5l4 4"/>',
     soft: '<circle cx="12" cy="12" r="7" opacity=".35"/><circle cx="12" cy="12" r="4"/>', hard: '<circle cx="12" cy="12" r="7"/>',
-    erase: '<path d="M7 20h10M5 15l9-9 5 5-9 9H6z"/>',
+    erase: '<path d="M7 21L2.8 16.8a2 2 0 0 1 0-2.8L13 3.8a2 2 0 0 1 2.8 0l5.4 5.4a2 2 0 0 1 0 2.8L12 21"/><path d="M22 21H7M5 11l9 9"/>',
     magic: '<path d="M7 20h10M5 15l9-9 5 5-9 9H6z"/><path d="M18 2l.7 1.8 1.8.7-1.8.7L18 7l-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor"/>',
-    pick: '<path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/>',
-    lasso: '<path d="M7 18c-2.5-1-4-3-4-5.5C3 8 7.5 5 12 5s9 3 9 7-4 6.5-9 6.5c-1.4 0-2.7-.2-3.8-.6"/><path d="M8.5 17.5c0 2-1.5 3.5-3 3.5"/>',
+    pick: '<path d="M2 22l1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3z"/>',
+    lasso: '<path d="M7 22a5 5 0 0 1-2-4M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
     poly: '<path d="M5 17L4 7l8-3 8 6-4 9z"/>',
     rect: '<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2.5"/>',
     pen: '<path d="M12 3l5 9-5 9-5-9z"/><path d="M12 12v9"/>',
-    object: '<path d="M4 20L15 9M14 4v3M18 6l-2 2M20 10h-3M12 3l1 2"/>',
-    tr: '<rect x="5" y="5" width="14" height="14" rx="1"/><path d="M3 3h4v4H3zM17 3h4v4h-4zM3 17h4v4H3zM17 17h4v4h-4z"/>',
-    hand: '<path d="M9 11V5a2 2 0 0 1 4 0v5M13 10V4a2 2 0 0 1 4 0v8M9 10a2 2 0 0 0-4 0v4a7 7 0 0 0 14 0v-2"/>',
-    flip: '<path d="M12 3v18"/><path d="M9 7L4 12l5 5zM15 7l5 5-5 5z"/>',
-    undo: '<path d="M9 7L4 12l5 5"/><path d="M4 12h11a5 5 0 0 1 0 10h-2"/>', redo: '<path d="M15 7l5 5-5 5"/><path d="M20 12H9a5 5 0 0 0 0 10h2"/>',
+    object: '<path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M15 9h.01M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5"/>',
+    tr: '<path d="M5 3h3M3 5v3M16 3h3M21 5v3M5 21h3M3 16v3M16 21h3M21 16v3"/><rect x="7" y="7" width="10" height="10" rx="1"/>',
+    hand: '<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
+    flip: '<path d="M12 3v18"/><path d="M8 7L3 12l5 5V7zM16 7l5 5-5 5V7z"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', redo: '<path d="M15 7l5 5-5 5"/><path d="M20 12H9a5 5 0 0 0 0 10h2"/>',
     chev: '<path d="M6 9l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12l5 5 9-10"/>',
     eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>',
     eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.8 8.4 2 12 2 12s3.5 6 10 6c1.6 0 3-.4 4.3-1"/>',
@@ -164,7 +166,6 @@
       '<button type="button" class="sk-b sk-plus" data-k="plus" title="Add: blank canvas, image, paste, phone">' + ic("plus") + "</button><i></i>" +
       b("hand", "hand", "Move the view (H, or hold Space)") + b("tr", "tr", "Transform the layer (T)") + "<i></i>" +
       b("brush", brushIcon(), "Brush (B)", true) + b("erase", eraseIcon(), "Eraser (E)", true) +
-      '<button type="button" class="sk-sw" data-k="color" title="Colour" style="background:' + T.color + '"></button>' +
       b("pick", "pick", "Pick a colour from the picture (I, or Alt with the brush)") + "<i></i>" +
       b("crop", "crop", "Crop (C)") + b("grad", "grad", "Gradient (G)") + b("dodge", T.dodgeKind === "burn" ? "burn" : "dodge", "Dodge / Burn (O)", true) +
       b("text", "text", "Text (X)") + b("shape", "shape", "Shapes (U)") + b("zoom", "zoom", "Zoom (Z) · Alt-click zooms out") + "<i></i>" +
@@ -173,6 +174,7 @@
       b("flip", "flip", "Flip the view to check proportions", true) + "<i></i>" +
       '<button type="button" class="sk-b" data-k="undo" title="Undo (Ctrl Z)">' + ic("undo") + "</button>" +
       '<button type="button" class="sk-b" data-k="redo" title="Redo (Ctrl Shift Z)">' + ic("redo") + "</button><i></i>" +
+      '<button type="button" class="sk-sw" data-k="color" title="Colour (click to change)" style="background:' + T.color + '"></button>' +
       '<button type="button" class="sk-b sk-board" data-k="board" title="Back to the board">' + ic("board") + "<span>Board</span></button></div>";
   }
   // Size runs on a curve: 1–10 px get a third of the slider, like Photoshop.
