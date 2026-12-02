@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.7.1
+- Board: an upscale shows the picture sharpening behind a moving line, like the Upscale page.
+- Upscales started on the board stay on the board; the Upscale page has a Running now list of everything that's going.
+- Double-click an upscaled picture: before / after with the magnifier. Esc goes on to Create.
+- The heart's pulse ring is centred on the heart.
+
 ## 0.7.0
 - Board: pictures snap to the edges and middles of nearby pictures and windows while you drag them, with guide lines (hold Alt to place freely).
 - Board: a picture you drag rides over the tool windows.
