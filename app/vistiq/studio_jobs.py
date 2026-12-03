@@ -20,6 +20,7 @@ from PIL import Image, ImageFilter, ImageOps
 from . import imaging, studio
 from .engine import _local
 
+CAMERA_WORDS = re.compile(r"\b(camera|angle|viewpoint|perspective|point of view|same view|match(?:ing)? the view|view of)\b", re.I)
 log = logging.getLogger("vistiq")
 
 #: Working size of the image model, in megapixels.
@@ -1354,6 +1355,15 @@ class Studio:
             # Reference images (Create): each gives one thing (camera, materials, style, light).
             refs = [r for r in (job.get("refs") or []) if r and r.get("path")][:3] if job.get("mode", "create") == "create" else []
             uses = [r.get("use") or "describe" for r in refs]
+            # "change the camera angle to match @5" (board, Dec 2026): the words ask for a reference's camera.
+            # Online models read that from the words; the local one needs the reference marked as the camera.
+            if refs and "camera" not in uses and CAMERA_WORDS.search(job.get("text") or ""):
+                ci = max(i for i, u in enumerate(uses) if u == "describe") if "describe" in uses else -1
+                if ci >= 0:
+                    refs = [dict(r, use="camera") if i == ci else r for i, r in enumerate(refs)]
+                    uses[ci] = "camera"
+                    job = dict(job, refs=refs, locks=dict(job.get("locks") or {}, camera=False))
+                    log.info("create %s: the words ask for reference %d's camera", job_id, ci + 1)
             cam_i = uses.index("camera") + 1 if "camera" in uses else 0
             sent = list(range(len(refs)))
             mask = box = None

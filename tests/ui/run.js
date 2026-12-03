@@ -1019,13 +1019,8 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("Compare shows them side by side", await p.evaluate(() => document.querySelectorAll("#b-compare figure").length) === 3, "");
     await p.keyboard.press("Escape"); await p.waitForTimeout(50);
     await p.keyboard.press("q"); await p.waitForTimeout(150);
-    check("Q opens Mix: a main picture and a choice per reference", await p.evaluate(() => !document.getElementById("b-mix").hidden && document.querySelectorAll("#b-mix .bm-ref select").length === 2), "");
-    await p.selectOption('#b-mix .bm-ref select >> nth=1', "camera");
-    await p.fill("#bm-text", "night");
-    await p.click("#b-mix [data-x=run]"); await p.waitForTimeout(400);
-    check("Mix runs from the board: main + references with what each gives", await p.evaluate(() => {
-      const j = window.__lastJob; return !!j && window.VS.S.page === "board" && j.image === "C:/t/1.png" && j.text === "night" &&
-        j.refs.length === 2 && j.refs[0].use === "materials" && j.refs[1].use === "camera"; }), await p.evaluate(() => JSON.stringify([window.VS.S.page, window.__lastJob])));
+    check("Q opens Mix as a window on the board with all picked pictures wired in", await p.evaluate(() => { const n = window.VSBoard._state().nodes.slice(-1)[0];
+      return !!n && n.mix && n.ins.length === 3 && /@2/.test(n.text) && !!document.querySelector('.b-node[data-nid="' + n.id + '"]'); }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes)));
     // New pictures never land on top of others.
     check("new pictures don't overlap", await p.evaluate(() => { const t = window.VSBoard._state().tiles;
       return t.every((a) => t.every((b) => a === b || Math.abs(a.x - b.x) >= 300 || Math.abs(a.y - b.y) >= 199)); }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().tiles.map((x) => [x.x, x.y]))));

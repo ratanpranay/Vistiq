@@ -244,7 +244,7 @@
     if (a === "remove") { removeTiles(tiles); return; }
     if (tiles.length > 4) { VS().toast("Up to 4 pictures for this"); return; }
     if (a === "compare") { compare(tiles); return; }
-    if (a === "mix" || a === "create") mixOpen(tiles);
+    if (a === "mix" || a === "create") mixNode(tiles);
   }
   // Undo for removals (Ctrl/Cmd Z): the board as it was just before.
   var undoStack = [];
@@ -268,6 +268,18 @@
   // Up to 4 pictures: one is the main one (worked on), the others give one thing each.
   var mix = null;
   var MIX_USES = [["camera", "Camera view"], ["materials", "Materials & colours"], ["style", "Rendering style"], ["light", "Lighting"], ["describe", "As I describe"]];
+  // Mix (Dec 2026): a Refine window on the board with every picked picture wired in (@1 is worked on,
+  // the others give materials, light…), so the lines show and it sits on the board like the other tools.
+  function mixNode(tiles, x, y) {
+    tiles = tiles.filter(function (t) { return t && t.path && t.kind !== "live"; }).slice(0, 4);
+    if (tiles.length < 2) { VS().toast("Pick 2–4 pictures to mix"); return null; }
+    if (x == null) { x = -1e9; y = 1e9; tiles.forEach(function (t) { x = Math.max(x, t.x + tileW(t)); y = Math.min(y, t.y); }); x += 90; }
+    var n = nodeOpen("refine", tiles[0], x, y);
+    n.ins = tiles.map(function (t) { return t.id; }); n.from = n.ins[0]; n.mix = true;
+    n.text = "Keep @1. Take " + (tiles.length > 2 ? "the materials & colours of @2 and the light of @3" : "the materials & colours of @2") + ".";
+    multi = []; save(); lastHTML = null; render();
+    return n;
+  }
   function mixOpen(tiles) {
     tiles = tiles.filter(function (t) { return t.kind !== "live"; }).slice(0, 4);
     if (tiles.length < 2) return;
@@ -551,7 +563,7 @@
   var NODE_W = 250;
   var TOOLS = [
     ["refine", "✎", "Refine", "words · an area", "change"], ["relight", "☀", "Relight", "", "change"],
-    ["variations", "✦", "Variations", "new designs", "change"],
+    ["variations", "✦", "Variations", "new designs", "change"], ["mix", "◐", "Mix", "2–4 pictures · Q", "change"],
     ["3d", "⬡", "3D views", "", "make"], ["upscale", "↑", "Upscale", "", "make"],
     ["ps", "Ps", "Send to Photoshop", "", "do"], ["open", "⤢", "Open in Create", "", "do"]
   ];
@@ -570,7 +582,7 @@
 
   function actsOpen(t, sx, sy, wx, wy) {
     var el = root.querySelector("#b-acts"), ps = VS().S.psOn;
-    acts = { from: t.id, x: wx, y: wy, q: "", at: Date.now() };
+    acts = { from: t.id, froms: multi.indexOf(t.id) >= 0 ? multi.slice(0, 4) : [t.id], x: wx, y: wy, q: "", at: Date.now() };
     var list = TOOLS.filter(function (x) { return x[0] !== "ps" || ps; });
     var grp = function (g, title) {
       var it = list.filter(function (x) { return x[4] === g; });
@@ -604,7 +616,11 @@
     var t = a && byId(a.from); if (!t) return;
     if (kind === "ps") { VS().sendPS(t.path); return; }
     if (kind === "open") { open(t); return; }
-    nodeOpen(kind, t, a.x, a.y);
+    if (kind === "mix") { var mt = (a.froms || [t.id]).map(byId); if (mt.length < 2) { VS().toast("Select 2–4 pictures first, then drag out the +"); return; } mixNode(mt, a.x, a.y); return; }
+    var n = nodeOpen(kind, t, a.x, a.y);
+    // several selected pictures dragged out together all go in (@1, @2…), in the order they were picked
+    var fr = (a.froms || []).filter(function (id) { var k = byId(id); return k && k.path; });
+    if (n && MULTI[kind] && fr.length > 1) { n.ins = fr; n.from = fr[0]; save(); render(); }
   }
 
   function nodeOpen(kind, t, x, y) {
@@ -799,7 +815,7 @@
     return '<span class="bn-seg">' + list.map(function (o) { return '<button type="button" data-' + attr + '="' + o[0] + '"' + (String(on) === String(o[0]) ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>";
   }
   function nodeHTML(n) {
-    var tl = toolOf(n.kind) || ["", "•", n.kind], body = "", label = "Run", can = true;
+    var tl = (n.mix && toolOf("mix")) || toolOf(n.kind) || ["", "•", n.kind], body = "", label = "Run", can = true;
     var vars = '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars) + "</div>";
     if (n.kind === "refine") {
       body = insHTML(n) + refsHTML(n) + ntArea(n, 3, "What to change, e.g. tan leather seats, matte black wheels" + (insOf(n).length > 1 ? " · type @ for a picture" : "")) + vars;
@@ -1009,11 +1025,11 @@
       }
     });
     // The line you dragged out stays while you pick a tool.
-    var at = acts && acts.x != null && byId(acts.from);
-    if (at) {
+    if (acts && acts.x != null) (acts.froms || [acts.from]).forEach(function (fid) {
+      var at = byId(fid); if (!at) return;
       var c1 = at.x + tileW(at), e1 = at.y + tileH(at) / 2, c2 = acts.x, e2 = acts.y + 22, cm = (c1 + c2) / 2;
       d += '<path class="on drag" d="M' + c1 + " " + e1 + " C" + cm + " " + e1 + "," + cm + " " + e2 + "," + c2 + " " + e2 + '"/>';
-    }
+    });
     var tb = world && world.querySelector("#b-wtags");
     if (world && !tb) { tb = document.createElement("div"); tb.id = "b-wtags"; world.appendChild(tb); }
     if (tb && tb.getAttribute("data-h") !== tags) { tb.innerHTML = tags; tb.setAttribute("data-h", tags); }
@@ -1670,7 +1686,8 @@
         mq.hidden = false; mq.style.left = ax + "px"; mq.style.top = ay + "px"; mq.style.width = bw + "px"; mq.style.height = bh + "px";
         var wx0 = (ax - v.x) / v.z, wy0 = (ay - v.y) / v.z, wx1 = (ax + bw - v.x) / v.z, wy1 = (ay + bh - v.y) / v.z;
         var inBox = B.tiles.filter(function (k) { return k.kind !== "live" && k.kind !== "frame" && k.x < wx1 && k.x + tileW(k) > wx0 && k.y < wy1 && k.y + tileH(k) > wy0; }).map(function (k) { return k.id; });
-        var next = drag.add ? drag.keep.concat(inBox.filter(function (id) { return drag.keep.indexOf(id) < 0; })) : inBox;
+        var base = drag.add ? drag.keep : multi.filter(function (id) { return inBox.indexOf(id) >= 0; });   // keep the order they were picked in
+        var next = base.concat(inBox.filter(function (id) { return base.indexOf(id) < 0; }));
         if (next.join() !== multi.join()) { multi = next; lastHTML = null; render(); }
         var nIn = nodes().filter(function (n) { var el = root.querySelector('.b-node[data-nid="' + n.id + '"]'), h = el ? el.offsetHeight : 300;
           return n.x < wx1 && n.x + NODE_W > wx0 && n.y < wy1 && n.y + h > wy0; }).map(function (n) { return n.id; });
