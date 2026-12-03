@@ -23,7 +23,9 @@ def test_mu_pictures():
     b = online.mu_body("pro", ["u1", "u2"], "red seats", "2K", "16:9")
     assert b["images_list"] == ["u1", "u2"] and b["aspect_ratio"] == "16:9" and b["resolution"] == "1K"
     b = online.mu_body("standard", ["u"], "x", "2K", "5:4")
-    assert b["aspect_ratio"] in online.MU_ENGINES["standard"]["ratios"] and b["quality"] == "high"
+    assert b["aspect_ratio"] in online.FAMILIES["seedream"]["standard"][3] and b["resolution"] == "1K"
+    b = online.mu_body("pro", ["u"], "x", "2K", "4:3", "flux")
+    assert b["resolution"] == "2k" and b["aspect_ratio"] == "4:3"
 
 def test_provider_and_keys_are_settings():
     from vistiq import settings, online
@@ -32,3 +34,13 @@ def test_provider_and_keys_are_settings():
         def get(self, k, d=None): return dict.get(self, k, d)
     assert online.provider(S(img_provider="muapi", mu_key="k")) == "muapi"
     assert online.provider(S(img_provider="muapi")) == "google"
+
+
+def test_family_follows_keys():
+    from vistiq import online
+    class S(dict):
+        def get(self, k, d=None): return dict.get(self, k, d)
+    assert online.family(S(nb_key="g"), "flux") == "nb"            # no MuAPI key: Nano Banana
+    assert online.family(S(nb_key="g", mu_key="m"), "flux") == "flux"
+    assert online.family(S(mu_key="m"), None) == "seedream"
+    assert online.family(S(nb_key="g", mu_key="m"), None) == "nb"

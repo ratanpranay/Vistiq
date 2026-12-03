@@ -576,8 +576,8 @@
   ];
   // Studio words these into interior or exterior lighting, a different light direction for each variation.
   var LIGHTS = [["studio", "Studio", "studio lighting"], ["airy", "Bright & airy", "bright and airy daylight"],
-                ["golden", "Golden hour", "golden hour sunlight"], ["overcast", "Overcast", "overcast daylight"],
-                ["sunset", "Sunset", "sunset light"], ["city", "Cityscape", "city lights at dusk"], ["night", "Night", "night lighting"]];
+                ["golden", "Golden hour", "golden hour sunlight"], ["night", "Night", "night lighting"],
+                ["sunset", "Sunset", "sunset light"], ["city", "Cityscape", "city lights at dusk"]];
   var VIEWS3 = [["front-left", "Front ¾ L"], ["front", "Front"], ["front-right", "Front ¾ R"], ["left", "Side L"],
                 ["right", "Side R"], ["rear-left", "Rear ¾ L"], ["rear", "Rear"], ["rear-right", "Rear ¾ R"]];
   var ANG3 = { front: 90, "front-left": 135, left: 180, "rear-left": 225, rear: 270, "rear-right": 315, right: 0, "front-right": 45 };
@@ -956,6 +956,14 @@
         var cr = oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
         opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
       });
+      // which online picture model (Dec 2026): Nano Banana with a Google key; Seedream or FLUX with a MuAPI key
+      var IM = [["nb", "Nano Banana", "Google key"], ["seedream", "Seedream 5.0 Pro", "MuAPI key"], ["flux", "FLUX Kontext · FLUX.2 Pro", "MuAPI key"]];
+      if (!up && (oo.models || []).length) {
+        var cur = (oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model;
+        body += '<div class="bn-col"><span class="bn-lab">Model <small>for Standard and Pro</small></span><select class="ba-sel" data-nimodel>' + IM.map(function (x) {
+          var ok = (oo.models || []).indexOf(x[0]) >= 0;
+          return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + (ok ? "" : " disabled") + ">" + x[1] + (ok ? "" : " · add a " + x[2] + " in Settings") + "</option>"; }).join("") + "</select></div>";
+      }
       body += '<div class="bn-eng"><span class="bn-lab">Engine</span><div class="bn-engs">' + opts.map(function (o) {
         return '<button type="button" data-neng="' + o[0] + '"' + (en === o[0] ? ' class="on"' : "") + "><b>" + o[1] + "</b><small>" + o[2] + "</small></button>";
       }).join("") + "</div></div>";
@@ -1240,7 +1248,7 @@
     call("studio_image", r.t.path).then(function (info) {
       if (RUNS.indexOf(r) < 0) return;
       if (!info) { runEnd(r, "That file was moved or deleted."); return; }
-      var extra = { refs: r.more, engine: r.eng };
+      var extra = { refs: r.more, engine: r.eng, model: r.n.imodel || "" };
       if (r.n.kind === "3d") {
         var hgt = m.pitch != null ? +m.pitch : ({ eye: 0, high: 25, low: -20 }[m.height] || 0);
         extra = Object.assign(extra, { view: { yaw: 0, pitch: hgt, dist: +(m.dist || 0), lens: m.lens || "normal", target: m.view || "front-left", cabin: null }, text: "", preset: "", variations: r.want,
@@ -1327,7 +1335,7 @@
         p.text = text; p.vars = m.vars; extra = Object.assign(extra, { text: text, variations: m.vars });
         if (n.kind === "relight") extra = Object.assign(extra, { light: m.light || "golden", light_more: (m.text || "").trim() });
       }
-      if (V.S.status && V.S.status.online && V.S.status.online.on) extra.engine = nodeEngine(m);
+      if (V.S.status && V.S.status.online && V.S.status.online.on) { extra.engine = nodeEngine(m); extra.model = n.imodel || ""; }
       V.job("c", extra);
       if (!p.job) {           // Create couldn't start (still setting up, or busy)
         runNode = null; n.busy = false; n.err = (S.status && S.status.create_ready) ? "Studio is busy: try again in a moment." : "Image making isn't set up yet: open Create once.";
@@ -1543,6 +1551,10 @@
       }
     });
     root.addEventListener("change", function (e) {
+      if (e.target.hasAttribute && e.target.hasAttribute("data-nimodel")) {
+        var ni = nodeById(e.target.closest(".b-node").getAttribute("data-nid")); if (ni) { ni.imodel = e.target.value; save(); renderNodes(); }
+        return;
+      }
       if (e.target.hasAttribute && e.target.hasAttribute("data-nmodel")) {
         var na = nodeById(e.target.closest(".b-node").getAttribute("data-nid")); if (na) { na.amodel = e.target.value; save(); renderNodes(); }
         return;

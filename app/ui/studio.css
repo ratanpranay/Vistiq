@@ -2028,3 +2028,12 @@ body.vs-shell.vs-studio #p-create .sk-orow{top:-38px}
 .bv-bar{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;align-items:center;gap:16px;color:#c9cbd6;font-size:13px}
 .bv-dl{border:0;border-radius:10px;background:#6d5df5;color:#fff;font:inherit;font-weight:600;padding:9px 16px;cursor:pointer}.bv-dl:hover{background:#5b4be6}
 .bv-box{bottom:70px!important}
+/* Vistiq dropdowns (Dec 2026) */
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2380869a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px!important;cursor:pointer}
+select.vs-sel-open{border-color:#6d5df5!important;box-shadow:0 0 0 3px rgba(109,93,245,.15)}
+.vs-selpop{position:fixed;z-index:1000;max-height:min(360px,70vh);overflow:auto;background:#fff;border-radius:14px;padding:6px;box-shadow:0 18px 50px rgba(20,22,40,.18),0 0 0 1px #eceef3;font-size:13px;animation:vssel .12s ease-out}
+@keyframes vssel{from{opacity:0;transform:translateY(-4px)}}
+.vs-selopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;position:relative;width:100%;text-align:left;border:0;background:none;padding:10px 34px 10px 12px;border-radius:9px;font:inherit;color:#14161f;cursor:pointer}
+.vs-selopt:hover{background:#f4f3ff}.vs-selopt.on{background:#efedfe;color:#4c3fd1;font-weight:600}
+.vs-selopt small{font-size:11.5px;color:#80869a;font-weight:400}.vs-selopt i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:#6d5df5}
+.vs-selopt.off{opacity:.45;cursor:default}.vs-selopt.off:hover{background:none}

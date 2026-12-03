@@ -32,13 +32,19 @@ class OnlineError(RuntimeError):
     pass
 
 
-# MuAPI as the picture provider (Dec 2026): Seedream with the person's MuAPI key, instead of Google.
-MU_ENGINES = {
-    "standard": {"label": "Standard", "name": "Seedream 4.5", "slugs": ("bytedance-seedream-v4.5-edit", "seedream-4.5-edit", "bytedance-seedream-edit-v4.5"),
-                 "extra": {"quality": "high"}, "ratios": ("1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2", "21:9"), "usd": 0.05},
-    "pro": {"label": "Pro", "name": "Seedream 5.0 Pro", "slugs": ("seedream-5.0-pro-edit",), "extra": {},
-            "ratios": ("1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2"), "usd": 0.045},
+# MuAPI as the picture provider (Dec 2026): picture models with the person's MuAPI key, instead of Google.
+# family -> engine -> (name, slugs, fixed params, ratios, USD per picture, resolution param or None)
+_R7 = ("1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2")
+FAMILIES = {
+    "seedream": {"label": "Seedream",
+                 "standard": ("Seedream 5.0 Pro · 1K", ("seedream-5.0-pro-edit",), {"resolution": "1K"}, _R7, 0.045, None),
+                 "pro": ("Seedream 5.0 Pro · 2K", ("seedream-5.0-pro-edit",), {}, _R7, 0.045, "2K")},
+    "flux": {"label": "FLUX",
+             "standard": ("FLUX Kontext Pro", ("flux-kontext-pro-i2i",), {}, _R7 + ("21:9",), 0.03, None),
+             "pro": ("FLUX.2 Pro", ("flux-2-pro-edit",), {"resolution": "2k"}, _R7, 0.05, None)},
 }
+MU_ENGINES = {e: {"label": e.title(), "name": FAMILIES["seedream"][e][0], "usd": FAMILIES["seedream"][e][4]} for e in ("standard", "pro")}
+MODEL_NAMES = {"nb": "Nano Banana", "seedream": "Seedream", "flux": "FLUX"}
 
 
 def provider(settings):
@@ -46,17 +52,29 @@ def provider(settings):
     return "muapi" if settings.get("img_provider") == "muapi" and settings.get("mu_key") else "google"
 
 
-def mu_body(engine, urls, text, size, ratio):
-    e = MU_ENGINES[engine]
-    ar = ratio if ratio in e["ratios"] else min(e["ratios"], key=lambda k: abs(RATIOS.get(k, 1) - RATIOS.get(ratio, 1)))
+def family(settings, want=None):
+    """Which picture model a job uses: the one asked for when its key is there, else the Settings default."""
+    if want in FAMILIES and settings.get("mu_key"):
+        return want
+    if want == "nb" and settings.get("nb_key"):
+        return "nb"
+    if provider(settings) == "muapi" or not settings.get("nb_key"):
+        return "seedream" if settings.get("mu_key") else "nb"
+    return "nb"
+
+
+def mu_body(engine, urls, text, size, ratio, fam="seedream"):
+    e = FAMILIES[fam][engine]
+    ratios = e[3]
+    ar = ratio if ratio in ratios else min(ratios, key=lambda k: abs(RATIOS.get(k, 1) - RATIOS.get(ratio, 1)))
     body = {"prompt": text, "images_list": urls, "aspect_ratio": ar}
-    body.update(e["extra"])
-    if engine == "pro":
-        body["resolution"] = "1K" if ar in ("16:9", "9:16") else size     # 2K isn't offered for 16:9 / 9:16
+    body.update(e[2])
+    if e[5]:
+        body["resolution"] = "1K" if (fam == "seedream" and ar in ("16:9", "9:16")) else e[5]   # 2K isn't offered for 16:9 / 9:16
     return body
 
 
-def generate_mu(key, engine, images, text, size="1K", ratio="16:9", cancelled=lambda: False):
+def generate_mu(key, engine, images, text, size="1K", ratio="16:9", cancelled=lambda: False, fam="seedream"):
     """PNG bytes from Seedream on MuAPI: the pictures are uploaded, the edit submitted and waited for."""
     from . import video
     s = video._session()
@@ -72,9 +90,9 @@ def generate_mu(key, engine, images, text, size="1K", ratio="16:9", cancelled=la
             raise OnlineError(video._err(r, "Couldn't send the picture to MuAPI"))
         j = r.json()
         urls.append(j.get("url") or j.get("file_url") or (j.get("data") or {}).get("url"))
-    body = mu_body(engine, urls, text, size, ratio)
+    body = mu_body(engine, urls, text, size, ratio, fam)
     rid, last = None, ""
-    for slug in MU_ENGINES[engine]["slugs"]:
+    for slug in FAMILIES[fam][engine][1]:
         r = s.post("%s/%s" % (video.API, slug), headers={"x-api-key": key, "Content-Type": "application/json"}, json=body, timeout=60)
         if r.status_code == 404:
             last = "MuAPI doesn't know %s" % slug
@@ -120,10 +138,12 @@ def size_of(res):
     return "2K" if str(res or "").lower() in ("2k", "4k") else "1K"
 
 
-def price(engine, size, settings=None):
+def price(engine, size, settings=None, fam=None):
     e = ENGINES[engine]
-    if settings is not None and provider(settings) == "muapi":
-        return MU_ENGINES[engine]["usd"], e["credits"][size]
+    if settings is not None:
+        f = family(settings, fam)
+        if f in FAMILIES:
+            return FAMILIES[f][engine][4], e["credits"][size]
     return e["usd"][size], e["credits"][size]
 
 
@@ -343,9 +363,11 @@ def add_usage(settings, usd, credits, engine=None):
 
 def status(settings):
     prov = provider(settings)
-    key = settings.get("nb_key") or "" if prov == "google" else settings.get("mu_key") or ""
+    key = settings.get("nb_key") or settings.get("mu_key") or ""
     return {"provider": prov, "img_provider": settings.get("img_provider") or "google", "has_google": bool(settings.get("nb_key")),
-            "has_mu": bool(settings.get("mu_key")), "has_key": bool(key), "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
+            "has_mu": bool(settings.get("mu_key")), "has_key": bool(key),
+            "models": [m for m, ok in (("nb", bool(settings.get("nb_key"))), ("seedream", bool(settings.get("mu_key"))), ("flux", bool(settings.get("mu_key")))) if ok],
+            "default_model": family(settings), "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
             "on": bool(settings.get("nb_on", True)) and bool(key), "limit": float(settings.get("nb_limit") or 0),
             "usage": usage(settings), "ok": bool(settings.get("nb_ok", False)),
             "engines": {k: {"label": v["label"], "usd": v["usd"], "credits": v["credits"]} for k, v in ENGINES.items()}}

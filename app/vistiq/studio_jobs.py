@@ -1106,7 +1106,7 @@ class Studio:
         if job.get("engine") in online.ENGINES:
             ost = online.status(self.settings)
             if not ost["on"]:
-                self.emit("studio-job", {"state": "error", "message": "Add your Google key in Settings to use Standard / Pro."})
+                self.emit("studio-job", {"state": "error", "message": "Add a Google or MuAPI key in Settings to use Standard / Pro."})
                 return False
             if ost["limit"] and ost["usage"]["usd"] >= ost["limit"]:
                 self.emit("studio-job", {"state": "error", "message": "This month's online limit ($%.0f) is reached. Raise it in Settings." % ost["limit"]})
@@ -1215,7 +1215,8 @@ class Studio:
             else:
                 texts = [online.context_text(words, [r.get("use") or "describe" for r in (job.get("refs") or [])[:8] if r and r.get("path")])]
             size = online.size_of(job.get("res") or "2k")
-            usd1, cr1 = online.price(eng, size, s)
+            fam = online.family(s, job.get("model"))
+            usd1, cr1 = online.price(eng, size, s, fam)
             ratio = online.ratio_of(*work.size)
             if whole:
                 work = original
@@ -1235,7 +1236,7 @@ class Studio:
             stem = "%s_%s" % (studio.newest_first(self._next_seq()), stem)
             tag = "paint" if mask is not None else "create"
             out_dir = studio.create_dir(s)
-            label_e = online.ENGINES[eng]["label"] + (" · " + online.MU_ENGINES[eng]["name"] if online.provider(s) == "muapi" else "")
+            label_e = online.ENGINES[eng]["label"] + (" · " + online.FAMILIES[fam][eng][0] if fam in online.FAMILIES else "")
             results = []
             for v in range(n):
                 if self._cancel.is_set():
@@ -1261,8 +1262,8 @@ class Studio:
                         say(label + (" · about %d s" % left if left > 2 else " · almost done"), (v + f) / n)
                 threading.Thread(target=tick, daemon=True).start()
                 try:
-                    if online.provider(s) == "muapi":
-                        data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
+                    if fam in online.FAMILIES:
+                        data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set, fam=fam)
                     else:
                         data = online.generate(s.get("nb_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
                 finally:

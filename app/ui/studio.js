@@ -3496,3 +3496,36 @@
   if (api()) start(); else window.addEventListener("pywebviewready", start);
 })();
 
+
+// Vistiq's own dropdown (Dec 2026): every <select> opens a roomy, styled list instead of the system one.
+(function () {
+  var pop = null, owner = null;
+  function close() { if (pop) { pop.remove(); pop = null; } if (owner) owner.classList.remove("vs-sel-open"); owner = null; }
+  function open(sel) {
+    close(); owner = sel; sel.classList.add("vs-sel-open");
+    pop = document.createElement("div"); pop.className = "vs-selpop";
+    [].slice.call(sel.options).forEach(function (o, i) {
+      var b = document.createElement("button"); b.type = "button";
+      b.className = "vs-selopt" + (o.selected ? " on" : "") + (o.disabled ? " off" : "");
+      var parts = o.textContent.split(" · "), main = parts.shift();
+      b.innerHTML = "<span></span>" + (parts.length ? "<small></small>" : "") + (o.selected ? "<i>✓</i>" : "");
+      b.querySelector("span").textContent = main; if (parts.length) b.querySelector("small").textContent = parts.join(" · ");
+      if (!o.disabled) b.addEventListener("click", function (e) {
+        e.stopPropagation(); sel.selectedIndex = i;
+        sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); close();
+      });
+      pop.appendChild(b);
+    });
+    document.body.appendChild(pop);
+    var r = sel.getBoundingClientRect(), h = pop.offsetHeight, below = window.innerHeight - r.bottom - 10;
+    pop.style.minWidth = r.width + "px"; pop.style.left = Math.min(r.left, window.innerWidth - pop.offsetWidth - 8) + "px";
+    pop.style.top = (below >= h || below > r.top ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + "px";
+  }
+  document.addEventListener("mousedown", function (e) {
+    var s = e.target && e.target.closest && e.target.closest("select");
+    if (s && !s.multiple && !s.disabled && (s.size || 0) <= 1) { e.preventDefault(); e.stopPropagation(); if (owner === s) close(); else { s.focus(); open(s); } return; }
+    if (pop && !pop.contains(e.target)) close();
+  }, true);
+  document.addEventListener("keydown", function (e) { if (pop && e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); } }, true);
+  window.addEventListener("resize", close); document.addEventListener("wheel", function (e) { if (pop && !pop.contains(e.target)) close(); }, { passive: true, capture: true });
+})();
