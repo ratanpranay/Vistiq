@@ -20,6 +20,12 @@ from PIL import Image, ImageFilter, ImageOps
 from . import imaging, studio
 from .engine import _local
 
+def _model_name(tag):
+    """A short, readable name of the local model that made a picture (shown under its tile)."""
+    t = (tag or "").lower()
+    return "Qwen" if "qwen" in t else "FLUX Klein" if "klein" in t else "FLUX" if "flux" in t else "SDXL" if "sdxl" in t else (tag or "Local")
+
+
 CAMERA_WORDS = re.compile(r"\b(camera|angle|viewpoint|perspective|point of view|same view|match(?:ing)? the view|view of)\b", re.I)
 CAMERA_KEEP = re.compile(r"\b(keep|lock|locked|same|don'?t (?:change|move)|do not (?:change|move)|without changing)\b[^.]{0,30}\b(camera|angle|view|viewpoint|perspective)\b|\b(camera|angle|view)\b[^.]{0,20}\b(locked|fixed|unchanged|as it is)\b", re.I)
 log = logging.getLogger("vistiq")
@@ -1236,7 +1242,7 @@ class Studio:
             stem = "%s_%s" % (studio.newest_first(self._next_seq()), stem)
             tag = "paint" if mask is not None else "create"
             out_dir = studio.create_dir(s)
-            label_e = online.ENGINES[eng]["label"] + (" · " + online.FAMILIES[fam][eng][0] if fam in online.FAMILIES else "")
+            label_e = online.ENGINES[eng]["label"]
             results = []
             for v in range(n):
                 if self._cancel.is_set():
@@ -1292,10 +1298,11 @@ class Studio:
                     result = composite(original, result, cmask, box, blend, grow=bool(ADD_WORDS.search(words)))
                 buf = io.BytesIO()
                 result.save(buf, "PNG")
-                path, w, h = imaging.save(buf.getvalue(), stem + ".png", out_dir, "PNG", "%s_v%d_NanoBanana%s" % (tag, v + 1, label_e), limit=16384)
+                mname = online.FAMILIES[fam][eng][0].split(" · ")[0] if fam in online.FAMILIES else ("Nano Banana Pro" if eng == "pro" else "Nano Banana 2.1")
+                path, w, h = imaging.save(buf.getvalue(), stem + ".png", out_dir, "PNG", "%s_v%d_%s%s" % (tag, v + 1, mname.replace(" ", "").replace(".", ""), label_e), limit=16384)
                 meta = {"mode": "create", "preset": job.get("preset"), "view": job.get("view"), "text": words,
                         "source": src_path, "painted": mask is not None, "instant": bool(job.get("instant")),
-                        "prompt": text, "kind": "create", "engine": eng, "online": {"usd": usd1, "credits": cr1, "size": size},
+                        "prompt": text, "kind": "create", "engine": eng, "model": mname, "online": {"usd": usd1, "credits": cr1, "size": size},
                         "made": time.strftime("%Y-%m-%d %H:%M:%S")}
                 _write_meta(path, meta)
                 item = {"path": path, "w": w, "h": h, "name": os.path.basename(path), "preview": imaging.preview(path), "meta": meta}
@@ -1912,6 +1919,7 @@ class Studio:
                         "refs": [{"path": r["path"], "use": u, "desc": r.get("desc") or ""} for r, u in zip(refs, uses)],
                         "prompt": text, "lab": lab or None, "juice": job.get("juice") or 0, "lora": job.get("lora"),
                         "kind": "reference" if mode == "reference" else "create",
+                        "model": _model_name(model_used or model_tag),
                         "made": time.strftime("%Y-%m-%d %H:%M:%S")}
                 if briefs:
                     meta["idea"] = briefs[v % len(briefs)]

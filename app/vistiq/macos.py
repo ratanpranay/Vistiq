@@ -700,6 +700,18 @@ class MacEngine:
 
 WORKER = r"""
 import json, sys, traceback
+# no second Vistiq icon in the Dock for this background helper (Dec 2026)
+try:
+    import ctypes
+    ctypes.cdll.LoadLibrary("/System/Library/Frameworks/AppKit.framework/AppKit")
+    _o = ctypes.cdll.LoadLibrary("/usr/lib/libobjc.dylib")
+    _o.objc_getClass.restype = ctypes.c_void_p; _o.sel_registerName.restype = ctypes.c_void_p
+    _o.objc_msgSend.restype = ctypes.c_void_p; _o.objc_msgSend.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    _app = _o.objc_msgSend(_o.objc_getClass(b"NSApplication"), _o.sel_registerName(b"sharedApplication"))
+    _o.objc_msgSend.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_long]
+    _o.objc_msgSend(_app, _o.sel_registerName(b"setActivationPolicy:"), 2)
+except Exception:
+    pass
 from pathlib import Path
 model_path = sys.argv[1]
 # Same steps as mflux 0.24's own edit command, but the model is loaded once and reused.

@@ -194,7 +194,7 @@
     var miss = t.path && missing[t.path] ? '<div class="b-miss"><b>File missing</b><small>It was moved or deleted</small><span><button type="button" data-miss="find" data-mid="' + t.id + '">Find it</button><button type="button" data-miss="rm" data-mid="' + t.id + '">Remove</button></span></div>' : "";
     var pic = th && th !== "missing" ? '<div class="b-pic"><img data-p="' + esc(t.path) + '" src="' + th + '" alt=""></div>' : '<div class="b-empty">' + (th === "missing" ? "File moved or deleted" : "") + "</div>";
     pic = pic.replace('class="b-pic"', 'class="b-pic" style="height:' + shape(t)[1] + 'px"').replace('class="b-empty"', 'class="b-empty" style="height:' + shape(t)[1] + 'px"');
-    var inf = t.info ? '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" +
+    var inf = t.info ? '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" + (t.info.model ? '<i class="e-m">' + esc(t.info.model) + "</i>" : "") +
       (t.info.text ? "<span>" + esc(t.info.text.length > 140 ? t.info.text.slice(0, 140) + "…" : t.info.text) + "</span>" : "") + "</div>" : "";
     return '<div class="b-tile' + sel + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
       '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.video ? "video" : t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + (t.video ? '<span class="b-play" title="Double-click to play">▶</span>' : "") + miss + badge + inf +
@@ -757,7 +757,7 @@
       var t = byId(id), th = t && thumbs[t.path];
       return '<span class="bn-in' + (i ? "" : " main") + '" draggable="true" data-inid="' + id + '" title="Drag to change the order · ' + (i ? "Reference" : "The picture worked on") + ' · type @' + (i + 1) + ' in the words"><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (i + 1) + '</i><button type="button" data-nin="' + id + '" title="Disconnect">×</button></span>';
     }).join("") + (n.mix ? [0, 1, 2, 3].slice(a.length).map(function (k, j) {     // Mix: empty places for pictures 2–4
-        return '<span class="bn-inadd' + (j ? " ghost" : "") + '" title="Drag a picture (or its +) onto this window to add it">' + (j ? "" : "+") + "<small>@" + (k + 1) + "</small></span>"; }).join("")
+        return '<span class="bn-inadd' + (j ? " ghost" : "") + '" title="Drag a picture (or its +) onto this window to add it">' + "<small>@" + (k + 1) + "</small></span>"; }).join("")
       : (a.length < 4 ? '<span class="bn-inadd" title="Drag the + of another picture onto this window to add it (up to 4)">+</span>' : "")) + "</div>";
   }
   // Typing @ in a window's words: a list of its pictures to pick from (↑ ↓ Enter, or click).
@@ -867,7 +867,7 @@
     h += '<div class="bn-col"><span class="bn-lab">Resolution <small>' + (rl.length ? "lower is cheaper and faster" : "set by this model") + "</small></span>" +
       (rl.length ? seg("nres", rl.map(function (r) { return [r, r]; }), rsel) : '<span class="bn-seg"><button type="button" class="on" disabled>1080p</button></span>') + "</div>";
     if (m && m.sound) h += '<div class="bn-row"><span>Sound</span>' + seg("nas", [["0", "Off"], ["1", "On"]], n.sound ? "1" : "0") + "</div>";
-    if (se && m && !m.end) h += '<div class="bn-err">' + esc(m.label) + " can't use an end frame: pick another model, or From a prompt</div>";
+    if (se && m && !m.end) h += '<div class="bn-est">' + esc(m.label) + " doesn't use an end frame: the start picture is used</div>";
     if (!VKEY) h += '<button type="button" class="ba-key" data-nkey>Add your MuAPI key in Settings to animate</button>';
     var a = ANIMS[n.id];
     if (a && a.state === "run") h += '<div class="bn-prog"><i style="width:' + Math.round((a.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(a.message || "Working") + "</div>";
@@ -880,14 +880,14 @@
     if (!VKEY) { VS().toast("Add your MuAPI key in Settings first"); return; }
     if (!s0 || !s0.path) { VS().toast("Connect a picture first"); return; }
     if (!m) { VS().toast("No video model"); return; }
-    if (se && e0 && !m.end) { VS().toast(m.label + " can't use an end frame"); return; }
+    if (se && e0 && !m.end) e0 = null;       // this model takes the start picture only
     var id = n.id + "_" + Date.now().toString(36);
     ANIMS[n.id] = { state: "run", frac: 0.02, message: "Starting", job: id }; ANIMS[id] = n.id;
     // the tile where the video will land, right of the window, under its earlier results
     var ar = (n.aspect || "").split(":"), vw = s0.w || 1600, vh = ar.length === 2 ? Math.round(vw * ar[1] / ar[0]) : (s0.h || 900);
     var ph = { id: "vw" + id, kind: "upload", vwait: true, name: "Video · " + (n.dur || 5) + " s", w: vw, h: vh, thumb: thumbOf(s0.path), frac: 0.02, made: Date.now() };
-    ph.x = n.x + NODE_W + 70; ph.y = n.y;
-    B.tiles.forEach(function (k) { if (k !== ph && Math.abs(k.x - ph.x) < 40 && k.y + tileH(k) + 30 > ph.y && k.y < ph.y + tileH(ph) + 30) ph.y = k.y + tileH(k) + 30; });
+    var done = B.tiles.filter(function (k) { return k.via === n.id || (k.vwait && k.vnode === n.id); }).length, sw = tileW(ph), sh = tileH(ph);
+    ph.vnode = n.id; ph.x = n.x + NODE_W + 70 + (done % 4) * (sw + 30); ph.y = n.y + Math.floor(done / 4) * (sh + 30);     // rows of 4, like pictures
     B.tiles.push(ph); ANIMS[id + "_tile"] = ph.id; lastHTML = null; render();
     call("studio_animate", { id: id, start: s0.path, end: e0 && e0.path, text: n.text || "", model: m.id, resolution: (m.res || []).indexOf(n.ares) >= 0 ? n.ares : "", duration: n.dur || 5, aspect: n.aspect || "", sound: !!n.sound }).then(function (r) {
       if (!r || !r.ok) { ANIMS[n.id] = { state: "error", message: (r && r.error) || "Couldn't start" }; B.tiles = B.tiles.filter(function (k) { return k.id !== ph.id; }); lastHTML = null; render(); }
@@ -901,7 +901,7 @@
     delete ANIMS[nid]; n.made = (n.made || 0) + 1;
     var src = byId(insOf(n)[0]);
     var t = { id: uid(), kind: "result", video: true, path: d.path, name: d.name, w: d.w, h: d.h, from: src ? src.id : null, via: n.id, made: Date.now(),
-              info: { what: "Animate · " + (d.duration || 5) + " s", eng: n.aeng || "standard", text: (n.text || "").trim() } };
+              info: { what: "Animate · " + (d.duration || 5) + " s", eng: n.aeng || "standard", model: (animModel(n) || {}).label || "", text: (n.text || "").trim() } };
     if (ph) { t.x = ph.x; t.y = ph.y; B.tiles[B.tiles.indexOf(ph)] = t; } else { place(t, src ? src.id : null); B.tiles.push(t); }
     save(); lastHTML = null; render(); VS().toast("Video ready · double-click to play");
   }
@@ -961,12 +961,12 @@
       // the engine as three tiles (Nov 2026: was a plain dropdown)
       var en = nodeEngine(n), up = n.kind === "upscale", k = up ? 1 : (n.vars || 1);
       var opts = [];
-      if (up || VS().S.status.local_ready) opts.push(["", "Local", up ? "Upscale · free" : "<em>Qwen · on your GPU</em>Free"]);
+      if (up || VS().S.status.local_ready) opts.push(["", "Local", up ? "Upscale · free" : "Free"]);
       ["standard", "pro"].forEach(function (e) {
         var fm = !up && oo.families && oo.families[(oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model];
         var cr = fm ? fm[e].credits * k : oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
         var mname = fm ? fm[e].name.replace(/ · .*/, "") : (e === "pro" ? "Nano Banana Pro" : "Nano Banana 2.1");    // which model makes it
-        opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "<em>" + esc(mname) + "</em>") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
+        opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
       });
       // which online picture model (Dec 2026): Nano Banana with a Google key; Seedream or FLUX with a MuAPI key
       var IM = [["nb", "Nano Banana", "Google key"], ["seedream", "Seedream 5.0 Pro", "MuAPI key"], ["flux", "FLUX Kontext · FLUX.2 Pro", "MuAPI key"]];
@@ -1444,6 +1444,10 @@
   function clean(t) { return { kind: t.kind, path: t.path, name: t.name, w: t.w, h: t.h, x: t.x, y: t.y, made: t.made, from: t.from || null, id: t.id, info: t.info || null }; }
   // What made a picture, from its saved details: shown small under the tile when it is selected.
   function infoOf(meta, r) {
+    var i0 = infoOf0(meta, r); if (i0 && meta && meta.model) i0.model = meta.model;
+    return i0;
+  }
+  function infoOf0(meta, r) {
     if (r) return { what: (toolOf(r.n.kind) || ["", "", r.n.kind])[2] + (r.n.kind === "relight" && r.m.light ? " · " + ((LIGHTS.filter(function (l) { return l[0] === r.m.light; })[0] || [])[1] || "") : ""), eng: r.eng || "local", text: r.n.kind === "3d" ? (r.m.view || "front-left").replace("-", " ") + " view" : (r.m.text || "").trim() };
     if (!meta) return null;
     var what = meta.kind === "upscale" ? "Upscale" : meta.view ? "3D view" : meta.instant ? "Instant render" : meta.painted ? "Edit of an area" : "Create";

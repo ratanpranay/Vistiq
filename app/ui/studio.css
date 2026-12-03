@@ -2048,3 +2048,8 @@ select.vs-sel-open{border-color:#6d5df5!important;box-shadow:0 0 0 3px rgba(109,
 .b-acts button small{color:#9aa0b0}.b-acts .ba-ic{color:#6d5df5}
 .bn-engs button small em{display:block;font-style:normal;color:#5b5f6e;font-size:10.5px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bn-engs button.on small em{color:#4c3fd1}
+
+.b-info i.e-m{background:#f1f2f6;color:#4a4e5c}
+/* video player: always fits the window; the note readable (Dec 2026) */
+.bv-box video{max-width:calc(100vw - 120px);max-height:calc(100vh - 170px);width:auto;height:auto}
+.bv-bar span{background:rgba(20,22,32,.75);color:#fff;padding:8px 12px;border-radius:9px}

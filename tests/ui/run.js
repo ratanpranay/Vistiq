@@ -1647,7 +1647,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("frame pictures can't be dragged out as files", await p.evaluate(() => [...document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr img')].every((i) => i.getAttribute("draggable") === "false")), "");
     await p.click('.b-node[data-nid="nA"] [data-nae="pro"]'); await p.waitForTimeout(80);
     check("Pro lists its own models; an end frame on a model without one is flagged", await p.evaluate(() =>
-      document.querySelector('.b-node[data-nid="nA"] [data-nmodel]').value === "kling-26" && !!document.querySelector('.b-node[data-nid="nA"] .bn-err')), "");
+      document.querySelector('.b-node[data-nid="nA"] [data-nmodel]').value === "kling-26" && /end frame/.test(document.querySelector('.b-node[data-nid="nA"]').textContent)), "");
     await p.close();
   }
   await browser.close();
