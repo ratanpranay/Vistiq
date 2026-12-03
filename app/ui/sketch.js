@@ -80,7 +80,8 @@
     wireCatcher();
     var oldp = document.getElementById("sk-panel"); if (oldp) oldp.remove();
     var oldBar = document.getElementById("sk-bar"); if (oldBar) oldBar.remove();
-    view.insertAdjacentHTML("beforeend", toolbarHTML() + '<div class="sk-panel" id="sk-panel"></div>' + optsHTML());
+    view.insertAdjacentHTML("beforeend", toolbarHTML() + '<div class="sk-panel" id="sk-panel"></div><div class="sk-orow" id="sk-orow">' + optsHTML() + "</div>");
+    if (window.VSShell && window.VSShell.boardBtn) window.VSShell.boardBtn();
     // Nov 27 2026: Layers live in Create's right panel
     var home = document.getElementById("c-layers"); if (home && view.id === "c-view") home.appendChild(document.getElementById("sk-panel"));
     wireToolbar();

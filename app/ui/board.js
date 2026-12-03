@@ -191,8 +191,8 @@
     var inf = t.info ? '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" +
       (t.info.text ? "<span>" + esc(t.info.text.length > 140 ? t.info.text.slice(0, 140) + "…" : t.info.text) + "</span>" : "") + "</div>" : "";
     return '<div class="b-tile' + sel + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
-      '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + miss + badge + inf +
-      (t.path ? '<button type="button" class="b-port" data-port="' + t.id + '" title="Drag out for Refine, Relight, Variations, 3D views, Upscale"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>' : "") + "</div>";
+      '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.video ? "video" : t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + (t.video ? '<span class="b-play" title="Double-click to play">▶</span>' : "") + miss + badge + inf +
+      (t.path && !t.video ? '<button type="button" class="b-port" data-port="' + t.id + '" title="Drag out for Refine, Relight, Variations, 3D views, Upscale"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>' : "") + "</div>";
   }
 
   function linksSVG() {
@@ -538,6 +538,7 @@
   var boardUps = {};
   function upNorm(x) { return String(x || "").replace(/\\/g, "/").toLowerCase(); }
   function open(t) {
+    if (t && (t.video || /\.mp4$/i.test(t.path || ""))) { playVideo(t); return; }
     var V = VS(), S = V.S;
     // an upscaled picture opens with the before / after slider and the magnifier; Esc goes on to Create
     if (t.kind !== "live" && t.path && t.info && t.info.what === "Upscale" && window.VUpscale && window.VUpscale.select) {
@@ -564,7 +565,7 @@
   var TOOLS = [
     ["refine", "✎", "Refine", "words · an area", "change"], ["relight", "☀", "Relight", "", "change"],
     ["variations", "✦", "Variations", "new designs", "change"], ["mix", "◐", "Mix", "2–4 pictures · Q", "change"],
-    ["3d", "⬡", "3D views", "", "make"], ["upscale", "↑", "Upscale", "", "make"],
+    ["3d", "⬡", "3D views", "", "make"], ["animate", "▶", "Animate", "video", "make"], ["upscale", "↑", "Upscale", "", "make"],
     ["ps", "Ps", "Send to Photoshop", "", "do"], ["open", "⤢", "Open in Create", "", "do"]
   ];
   // Studio words these into interior or exterior lighting, a different light direction for each variation.
@@ -651,7 +652,13 @@
   function connect(n, t) {
     if (!n || !t || !t.path) return;
     var a = insOf(n);
-    if (!MULTI[n.kind]) { snap(); n.ins = [t.id]; n.from = t.id; }
+    if (n.kind === "animate") {
+      if (a.indexOf(t.id) >= 0) return;
+      snap(); n.ins = a.length >= 2 ? [a[0], t.id] : a.concat([t.id]); n.from = n.ins[0];
+      if (n.ins.length > 1) n.amode = "se";
+      VS().toast(n.ins.length > 1 ? "Connected as the end frame" : "Connected as the start frame");
+    }
+    else if (!MULTI[n.kind]) { snap(); n.ins = [t.id]; n.from = t.id; }
     else if (a.indexOf(t.id) >= 0) { VS().toast("That picture is already in this window (@" + (a.indexOf(t.id) + 1) + ")"); return; }
     else if (a.length >= 4) { VS().toast("Four pictures at most: disconnect one first (×)"); return; }
     else { snap(); n.ins = a.concat([t.id]); n.from = n.ins[0]; VS().toast("Connected as @" + n.ins.length + " · use @" + n.ins.length + " in the words"); }
@@ -814,6 +821,75 @@
   function seg(attr, list, on) {
     return '<span class="bn-seg">' + list.map(function (o) { return '<button type="button" data-' + attr + '="' + o[0] + '"' + (String(on) === String(o[0]) ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</span>";
   }
+  // Animate (Dec 2026): a picture, or a start and an end picture, to a short video. Online only (MuAPI).
+  var VMODELS = null, VKEY = false, ANIMS = {};
+  function vinfo() {
+    if (VMODELS === null) { VMODELS = []; call("studio_video_info").then(function (r) { if (r) { VMODELS = r.models || []; VKEY = !!r.key; renderNodes(); } }); }
+    return VMODELS;
+  }
+  function animModel(n) {
+    var eng = n.aeng || "standard", list = vinfo().filter(function (m) { return m.engine === eng; });
+    return list.filter(function (m) { return m.id === n.amodel; })[0] || list[0] || null;
+  }
+  function animHTML(n) {
+    var ins = insOf(n), se = (n.amode || (ins.length > 1 ? "se" : "p")) === "se", m = animModel(n), eng = n.aeng || "standard";
+    var fr = function (id, lab) { var t = id && byId(id), th = t && thumbOf(t.path);
+      return '<div class="ba-fr' + (t ? " on" : "") + '">' + (th ? '<img src="' + th + '" alt="">' : "<span>" + (lab === "End" ? "＋ end frame<br><small>drag a 2nd picture's + here</small>" : "＋") + "</span>") +
+        "<em>" + lab + "</em>" + (t ? '<button type="button" data-nin="' + id + '" title="Disconnect">×</button>' : "") + "</div>"; };
+    var h = seg("nam", [["se", "Start → End"], ["p", "From a prompt"]], se ? "se" : "p");
+    h += '<div class="ba-frs">' + fr(ins[0], "Start") + (se ? '<i class="ba-arr"></i>' + fr(ins[1], "End") : "") + "</div>";
+    h += ntArea(n, 2, se ? "The motion between them, e.g. slow push-in as the sun sets" : "Describe the video, e.g. slow orbit round the seats, soft daylight");
+    h += '<div class="bn-col"><span class="bn-lab">Duration</span>' + seg("nad", [[5, "5 s"], [10, "10 s"]], n.dur || 5) + "</div>";
+    h += '<div class="bn-col"><span class="bn-lab">Aspect</span>' + seg("nar", [["", "Auto"], ["16:9", "16:9"], ["9:16", "9:16"], ["1:1", "1:1"]], n.aspect || "") + "</div>";
+    h += '<div class="bn-eng"><span class="bn-lab">Engine <small>video runs online</small></span><div class="bn-engs">' +
+      [["standard", "Standard"], ["pro", "Pro"]].map(function (e) { return '<button type="button" data-nae="' + e[0] + '"' + (eng === e[0] ? ' class="on"' : "") + "><b>" + e[1] + "</b><small>" +
+        (vinfo().filter(function (x) { return x.engine === e[0]; }).map(function (x) { return x.label.split(" ")[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" · ") || "…") + "</small></button>"; }).join("") + "</div></div>";
+    var ml = vinfo().filter(function (x) { return x.engine === eng; });
+    h += '<div class="bn-col"><span class="bn-lab">Model</span><select class="ba-sel" data-nmodel>' + ml.map(function (x) {
+      return '<option value="' + x.id + '"' + (m && m.id === x.id ? " selected" : "") + ">" + esc(x.label) + (x.end ? "" : " · no end frame") + "</option>"; }).join("") + "</select></div>";
+    if (m && m.sound) h += '<div class="bn-row"><span>Sound</span>' + seg("nas", [["0", "Off"], ["1", "On"]], n.sound ? "1" : "0") + "</div>";
+    if (se && m && !m.end) h += '<div class="bn-err">' + esc(m.label) + " can't use an end frame: pick another model, or From a prompt</div>";
+    if (!VKEY) h += '<button type="button" class="ba-key" data-nkey>Add your MuAPI key in Settings to animate</button>';
+    var a = ANIMS[n.id];
+    if (a && a.state === "run") h += '<div class="bn-prog"><i style="width:' + Math.round((a.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(a.message || "Working") + "</div>";
+    else if (a && a.state === "error") h += '<div class="bn-err">' + esc(a.message) + "</div>";
+    else if (m) h += '<div class="bn-est">' + (eng === "pro" ? "Pro" : "Standard") + " · " + (n.dur || 5) + " s · about $" + (m.usd5 * (n.dur || 5) / 5).toFixed(2) + " · 1–3 min</div>";
+    return h;
+  }
+  function animRun(n) {
+    var ins = insOf(n), s0 = byId(ins[0]), se = (n.amode || (ins.length > 1 ? "se" : "p")) === "se", e0 = se ? byId(ins[1]) : null, m = animModel(n);
+    if (!VKEY) { VS().toast("Add your MuAPI key in Settings first"); return; }
+    if (!s0 || !s0.path) { VS().toast("Connect a picture first"); return; }
+    if (!m) { VS().toast("No video model"); return; }
+    if (se && e0 && !m.end) { VS().toast(m.label + " can't use an end frame"); return; }
+    var id = n.id + "_" + Date.now().toString(36);
+    ANIMS[n.id] = { state: "run", frac: 0.02, message: "Starting", job: id }; ANIMS[id] = n.id; renderNodes();
+    call("studio_animate", { id: id, start: s0.path, end: e0 && e0.path, text: n.text || "", model: m.id, duration: n.dur || 5, aspect: n.aspect || "", sound: !!n.sound }).then(function (r) {
+      if (!r || !r.ok) { ANIMS[n.id] = { state: "error", message: (r && r.error) || "Couldn't start" }; renderNodes(); }
+    });
+  }
+  function animEvent(d) {
+    var nid = ANIMS[d.id], n = nid && nodeById(nid); if (!n) return;
+    if (d.state === "run") { ANIMS[nid] = { state: "run", frac: d.frac, message: d.message, job: d.id }; renderNodes(); return; }
+    if (d.state === "error") { ANIMS[nid] = { state: "error", message: d.message }; renderNodes(); VS().toast(d.message); return; }
+    delete ANIMS[nid]; n.made = (n.made || 0) + 1;
+    var src = byId(insOf(n)[0]);
+    var t = { id: uid(), kind: "result", video: true, path: d.path, name: d.name, w: d.w, h: d.h, from: src ? src.id : null, via: n.id, made: Date.now(),
+              info: { what: "Animate · " + (d.duration || 5) + " s", eng: n.aeng || "standard", text: (n.text || "").trim() } };
+    place(t, src ? src.id : null);
+    B.tiles.push(t); save(); lastHTML = null; render(); VS().toast("Video ready · double-click to play");
+  }
+  function playVideo(t) {
+    var old = document.getElementById("b-video"); if (old) old.remove();
+    var el = document.createElement("div"); el.id = "b-video"; el.className = "b-compare";
+    el.innerHTML = '<button type="button" class="x" title="Close (Esc)">×</button><div class="bv-box"><div class="bv-wait">Loading…</div></div>';
+    document.body.appendChild(el);
+    call("studio_video_data", t.path).then(function (src) {
+      var box = el.querySelector(".bv-box"); if (!box) return;
+      box.innerHTML = src ? '<video src="' + src + '" controls autoplay loop playsinline></video>' : '<div class="bv-wait">Couldn\'t open the video</div>';
+    });
+    el.addEventListener("click", function (e) { if (e.target === el || e.target.closest(".x")) el.remove(); });
+  }
   function nodeHTML(n) {
     var tl = (n.mix && toolOf("mix")) || toolOf(n.kind) || ["", "•", n.kind], body = "", label = "Run", can = true;
     var vars = '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars) + "</div>";
@@ -840,12 +916,14 @@
           '<label class="bn-sl"><span>Distance</span><input type="range" min="-1" max="1" step="0.1" data-n3d value="' + (n.dist || 0) + '"><em>' + (n.dist || 0) + "</em></label>" +
           '<div class="bn-col"><span class="bn-lab">Lens</span>' + seg("nlens", [["wide", "Wide"], ["normal", "Normal"], ["tele", "Tele"]], n.lens || "normal") + "</div></div>" : "");
       label = "Make view";
+    } else if (n.kind === "animate") {
+      body = animHTML(n); label = "Animate";
     } else if (n.kind === "upscale") {
       body = '<div class="bn-row"><span>Size</span>' + seg("nu", UPS, n.scale) + "</div>";
       label = "Upscale";
     }
     var oo = VS().S.status && VS().S.status.online;
-    if (oo && oo.on) {
+    if (oo && oo.on && n.kind !== "animate") {
       // the engine as three tiles (Nov 2026: was a plain dropdown)
       var en = nodeEngine(n), up = n.kind === "upscale", k = up ? 1 : (n.vars || 1);
       var opts = [];
@@ -863,6 +941,7 @@
         (nrun ? nrun + (nrun > 1 ? " runs" : " run") + " making" : "") + (nrun && n.waiting ? " · " : "") + (n.waiting ? n.waiting + " waiting for Local" : "") + "</div>" :
       n.busy ? '<div class="bn-prog"><i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(n.status || "Working") + "</div>" :
       (n.err ? '<div class="bn-err">' + esc(n.err) + "</div>" : '<div class="bn-est">' + esc(nodeEta(n)) + "</div>");
+    if (n.kind === "animate") st = "";      // its own progress and cost line
     var done = (n.made || 0) > 0;
     return '<div class="b-node' + (n.busy ? " busy" : "") + (B.selNode === n.id ? " sel" : "") + '" data-nid="' + n.id + '" style="left:' + n.x + "px;top:" + n.y + "px;width:" + NODE_W + 'px">' +
       '<div class="bn-h" data-nh="' + n.id + '"><button type="button" class="bn-back" data-nback title="Back to the tools (pick another)"' + (n.busy ? " disabled" : "") + '>‹</button><span class="bn-ic">' + tl[1] + "</span><b>" + tl[2] +
@@ -1440,6 +1519,10 @@
       }
     });
     root.addEventListener("change", function (e) {
+      if (e.target.hasAttribute && e.target.hasAttribute("data-nmodel")) {
+        var na = nodeById(e.target.closest(".b-node").getAttribute("data-nid")); if (na) { na.amodel = e.target.value; save(); renderNodes(); }
+        return;
+      }
       if (e.target.hasAttribute && e.target.hasAttribute("data-ne")) {
         var nn = nodeById(e.target.closest(".b-node").getAttribute("data-nid")); if (nn) { nn.engine = e.target.value; save(); renderNodes(); }
       }
@@ -1537,6 +1620,7 @@
             var ta = nb.closest(".b-node").querySelector("textarea"); if (ta) { ta.focus(); ta.classList.remove("bn-need"); void ta.offsetWidth; ta.classList.add("bn-need"); }
             VS().toast("Write what to change first, e.g. matte black wheels"); return;
           }
+          if (n.kind === "animate") { animRun(n); return; }
           nodeRun(n);
         }
         else if (nb.hasAttribute("data-nv")) n.vars = +nb.getAttribute("data-nv");
@@ -1547,6 +1631,12 @@
         else if (nb.hasAttribute("data-nlens")) n.lens = nb.getAttribute("data-nlens");
         else if (nb.hasAttribute("data-nu")) n.scale = nb.getAttribute("data-nu");
         else if (nb.hasAttribute("data-neng")) n.engine = nb.getAttribute("data-neng");
+        else if (nb.hasAttribute("data-nam")) n.amode = nb.getAttribute("data-nam");
+        else if (nb.hasAttribute("data-nad")) n.dur = +nb.getAttribute("data-nad");
+        else if (nb.hasAttribute("data-nar")) n.aspect = nb.getAttribute("data-nar");
+        else if (nb.hasAttribute("data-nae")) { n.aeng = nb.getAttribute("data-nae"); n.amodel = ""; }
+        else if (nb.hasAttribute("data-nas")) n.sound = nb.getAttribute("data-nas") === "1";
+        else if (nb.hasAttribute("data-nkey")) { VS().go("settings"); return; }
         save(); renderNodes(); return;
       }
       var mx = e.target.closest("#b-mix");
@@ -1802,7 +1892,7 @@
   function addFrom(info, fromId) { return add(info, byId(fromId) ? fromId : null); }
   function addAndOpen(info) { var t = add(info, null); if (t) open(t); return t; }
 
-  window.VSBoard = { load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, open: function (id) { var t = byId(id); if (t) open(t); },
+  window.VSBoard = { load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
                      _state: function () { return B; }, _runs: function () { return RUNS; },
     isBoardUp: function (it) { return !!(it && (boardUps[upNorm(it.path)])); },
     unmarkUp: function (pa) { delete boardUps[upNorm(pa)]; },

@@ -1504,6 +1504,12 @@
       var a = b.getAttribute("data-su");
       if (a === "code-lic" || a === "code-ff") { S.codeOpen = a === "code-lic" ? "lic" : "ff"; S.codeMsg = ""; render(); return; }
       if (a === "code-ok") { var ci = document.querySelector("[data-wcode]"); if (ci && ci.value.trim()) { try { localStorage.setItem("vs.code", ci.value.trim()); } catch (x) {} S.codeMsg = "Thanks — kept. During the test phase everything is free, so you can start right away."; S.codeOpen = ""; render(); } return; }
+      if (a === "mu-add" || a === "mu-remove") {
+        var mk = document.querySelector("[data-mukey]"), mkey = a === "mu-add" && mk ? mk.value.trim() : "";
+        if (a === "mu-add" && !mkey) { toast("Paste your MuAPI key first"); return; }
+        api().studio_video_key(mkey).then(function () { S.vkey = !!mkey; toast(mkey ? "Video key added" : "Video key removed"); if (window.VSBoard && window.VSBoard.videoReset) window.VSBoard.videoReset(); render(); });
+        return;
+      }
       if (a === "nb-add") {
         var kin = document.querySelector('[data-nbkey]:not([hidden])'), key = kin ? kin.value.trim() : "";
         if (!key) { S.nbMsg = "Paste your key first."; render(); return; }
@@ -2955,6 +2961,11 @@
         '<small class="s-ocg">No key yet? <button type="button" class="s-link" data-su="nb-guide">Get one at aistudio.google.com</button> › sign in › Get API key (2 minutes, needs billing set up at Google for image models).</small>';
     }
     if (S.nbMsg) h += '<div class="s-err">' + esc(S.nbMsg) + "</div>";
+    // Animate on the board (Dec 2026): video runs online through MuAPI (Seedance, Kling)
+    if (S.vkey === undefined) { S.vkey = null; if (api() && api().studio_video_info) api().studio_video_info().then(function (r) { S.vkey = !!(r && r.key); render(); }); }
+    h += '<div class="s-ocr"><span>Video key</span>' + (S.vkey ? '<code>MuAPI</code><span class="s-ok">✓ Added</span><button type="button" class="s-btn" data-su="mu-remove">Remove</button>' :
+      '<input type="password" data-mukey placeholder="MuAPI key for Animate (Seedance, Kling)" autocomplete="off"><button type="button" class="s-btn p" data-su="mu-add">Add</button>') + "</div>" +
+      (S.vkey ? "" : '<small class="s-ocg">Animate on the board makes videos online. Get a key at muapi.ai › Access keys (MuAPI bills you per video).</small>');
     return h + "</div>";
   }
   function plusCard() {
@@ -3321,6 +3332,7 @@
       }
       if (kind === "studio-sent") { toast(data.message); return; }
       if (kind === "studio-online") { if (S.status && S.status.online) S.status.online.usage = data.usage; statsLoop(); render(); return; }
+      if (kind === "studio-anim") { if (window.VSBoard && window.VSBoard.animEvent) window.VSBoard.animEvent(data); return; }
       if (kind === "studio-sel") { S.psSel = data.on ? data : null; render(); return; }
       if (kind === "studio-note") { S.create.note = data.message; render(); return; }
       if (kind === "studio-engine") S.engine = data;

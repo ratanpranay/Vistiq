@@ -919,6 +919,8 @@ class Api:
                 pass
         try:
             path = self._app.studio.real_path(path)
+            if path.lower().endswith(".mp4"):          # a video tile shows its first frame (saved beside it)
+                path = path + ".jpg"
             if not os.path.isfile(path):
                 return None
             return imaging.preview_small(path)
@@ -971,6 +973,59 @@ class Api:
 
     def studio_run(self, job):
         return self._app.studio.run(job)
+
+    # -- Animate (Dec 2026): video online through MuAPI ------------------------------------------
+
+    def studio_video_key(self, key):
+        """Add (or, with "", remove) the MuAPI key used for Animate."""
+        key = (key or "").strip()
+        self._app.settings.set("mu_key", key)
+        return {"ok": True}
+
+    def studio_video_info(self):
+        from . import video
+        return {"key": bool(self._app.settings.get("mu_key")), "models": video.models()}
+
+    def studio_video_data(self, path):
+        from . import video
+        try:
+            return video.data_url(self._app.studio.real_path(path))
+        except Exception as exc:
+            log.warning("video read failed: %s", exc)
+            return None
+
+    def studio_animate(self, spec):
+        """spec: id, start, end, text, model, duration, aspect, sound. Events: studio-anim {id, state, frac, ...}."""
+        from . import video, studio
+        st = self._app.settings
+        key = st.get("mu_key") or ""
+        jid = spec.get("id") or uuid.uuid4().hex[:8]
+        emit = self._app.studio.emit
+        if not key:
+            return {"ok": False, "error": "Add your MuAPI key in Settings to animate"}
+
+        def run():
+            try:
+                start = self._app.studio.real_path(spec["start"])
+                end = self._app.studio.real_path(spec["end"]) if spec.get("end") else None
+                stem = os.path.splitext(os.path.basename(start))[0][:40]
+                out = os.path.join(studio.outputs_dir(st), "Video", "%s_anim_%s.mp4" % (stem, time.strftime("%Y%m%d_%H%M%S")))
+                video.run(key, dict(spec, start=start, end=end), out,
+                          lambda f, m: emit("studio-anim", {"id": jid, "state": "run", "frac": f, "message": m}))
+                from PIL import Image, ImageOps
+                im = ImageOps.exif_transpose(Image.open(start)).convert("RGB")
+                im.thumbnail((1600, 1600)); im.save(out + ".jpg", "JPEG", quality=90)
+                w, h = im.size
+                ar = spec.get("aspect")
+                if ar in video.ASPECTS:
+                    a, b = [int(x) for x in ar.split(":")]; h = round(w * b / a)
+                emit("studio-anim", {"id": jid, "state": "done", "path": out, "name": os.path.basename(out), "w": w, "h": h,
+                                     "model": spec.get("model"), "duration": spec.get("duration")})
+            except Exception as exc:
+                log.exception("animate failed")
+                emit("studio-anim", {"id": jid, "state": "error", "message": str(exc)})
+        threading.Thread(target=run, daemon=True).start()
+        return {"ok": True, "id": jid}
 
     def studio_snap(self, path, shape, out_w, out_h):
         """A drawn selection snapped to the object it covers, or {"mask": None} to keep it as drawn."""

@@ -2000,3 +2000,22 @@ body.vs-shell.vs-studio #p-create .sk-opts{top:-38px}
 body.vs-shell.vs-studio #p-create .s-top{pointer-events:none}body.vs-shell.vs-studio #p-create .s-top>*{pointer-events:auto}
 #support{z-index:500}
 #p-projects .pj-top{margin:0 auto 14px!important;width:100%;box-sizing:border-box}
+/* tool options + Board, side by side above the canvas (Dec 2026) */
+.sk-orow{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:11;white-space:nowrap}
+body.vs-shell.vs-studio #p-create .sk-orow{top:-38px}
+.sk-orow .sk-opts,body.vs-shell.vs-studio #p-create .sk-orow .sk-opts{position:static;transform:none;top:auto;left:auto}
+.sk-orow #vs-toboard{position:static;height:38px;padding:0 16px;border:0;border-radius:11px;background:#6d5df5;color:#fff;font:600 12.5px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 16px rgba(14,16,32,.1)}
+.sk-orow #vs-toboard:hover{background:#5b4be6}.sk-orow #vs-toboard[hidden]{display:none}
+/* Animate node (Dec 2026) */
+.ba-frs{display:flex;align-items:center;gap:8px;margin:10px 0}
+.ba-fr{position:relative;flex:1;height:72px;border-radius:10px;background:#f3f4f8;border:1.5px dashed #d2d5de;display:grid;place-items:center;overflow:hidden;color:#9aa0b0;font-size:11px;text-align:center;line-height:1.3}
+.ba-fr small{font-size:10px}.ba-fr.on{border:2px solid #6d5df5}.ba-fr img{width:100%;height:100%;object-fit:cover}
+.ba-fr em{position:absolute;left:5px;top:5px;background:#6d5df5;color:#fff;font-style:normal;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px}
+.ba-fr button{position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:1;cursor:pointer}
+.ba-arr{width:18px;height:2px;background:#c9c2ff;flex:none}
+.ba-sel{width:100%;height:34px;border:1px solid #e3e5ec;border-radius:9px;padding:0 8px;font:inherit;background:#fff}
+.ba-key{width:100%;margin-top:8px;padding:8px;border-radius:9px;border:1px dashed #6d5df5;background:#faf9ff;color:#5b4ce0;font:inherit;font-size:12px;cursor:pointer}
+.bn-lab small{color:#9aa0b0;font-weight:400;margin-left:4px}
+.b-play{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;font-size:16px;color:#14161f;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
+.bv-box{position:absolute;inset:60px;display:grid;place-items:center}.bv-box video{max-width:100%;max-height:100%;border-radius:14px;background:#000}
+.bv-wait{color:#fff}

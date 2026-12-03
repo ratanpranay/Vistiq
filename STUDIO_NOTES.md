@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.9.1
+- New: Animate on the board (node menu › Make from it). Start → End or From a prompt; 5 or 10 s; aspect; Standard (Seedance) or Pro (Kling, Seedance 1080p); sound. Runs online with your MuAPI key (Settings › Your own key › Video key). The video lands as a tile: double-click to play.
+- The Board button sits beside the tool options above the canvas.
+
 ## 0.9.0
 - Board: drag the + out with several pictures selected and they all connect (@1, @2…).
 - Box-select keeps the order you picked pictures in.

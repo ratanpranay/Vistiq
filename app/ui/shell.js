@@ -334,10 +334,10 @@
   }
   // Board: a purple button beside the brush options, where it used to be.
   function boardBtn(on) {
-    var nav = document.querySelector("#vs-top .vs-menus"), b = $("vs-toboard");
+    var nav = document.getElementById("sk-orow") || document.querySelector("#vs-top .vs-menus"), b = $("vs-toboard");   // beside the tool options (Dec 2026)
     if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "vs-toboard"; b.innerHTML = "▦ Board"; b.title = "Back to the board"; b.addEventListener("click", function () { V().go("board"); }); }
     if (nav && b.parentNode !== nav) nav.appendChild(b);
-    b.hidden = !on;
+    if (on !== undefined) b.hidden = !on;
   }
   // Shortcuts: F1 / F2 flip the view, Tab hides the panels, Ctrl T transform, Ctrl G group.
   document.addEventListener("keydown", function (e) {
@@ -353,7 +353,7 @@
   }, true);
   var t0 = setInterval(function () { if (window.VS && window.VS.S && document.body.classList.contains("studio")) { build(); clearInterval(t0); } }, 100);
   setInterval(function () { if (built) sync(); }, 400);
-  window.VSShell = { sync: sync, act: act };
+  window.VSShell = { sync: sync, act: act, boardBtn: boardBtn };
 })();
 // Dec 2026: an upscale started anywhere shows on its picture: a scan on the board tile, a small bar on the Canvas.
 (function () {

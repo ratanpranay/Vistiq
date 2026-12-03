@@ -1603,6 +1603,33 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("new pictures keep clear of tool windows", ok, "");
     await p.close();
   }
+  // Dec 2026: Animate — start and end frames, settings, a video tile comes back.
+  {
+    const p = await open(browser, null, { board: true });
+    await p.evaluate(() => { const api = window.pywebview.api;
+      api.studio_video_info = () => Promise.resolve({ key: true, models: [{ id: "seedance-fast", engine: "standard", label: "Seedance 1.5 Fast", end: true, sound: true, usd5: 0.26 },
+        { id: "kling-26", engine: "pro", label: "Kling 2.6 Pro", end: false, sound: true, usd5: 0.7 }] });
+      api.studio_animate = (s) => { window.__anim = s; return Promise.resolve({ ok: true, id: s.id }); };
+      window.VSBoard.addImages([{ path: "C:/v/a.png", name: "a.png", w: 1600, h: 900, preview: "" }, { path: "C:/v/b.png", name: "b.png", w: 1600, h: 900, preview: "" }]);
+      const st = window.VSBoard._state(), ts = st.tiles.filter((t) => /C:\/v\//.test(t.path || ""));
+      st.nodes = st.nodes || []; st.nodes.push({ id: "nA", kind: "animate", x: 900, y: 100, ins: [ts[0].id, ts[1].id], from: ts[0].id, text: "push in" }); window.VSBoard.render(); });
+    await p.waitForTimeout(200);
+    check("Animate shows Start and End frames", await p.evaluate(() => document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr.on').length === 2), "");
+    await p.click('.b-node[data-nid="nA"] [data-nad="10"]'); await p.click('.b-node[data-nid="nA"] [data-nar="9:16"]');
+    await p.click('.b-node[data-nid="nA"] [data-nas="1"]');
+    await p.click('.b-node[data-nid="nA"] [data-nr]'); await p.waitForTimeout(150);
+    check("Animate sends start, end, duration, aspect, model, sound", await p.evaluate(() => { const a = window.__anim;
+      return !!a && a.start === "C:/v/a.png" && a.end === "C:/v/b.png" && a.duration === 10 && a.aspect === "9:16" && a.model === "seedance-fast" && a.sound === true && a.text === "push in"; }),
+      await p.evaluate(() => JSON.stringify(window.__anim)));
+    await p.evaluate(() => window.vistiq.event("studio-anim", { id: window.__anim.id, state: "done", path: "C:/v/out.mp4", name: "out.mp4", w: 1280, h: 720, duration: 10 }));
+    await p.waitForTimeout(150);
+    check("the video lands as a tile with a play mark", await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((x) => x.path === "C:/v/out.mp4");
+      return !!t && t.video && !!document.querySelector('.b-tile[data-id="' + t.id + '"] .b-play'); }), "");
+    await p.click('.b-node[data-nid="nA"] [data-nae="pro"]'); await p.waitForTimeout(80);
+    check("Pro lists its own models; an end frame on a model without one is flagged", await p.evaluate(() =>
+      document.querySelector('.b-node[data-nid="nA"] [data-nmodel]').value === "kling-26" && !!document.querySelector('.b-node[data-nid="nA"] .bn-err')), "");
+    await p.close();
+  }
   await browser.close();
   console.log(failed ? failed + " screen test(s) failed" : "all screen tests passed");
   process.exit(failed ? 1 : 0);
