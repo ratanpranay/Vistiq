@@ -1998,3 +1998,5 @@ body.vs-shell #vs-vmenu:not([hidden]){left:10px;top:44px;bottom:auto}
 #vs-keys kbd{font:500 11px/1 inherit;font-family:inherit;background:#f3f4f8;border:1px solid #e3e5ec;border-radius:5px;padding:3px 6px;color:#4a4e5c}
 body.vs-shell.vs-studio #p-create .sk-opts{top:-38px}
 body.vs-shell.vs-studio #p-create .s-top{pointer-events:none}body.vs-shell.vs-studio #p-create .s-top>*{pointer-events:auto}
+#support{z-index:500}
+#p-projects .pj-top{margin:0 auto 14px!important;width:100%;box-sizing:border-box}

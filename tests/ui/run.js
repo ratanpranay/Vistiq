@@ -1308,7 +1308,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.waitForTimeout(500);
     await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(200);
     check("projects: My board shows with its pictures", /My board/.test(await p.text("#pj-grid")) && /2 pictures/.test(await p.text("#pj-grid")), await p.text("#pj-grid"));
-    await p.click(".pj-new"); await p.waitForTimeout(100);
+    await p.click(".pj-top [data-pj=new]"); await p.waitForTimeout(100);
     await p.fill("#pj-name", "SUV exterior"); await p.keyboard.press("Enter"); await p.waitForTimeout(400);
     check("projects: a new project opens on its own empty board", /SUV exterior/.test(await p.text("#b-title")) && (await p.evaluate(() => window.VSBoard._state().tiles.filter((t) => t.path).length)) === 0, await p.text("#b-title"));
     // copy two tiles in My board, paste in the new project
@@ -1333,7 +1333,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("projects: Move takes it out of this project and into the other", await p.evaluate(() => window.VSBoard._state().tiles.filter((t) => t.path).length === 1 && window.__boards.p1.tiles.filter((t) => t.path).length === 2), "");
     // delete → Trash → restore; the only project can go too
     await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(200);
-    check("projects: New project opens a floating window", await (async () => { await p.click(".pj-new"); await p.waitForTimeout(100); const v = await p.isVisible("#pj-modal"); await p.keyboard.press("Escape"); await p.waitForTimeout(80); return v && !(await p.isVisible("#pj-modal")); })(), "");
+    check("projects: New project opens a floating window", await (async () => { await p.click(".pj-top [data-pj=new]"); await p.waitForTimeout(100); const v = await p.isVisible("#pj-modal"); await p.keyboard.press("Escape"); await p.waitForTimeout(80); return v && !(await p.isVisible("#pj-modal")); })(), "");
     await p.click('#pj-grid [data-pid="p1"]', { button: "right" }); await p.waitForTimeout(100);
     await p.click('.s-pop [data-p="del"]'); await p.waitForTimeout(300);
     check("projects: Move to Trash takes it off the Projects page", !/SUV exterior/.test(await p.text("#pj-grid")), await p.text("#pj-grid"));

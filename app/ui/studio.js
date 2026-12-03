@@ -574,7 +574,7 @@
       return '<div class="pj-card' + (pr.id === cur ? " cur" : "") + '" data-pid="' + esc(pr.id) + '"><div class="pj-col n' + cov.length + '">' + pics + "</div>" +
         '<div class="pj-meta"><b data-pj="name">' + esc(pr.name) + "</b><small>" + pr.count + " picture" + (pr.count === 1 ? "" : "s") + " · edited " + ago(pr.edited) + "</small></div>" +
         '<button type="button" class="pj-more" data-pj="more" title="Rename, delete">⋯</button></div>';
-    }).join("") + '<button type="button" class="pj-card pj-new" data-pj="new"><i>＋</i>New project</button></div>';
+    }).join("") + '</div>';
     if (g.getAttribute("data-h") !== h) { g.innerHTML = h; g.setAttribute("data-h", h); }
     pumpThumbs();
   }
