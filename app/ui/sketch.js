@@ -320,7 +320,7 @@
       "<hr>" + it("magic", "magic", 'Magic eraser<span class="ai">AI</span>', T.eraser === "magic", "", "Paint over an object: it disappears and the background fills in");
     else if (k === "sel") html = '<div class="ttl">Selection · the area Create changes</div>' + Object.keys(SEL).map(function (s) { return it(s, s, SEL[s][0] + (s === "object" ? '<span class="ai">AI</span>' : ""), T.selTool === s, SEL[s][1], SEL[s][2]); }).join("") +
       (V().S.create.src && V().S.create.src.live ? "<hr>" + it("pssel", "", '<span class="m-ico ps" style="margin-right:8px">Ps</span>Photoshop selection', false, "", "Uses what you selected in Photoshop") : "");
-    else if (k === "flip") html = '<div class="ttl">Flip the view</div>' + it("fh", "flip", "Flip horizontally", T.flipH, "H") + it("fv", "flip", "Flip vertically", T.flipV, "Shift H") +
+    else if (k === "flip") html = '<div class="ttl">Flip the view</div>' + it("fh", "flip", "Flip horizontally", T.flipH, "F1") + it("fv", "flip", "Flip vertically", T.flipV, "F2") +
       '<div class="ttl" style="padding-bottom:6px">Only the view: checks proportions, the picture is not flipped</div>';
     V().pop(anchor, html, function (v) {
       if (k === "brush") { T.brush = v; keep("brush", v); setTool("brush"); }

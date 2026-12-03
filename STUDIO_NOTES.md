@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.8.7
+- Start page is compact and scales evenly on any screen, from a 13" laptop to ultrawide and 4K.
+- New ⓘ button (bottom left) shows all keyboard shortcuts.
+- The support heart moved to the top right.
+- Flip menu shows F1 / F2.
+
 ## 0.8.6
 - Esc straightens a rotated canvas.
 

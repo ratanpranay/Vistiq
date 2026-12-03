@@ -25,11 +25,11 @@
     var top = document.createElement("div"); top.id = "vs-top";
     top.innerHTML = MARK + '<nav class="vs-menus">' +
       Object.keys(MENUS).map(function (m) { return '<button type="button" data-menu="' + m + '">' + m + "</button>"; }).join("") +
-      '</nav><span class="vs-file" id="vs-file"></span><div class="vs-cb" id="vs-cb"><button type="button" data-go="create">▭ Canvas</button><button type="button" data-go="board">▦ Board</button></div>';
+      '</nav><span class="vs-file" id="vs-file"></span><div class="vs-cb" id="vs-cb"><button type="button" data-go="create">▭ Canvas</button><button type="button" data-go="board">▦ Board</button></div><button type="button" class="vs-heart" id="vs-heart" title="Support Vistiq">♥</button>';
     document.body.appendChild(top);
     var dd = document.createElement("div"); dd.id = "vs-dd"; dd.hidden = true; document.body.appendChild(dd);
     var left = document.createElement("div"); left.id = "vs-left";
-    left.innerHTML = '<div class="vs-sp"></div><button type="button" class="vs-heart" id="vs-heart" title="Support Vistiq">♥</button><button type="button" class="vs-v" id="vs-v" title="Projects, Library, Assets, Settings">' + LOGO + "</button>";
+    left.innerHTML = '<div class="vs-sp"></div><button type="button" class="vs-info" id="vs-info" title="Keyboard shortcuts">i</button><button type="button" class="vs-v" id="vs-v" title="Projects, Library, Assets, Settings">' + LOGO + "</button>";
     document.body.appendChild(left);
     var vm = document.createElement("div"); vm.id = "vs-vmenu"; vm.hidden = true; document.body.appendChild(vm);
     var back = document.createElement("div"); back.id = "vs-back";
@@ -45,6 +45,17 @@
       if (e.target.closest("#vs-bk")) { var pg = document.body.getAttribute("data-page"); V().go(pg === "settings" ? (prevPage || "projects") : (V().S.lastStudio || "create")); return; }
       var g = e.target.closest("[data-go]"); if (g) V().go(g.getAttribute("data-go"));
     });
+    var KEYS = [["Tools", [["B", "Brush"], ["E", "Eraser"], ["I", "Colour picker"], ["V", "Move / transform"], ["L", "Lasso"], ["M", "Rectangle select"], ["W", "Object select"], ["P", "Pen"], ["C", "Crop"], ["G", "Gradient"], ["T", "Text"], ["U", "Shape"], ["Z", "Zoom"], ["H", "Hand"]]],
+      ["View", [["F1", "Flip horizontally"], ["F2", "Flip vertically"], ["Hold R + drag", "Rotate canvas"], ["Esc", "Straighten canvas"], ["Tab", "Hide panels"], ["Shift + key", "Next tool in group"]]], ["Brush", [["[ ]  or  Alt + right-drag ↔", "Size"], ["Alt + right-drag ↕", "Hardness"], ["Right-click", "Brush picker"]]],
+      ["Edit", [["Ctrl Z", "Undo"], ["Ctrl Shift Z", "Redo"], ["Ctrl T", "Transform"], ["Ctrl G", "Group layers"], ["Ctrl D", "Deselect"], ["Ctrl O", "Open"], ["Ctrl S", "Save as Photoshop"], ["Enter", "Apply"], ["Esc", "Cancel"]]]];
+    var ki = document.createElement("div"); ki.id = "vs-keys"; ki.hidden = true;
+    ki.innerHTML = '<div class="vk-h"><b>Keyboard shortcuts</b><button type="button" class="vk-x">✕</button></div><div class="vk-cols">' + KEYS.map(function (g) {
+      return '<div><div class="vk-t">' + g[0] + "</div>" + g[1].map(function (r) { return '<div class="vk-r"><span>' + r[1] + "</span><kbd>" + r[0] + "</kbd></div>"; }).join("") + "</div>"; }).join("") + "</div>";
+    document.body.appendChild(ki);
+    $("vs-info").addEventListener("click", function (e) { e.stopPropagation(); ki.hidden = !ki.hidden; });
+    ki.addEventListener("click", function (e) { if (e.target.closest(".vk-x")) ki.hidden = true; e.stopPropagation(); });
+    document.addEventListener("click", function () { ki.hidden = true; });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") ki.hidden = true; });
     $("vs-heart").addEventListener("click", function () { var s = $("support"); if (s) s.hidden = false; });
     $("vs-v").addEventListener("click", function (e) { e.stopPropagation(); vmenu(!vmenuOpen); });
     $("vs-mark").addEventListener("click", function (e) { e.stopPropagation(); vmenu(!vmenuOpen); });
