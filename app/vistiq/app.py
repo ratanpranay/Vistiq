@@ -1003,6 +1003,40 @@ class Api:
             log.warning("video read failed: %s", exc)
             return None
 
+    def _video_dir(self):
+        """Videos stay inside the app (not in Outputs) until downloaded; kept a week (Dec 2026)."""
+        from . import studio
+        d = os.path.join(studio.home(self._app.settings), ".videos")
+        os.makedirs(d, exist_ok=True)
+        try:
+            cut = time.time() - 7 * 86400
+            for f in os.listdir(d):
+                fp = os.path.join(d, f)
+                if os.path.isfile(fp) and os.path.getmtime(fp) < cut:
+                    os.remove(fp)
+        except Exception:
+            pass
+        return d
+
+    def studio_video_save(self, path):
+        """Download: the video saved where the person picks."""
+        try:
+            src = self._app.studio.real_path(path)
+            if not os.path.isfile(src):
+                return {"ok": False, "error": "This video is gone (videos are kept a week)"}
+            picked = self._app.window.create_file_dialog(webview.SAVE_DIALOG, save_filename=os.path.basename(src).split("_anim_")[0] + ".mp4",
+                                                         file_types=("Video (*.mp4)",))
+            if not picked:
+                return {"ok": False}
+            dest = picked if isinstance(picked, str) else picked[0]
+            if not dest.lower().endswith(".mp4"):
+                dest += ".mp4"
+            shutil.copyfile(src, dest)
+            return {"ok": True, "path": dest}
+        except Exception as exc:
+            log.exception("video save failed")
+            return {"ok": False, "error": str(exc)}
+
     def studio_animate(self, spec):
         """spec: id, start, end, text, model, duration, aspect, sound. Events: studio-anim {id, state, frac, ...}."""
         from . import video, studio
@@ -1018,7 +1052,7 @@ class Api:
                 start = self._app.studio.real_path(spec["start"])
                 end = self._app.studio.real_path(spec["end"]) if spec.get("end") else None
                 stem = os.path.splitext(os.path.basename(start))[0][:40]
-                out = os.path.join(studio.outputs_dir(st), "Video", "%s_anim_%s.mp4" % (stem, time.strftime("%Y%m%d_%H%M%S")))
+                out = os.path.join(self._video_dir(), "%s_anim_%s.mp4" % (stem, time.strftime("%Y%m%d_%H%M%S")))
                 video.run(key, dict(spec, start=start, end=end), out,
                           lambda f, m: emit("studio-anim", {"id": jid, "state": "run", "frac": f, "message": m}))
                 from PIL import Image, ImageOps

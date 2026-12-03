@@ -6,6 +6,8 @@ def test_payload_start_end_sound():
     slug, b = video.payload({"model": "seedance-fast", "text": "push in", "duration": 10, "aspect": "9:16", "sound": True}, "S", "E")
     assert slug == "seedance-v1.5-pro-i2v-fast"
     assert b == {"prompt": "push in", "image_url": "S", "resolution": "720p", "duration": 10, "aspect_ratio": "9:16", "last_image": "E", "generate_audio": True}
+    _, b2 = video.payload({"model": "seedance-1", "resolution": "480p"}, "S", None)
+    assert b2["resolution"] == "480p" and "last_image" not in b2
 
 def test_payload_kling_no_end_auto_aspect():
     slug, b = video.payload({"model": "kling-26", "duration": 7, "aspect": "", "sound": False}, "S", "E")

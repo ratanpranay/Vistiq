@@ -170,6 +170,12 @@
     var mi = multi.indexOf(t.id), sel = (t.id === B.sel && !multi.length ? " sel" : "") + (mi >= 0 ? " msel" : "");
     var badge = mi >= 0 ? '<b class="b-no">' + (mi + 1) + "</b>" : "";
 
+    if (t.vwait) {                           // a video being made: the start frame, dimmed, with its progress (Dec 2026)
+      return '<div class="b-tile b-up b-vwait" data-up="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
+        '<div class="b-h"><span>' + esc(t.name || "Video") + "</span><small>" + (t.failed ? "Failed" : "Making video · " + Math.round((t.frac || 0) * 100) + "%") + "</small></div>" +
+        '<div class="b-pic" style="height:' + shape(t)[1] + 'px">' + (t.thumb ? '<img src="' + t.thumb + '" alt="" draggable="false">' : "") + '<span class="bv-spin"></span></div>' +
+        '<div class="b-upbox"><div class="b-upbar"><i style="width:' + Math.round((t.frac || 0) * 100) + '%"></i></div></div></div>';
+    }
     if (t.kind === "upload" && t.thumb) {   // Dec 2026: a dropped picture shows at once, a thin line while it's kept
       return '<div class="b-tile b-up b-upnow" data-up="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
         '<div class="b-h"><span>' + esc(VS().short(t.name || "Picture")) + "</span><small>" + (t.failed ? "Couldn't add" : t.w ? t.w + " × " + t.h : "") + "</small></div>" +
@@ -847,13 +853,16 @@
     var ml = vinfo().filter(function (x) { return x.engine === eng; });
     h += '<div class="bn-col"><span class="bn-lab">Model</span><select class="ba-sel" data-nmodel>' + ml.map(function (x) {
       return '<option value="' + x.id + '"' + (m && m.id === x.id ? " selected" : "") + ">" + esc(x.label) + (x.end ? "" : " · no end frame") + "</option>"; }).join("") + "</select></div>";
+    var rl = (m && m.res) || [], rsel = rl.indexOf(n.ares) >= 0 ? n.ares : (rl.indexOf("720p") >= 0 ? "720p" : rl[0]);
+    h += '<div class="bn-col"><span class="bn-lab">Resolution <small>' + (rl.length ? "lower is cheaper and faster" : "set by this model") + "</small></span>" +
+      (rl.length ? seg("nres", rl.map(function (r) { return [r, r]; }), rsel) : '<span class="bn-seg"><button type="button" class="on" disabled>1080p</button></span>') + "</div>";
     if (m && m.sound) h += '<div class="bn-row"><span>Sound</span>' + seg("nas", [["0", "Off"], ["1", "On"]], n.sound ? "1" : "0") + "</div>";
     if (se && m && !m.end) h += '<div class="bn-err">' + esc(m.label) + " can't use an end frame: pick another model, or From a prompt</div>";
     if (!VKEY) h += '<button type="button" class="ba-key" data-nkey>Add your MuAPI key in Settings to animate</button>';
     var a = ANIMS[n.id];
     if (a && a.state === "run") h += '<div class="bn-prog"><i style="width:' + Math.round((a.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(a.message || "Working") + "</div>";
     else if (a && a.state === "error") h += '<div class="bn-err">' + esc(a.message) + "</div>";
-    else if (m) h += '<div class="bn-est">' + (eng === "pro" ? "Pro" : "Standard") + " · " + (n.dur || 5) + " s · about $" + (m.usd5 * (n.dur || 5) / 5).toFixed(2) + " · 1–3 min</div>";
+    else if (m) h += '<div class="bn-est">' + (eng === "pro" ? "Pro" : "Standard") + " · " + (n.dur || 5) + " s · " + (rsel || "1080p") + " · about $" + (m.usd5 * (n.dur || 5) / 5 * ({ "480p": 0.5, "720p": 1, "1080p": 2 }[rsel] || 1)).toFixed(2) + " · 1–3 min</div>";
     return h;
   }
   function animRun(n) {
@@ -863,32 +872,47 @@
     if (!m) { VS().toast("No video model"); return; }
     if (se && e0 && !m.end) { VS().toast(m.label + " can't use an end frame"); return; }
     var id = n.id + "_" + Date.now().toString(36);
-    ANIMS[n.id] = { state: "run", frac: 0.02, message: "Starting", job: id }; ANIMS[id] = n.id; renderNodes();
-    call("studio_animate", { id: id, start: s0.path, end: e0 && e0.path, text: n.text || "", model: m.id, duration: n.dur || 5, aspect: n.aspect || "", sound: !!n.sound }).then(function (r) {
-      if (!r || !r.ok) { ANIMS[n.id] = { state: "error", message: (r && r.error) || "Couldn't start" }; renderNodes(); }
+    ANIMS[n.id] = { state: "run", frac: 0.02, message: "Starting", job: id }; ANIMS[id] = n.id;
+    // the tile where the video will land, right of the window, under its earlier results
+    var ar = (n.aspect || "").split(":"), vw = s0.w || 1600, vh = ar.length === 2 ? Math.round(vw * ar[1] / ar[0]) : (s0.h || 900);
+    var ph = { id: "vw" + id, kind: "upload", vwait: true, name: "Video · " + (n.dur || 5) + " s", w: vw, h: vh, thumb: thumbOf(s0.path), frac: 0.02, made: Date.now() };
+    ph.x = n.x + NODE_W + 70; ph.y = n.y;
+    B.tiles.forEach(function (k) { if (k !== ph && Math.abs(k.x - ph.x) < 40 && k.y + tileH(k) + 30 > ph.y && k.y < ph.y + tileH(ph) + 30) ph.y = k.y + tileH(k) + 30; });
+    B.tiles.push(ph); ANIMS[id + "_tile"] = ph.id; lastHTML = null; render();
+    call("studio_animate", { id: id, start: s0.path, end: e0 && e0.path, text: n.text || "", model: m.id, resolution: (m.res || []).indexOf(n.ares) >= 0 ? n.ares : "", duration: n.dur || 5, aspect: n.aspect || "", sound: !!n.sound }).then(function (r) {
+      if (!r || !r.ok) { ANIMS[n.id] = { state: "error", message: (r && r.error) || "Couldn't start" }; B.tiles = B.tiles.filter(function (k) { return k.id !== ph.id; }); lastHTML = null; render(); }
     });
   }
   function animEvent(d) {
     var nid = ANIMS[d.id], n = nid && nodeById(nid); if (!n) return;
-    if (d.state === "run") { ANIMS[nid] = { state: "run", frac: d.frac, message: d.message, job: d.id }; renderNodes(); return; }
-    if (d.state === "error") { ANIMS[nid] = { state: "error", message: d.message }; renderNodes(); VS().toast(d.message); return; }
+    var ph = byId(ANIMS[d.id + "_tile"]);
+    if (d.state === "run") { ANIMS[nid] = { state: "run", frac: d.frac, message: d.message, job: d.id }; if (ph) { ph.frac = d.frac; lastHTML = null; render(); } else renderNodes(); return; }
+    if (d.state === "error") { ANIMS[nid] = { state: "error", message: d.message }; if (ph) B.tiles = B.tiles.filter(function (k) { return k !== ph; }); lastHTML = null; render(); VS().toast(d.message); return; }
     delete ANIMS[nid]; n.made = (n.made || 0) + 1;
     var src = byId(insOf(n)[0]);
     var t = { id: uid(), kind: "result", video: true, path: d.path, name: d.name, w: d.w, h: d.h, from: src ? src.id : null, via: n.id, made: Date.now(),
               info: { what: "Animate · " + (d.duration || 5) + " s", eng: n.aeng || "standard", text: (n.text || "").trim() } };
-    place(t, src ? src.id : null);
-    B.tiles.push(t); save(); lastHTML = null; render(); VS().toast("Video ready · double-click to play");
+    if (ph) { t.x = ph.x; t.y = ph.y; B.tiles[B.tiles.indexOf(ph)] = t; } else { place(t, src ? src.id : null); B.tiles.push(t); }
+    save(); lastHTML = null; render(); VS().toast("Video ready · double-click to play");
   }
   function playVideo(t) {
     var old = document.getElementById("b-video"); if (old) old.remove();
     var el = document.createElement("div"); el.id = "b-video"; el.className = "b-compare";
-    el.innerHTML = '<button type="button" class="x" title="Close (Esc)">×</button><div class="bv-box"><div class="bv-wait">Loading…</div></div>';
+    el.innerHTML = '<button type="button" class="x" title="Close (Esc)">×</button><div class="bv-box"><div class="bv-wait">Loading…</div></div>' +
+      '<div class="bv-bar"><span>Kept in Vistiq for a week</span><button type="button" class="bv-dl">⤓ Download</button></div>';
     document.body.appendChild(el);
     call("studio_video_data", t.path).then(function (src) {
       var box = el.querySelector(".bv-box"); if (!box) return;
-      box.innerHTML = src ? '<video src="' + src + '" controls autoplay loop playsinline></video>' : '<div class="bv-wait">Couldn\'t open the video</div>';
+      box.innerHTML = src ? '<video src="' + src + '" controls autoplay loop playsinline></video>' : '<div class="bv-wait">This video is gone (videos are kept a week)</div>';
     });
-    el.addEventListener("click", function (e) { if (e.target === el || e.target.closest(".x")) el.remove(); });
+    var close = function () { el.remove(); document.removeEventListener("keydown", esc1, true); };
+    var esc1 = function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+    document.addEventListener("keydown", esc1, true);
+    el.addEventListener("click", function (e) {
+      if (e.target.closest(".bv-dl")) { call("studio_video_save", t.path).then(function (r) { if (r && r.ok) VS().toast("Saved · " + r.path); else if (r && r.error) VS().toast(r.error); }); return; }
+      if (e.target.closest("video") || e.target.closest(".bv-bar")) return;
+      close();      // outside the video (or ×) closes
+    });
   }
   function nodeHTML(n) {
     var tl = (n.mix && toolOf("mix")) || toolOf(n.kind) || ["", "•", n.kind], body = "", label = "Run", can = true;
@@ -1650,6 +1674,7 @@
         else if (nb.hasAttribute("data-nad")) n.dur = +nb.getAttribute("data-nad");
         else if (nb.hasAttribute("data-nar")) n.aspect = nb.getAttribute("data-nar");
         else if (nb.hasAttribute("data-nae")) { n.aeng = nb.getAttribute("data-nae"); n.amodel = ""; }
+        else if (nb.hasAttribute("data-nres")) n.ares = nb.getAttribute("data-nres");
         else if (nb.hasAttribute("data-nas")) n.sound = nb.getAttribute("data-nas") === "1";
         else if (nb.hasAttribute("data-nkey")) { VS().go("settings"); return; }
         save(); renderNodes(); return;

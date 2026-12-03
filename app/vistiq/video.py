@@ -10,20 +10,21 @@ log = logging.getLogger("vistiq.video")
 
 API = "https://api.muapi.ai/api/v1"
 
-# key: (engine, label, MuAPI slug, end-frame field, sound field, fixed extra params, rough USD per 5 s)
+# key: (engine, label, MuAPI slug, end-frame field, sound field, fixed extra params, rough USD per 5 s at 720p, resolutions)
 MODELS = {
-    "seedance-fast": ("standard", "Seedance 1.5 Fast", "seedance-v1.5-pro-i2v-fast", "last_image", "generate_audio", {"resolution": "720p"}, 0.26),
-    "kling-o1": ("pro", "Kling O1", "kling-o1-image-to-video", "last_image", None, {}, 0.6),
-    "kling-26": ("pro", "Kling 2.6 Pro", "kling-v2.6-pro-i2v", None, "sound", {}, 0.7),
-    "seedance-1080": ("pro", "Seedance 1.5 · 1080p", "seedance-v1.5-pro-i2v-fast", "last_image", "generate_audio", {"resolution": "1080p"}, 0.5),
+    "seedance-fast": ("standard", "Seedance 1.5 Fast", "seedance-v1.5-pro-i2v-fast", "last_image", "generate_audio", {}, 0.26, ("720p", "1080p")),
+    "seedance-1": ("standard", "Seedance 1 Pro", "seedance-pro-i2v", None, None, {}, 0.25, ("480p", "720p", "1080p")),
+    "kling-o1": ("pro", "Kling O1", "kling-o1-image-to-video", "last_image", None, {}, 0.6, ()),
+    "kling-26": ("pro", "Kling 2.6 Pro", "kling-v2.6-pro-i2v", None, "sound", {}, 0.7, ()),
 }
+RES_COST = {"480p": 0.5, "720p": 1.0, "1080p": 2.0}
 DURATIONS = (5, 10)
 ASPECTS = ("16:9", "9:16", "1:1")
 
 
 def models():
     """For the board: what each model can do."""
-    return [{"id": k, "engine": v[0], "label": v[1], "end": bool(v[3]), "sound": bool(v[4]), "usd5": v[6]}
+    return [{"id": k, "engine": v[0], "label": v[1], "end": bool(v[3]), "sound": bool(v[4]), "usd5": v[6], "res": list(v[7])}
             for k, v in MODELS.items()]
 
 
@@ -76,6 +77,9 @@ def payload(spec, start_url, end_url):
     ar = spec.get("aspect") or ""
     if ar in ASPECTS:
         body["aspect_ratio"] = ar
+    if m[7]:
+        r = spec.get("resolution")
+        body["resolution"] = r if r in m[7] else ("720p" if "720p" in m[7] else m[7][0])
     if m[3] and end_url:
         body[m[3]] = end_url
     if m[4]:

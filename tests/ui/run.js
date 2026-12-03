@@ -1607,7 +1607,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
   {
     const p = await open(browser, null, { board: true });
     await p.evaluate(() => { const api = window.pywebview.api;
-      api.studio_video_info = () => Promise.resolve({ key: true, models: [{ id: "seedance-fast", engine: "standard", label: "Seedance 1.5 Fast", end: true, sound: true, usd5: 0.26 },
+      api.studio_video_info = () => Promise.resolve({ key: true, models: [{ id: "seedance-fast", engine: "standard", label: "Seedance 1.5 Fast", end: true, sound: true, usd5: 0.26, res: ["720p", "1080p"] },
         { id: "kling-26", engine: "pro", label: "Kling 2.6 Pro", end: false, sound: true, usd5: 0.7 }] });
       api.studio_animate = (s) => { window.__anim = s; return Promise.resolve({ ok: true, id: s.id }); };
       window.VSBoard.addImages([{ path: "C:/v/a.png", name: "a.png", w: 1600, h: 900, preview: "" }, { path: "C:/v/b.png", name: "b.png", w: 1600, h: 900, preview: "" }]);
@@ -1616,13 +1616,26 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.waitForTimeout(200);
     check("Animate shows Start and End frames", await p.evaluate(() => document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr.on').length === 2), "");
     await p.click('.b-node[data-nid="nA"] [data-nad="10"]'); await p.click('.b-node[data-nid="nA"] [data-nar="9:16"]');
-    await p.click('.b-node[data-nid="nA"] [data-nas="1"]');
+    await p.click('.b-node[data-nid="nA"] [data-nas="1"]'); await p.click('.b-node[data-nid="nA"] [data-nres="1080p"]');
     await p.click('.b-node[data-nid="nA"] [data-nr]'); await p.waitForTimeout(150);
     check("Animate sends start, end, duration, aspect, model, sound", await p.evaluate(() => { const a = window.__anim;
-      return !!a && a.start === "C:/v/a.png" && a.end === "C:/v/b.png" && a.duration === 10 && a.aspect === "9:16" && a.model === "seedance-fast" && a.sound === true && a.text === "push in"; }),
+      return !!a && a.start === "C:/v/a.png" && a.end === "C:/v/b.png" && a.duration === 10 && a.aspect === "9:16" && a.model === "seedance-fast" && a.resolution === "1080p" && a.sound === true && a.text === "push in"; }),
       await p.evaluate(() => JSON.stringify(window.__anim)));
+    const ph = await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((x) => x.vwait); const n = window.VSBoard._state().nodes.find((x) => x.id === "nA");
+      return t && document.querySelector('.b-vwait') && t.x > n.x ? [t.x, t.y] : null; });
+    check("a loading tile shows right of the window while the video is made", !!ph, "");
+    await p.evaluate(() => window.vistiq.event("studio-anim", { id: window.__anim.id, state: "run", frac: 0.5, message: "Making the video" }));
+    await p.waitForTimeout(60);
+    check("the loading tile shows progress", await p.evaluate(() => /50%/.test(document.querySelector(".b-vwait .b-h small").textContent)), "");
     await p.evaluate(() => window.vistiq.event("studio-anim", { id: window.__anim.id, state: "done", path: "C:/v/out.mp4", name: "out.mp4", w: 1280, h: 720, duration: 10 }));
     await p.waitForTimeout(150);
+    check("the video takes the loading tile's place", await p.evaluate((ph) => { const t = window.VSBoard._state().tiles.find((x) => x.path === "C:/v/out.mp4");
+      return !!t && t.x === ph[0] && t.y === ph[1] && !window.VSBoard._state().tiles.some((x) => x.vwait); }, ph), "");
+    await p.evaluate(() => { window.pywebview.api.studio_video_data = () => Promise.resolve(""); });
+    await p.evaluate(() => window.VSBoard.open(window.VSBoard._state().tiles.find((x) => x.path === "C:/v/out.mp4").id)); await p.waitForTimeout(100);
+    check("the player has a Download button", await p.evaluate(() => !!document.querySelector("#b-video .bv-dl")), "");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(60);
+    check("Esc closes the player", await p.evaluate(() => !document.getElementById("b-video")), "");
     check("the video lands as a tile with a play mark", await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((x) => x.path === "C:/v/out.mp4");
       return !!t && t.video && !!document.querySelector('.b-tile[data-id="' + t.id + '"] .b-play'); }), "");
     const before = await p.evaluate(() => window.VSBoard._state().nodes.find((x) => x.id === "nA").ins.join());

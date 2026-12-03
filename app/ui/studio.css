@@ -2023,3 +2023,8 @@ body.vs-shell.vs-studio #p-create .sk-orow{top:-38px}
 .s-seg{display:inline-flex;background:#f1f2f6;border-radius:9px;padding:3px}.s-seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font:inherit;font-size:12px;color:#5b5f6e;cursor:pointer}.s-seg button.on{background:#fff;color:#14161f;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .ba-swap{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #e3e5ec;background:#fff;color:#6d5df5;font-size:14px;cursor:pointer}
 .ba-swap:hover{background:#efedfe}.ba-fr[draggable]{cursor:grab}
+.b-vwait .b-pic{position:relative;overflow:hidden}.b-vwait .b-pic img{filter:brightness(.55) blur(2px);transform:scale(1.04)}
+.bv-spin{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:bvs 1s linear infinite}@keyframes bvs{to{transform:rotate(360deg)}}
+.bv-bar{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;align-items:center;gap:16px;color:#c9cbd6;font-size:13px}
+.bv-dl{border:0;border-radius:10px;background:#6d5df5;color:#fff;font:inherit;font-weight:600;padding:9px 16px;cursor:pointer}.bv-dl:hover{background:#5b4be6}
+.bv-box{bottom:70px!important}
