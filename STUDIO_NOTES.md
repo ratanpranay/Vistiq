@@ -1,5 +1,13 @@
 # Vistiq Studio (test build)
 
+## 0.9.5
+- Each result shows its tool, engine and model (e.g. Relight · Night · Pro · Seedream 5.0 Pro).
+- Engine tiles just say Local / Standard / Pro.
+- Mix: empty places show @2–@4 only.
+- Videos land in rows of 4; the player always fits the screen; the 1-week note is readable.
+- Models without an end frame: a grey note, the video still runs.
+- Mac: the local helper no longer shows a second icon in the Dock.
+
 ## 0.9.4
 - Board tool list: light, zooms with the board, no search box (no more Refine opening by itself).
 - Mix opens with one picture and empty @2–@4 places.
