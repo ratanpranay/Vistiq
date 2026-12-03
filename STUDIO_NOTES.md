@@ -1,5 +1,12 @@
 # Vistiq Studio (test build)
 
+## 0.9.3
+- Tool windows: a Model dropdown above Engine (Nano Banana, Seedream 5.0 Pro, FLUX); cost estimates follow the model.
+- Seedream Standard now uses 5.0 Pro at 1K (better than 4.5).
+- Vistiq-styled dropdowns everywhere.
+- Relight: Night replaces Overcast.
+- Animate: a loading tile beside the window; videos stay in the app for a week with a Download button; Esc or clicking outside closes the player; 480p / 720p / 1080p.
+
 ## 0.9.2
 - MuAPI key now saves (Enter works too).
 - Settings › Your own key: one Provider dropdown (Google AI Studio or MuAPI), each with its key.
