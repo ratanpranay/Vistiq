@@ -278,11 +278,11 @@
   // the others give materials, light…), so the lines show and it sits on the board like the other tools.
   function mixNode(tiles, x, y) {
     tiles = tiles.filter(function (t) { return t && t.path && t.kind !== "live"; }).slice(0, 4);
-    if (tiles.length < 2) { VS().toast("Pick 2–4 pictures to mix"); return null; }
+    if (!tiles.length) { VS().toast("Pick a picture to mix"); return null; }
     if (x == null) { x = -1e9; y = 1e9; tiles.forEach(function (t) { x = Math.max(x, t.x + tileW(t)); y = Math.min(y, t.y); }); x += 90; }
     var n = nodeOpen("refine", tiles[0], x, y);
     n.ins = tiles.map(function (t) { return t.id; }); n.from = n.ins[0]; n.mix = true;
-    n.text = "Keep @1. Take " + (tiles.length > 2 ? "the materials & colours of @2 and the light of @3" : "the materials & colours of @2") + ".";
+    n.text = tiles.length < 2 ? "" : "Keep @1. Take " + (tiles.length > 2 ? "the materials & colours of @2 and the light of @3" : "the materials & colours of @2") + ".";
     multi = []; save(); lastHTML = null; render();
     return n;
   }
@@ -374,7 +374,7 @@
     if (menu && !menu.hidden && (menu.vx !== v.x || menu.vy !== v.y || menu.vz !== v.z)) menu.hidden = true;     // a right-click menu doesn't float off its picture
     if (acts && acts.x != null) {        // the tool list stays at the end of its line
       var ael = root.querySelector("#b-acts");
-      if (ael && !ael.hidden) { ael.style.left = Math.round(v.x + acts.x * v.z) + "px"; ael.style.top = Math.round(v.y + acts.y * v.z - 20) + "px"; }
+      if (ael && !ael.hidden) { ael.style.left = Math.round(v.x + acts.x * v.z) + "px"; ael.style.top = Math.round(v.y + acts.y * v.z - 20 * v.z) + "px"; ael.style.transform = "scale(" + Math.max(0.45, v.z) + ")"; }
     }
     // sharp zoom: tiles shown bigger than their small preview get the on-screen part from the full picture
     if (VS().sharpen) root.querySelectorAll(".b-pic > img[data-p]:not(.s-sharp)").forEach(function (im) { VS().sharpen(im.parentNode, im.getAttribute("data-p"), 0, 0, im, true); });
@@ -603,11 +603,13 @@
     var r = root.getBoundingClientRect();
     el.style.left = Math.max(8, Math.min(sx - r.left, r.width - el.offsetWidth - 8)) + "px";
     el.style.top = Math.max(60, Math.min(sy - r.top - 20, r.height - el.offsetHeight - 8)) + "px";
+    el.style.transform = "scale(" + Math.max(0.45, B.view ? B.view.z : 1) + ")";     // sized like the windows on the board (zoom with it)
     setTimeout(function () { var q = el.querySelector("#ba-q"); if (q) q.focus(); }, 0);
   }
   function actsClose() { var had = acts && acts.x != null; acts = null; var el = root && root.querySelector("#b-acts"); if (el) el.hidden = true; if (had && svgEl) svgEl.innerHTML = linksSVG(); }
   function actsFilter(q) {
-    var el = root.querySelector("#b-acts"), first = null;
+    var el = root.querySelector("#b-acts"), first = null, fr = el.querySelector("[data-tool=refine-text]");
+    if (fr) fr.remove();
     el.querySelectorAll("[data-tool]").forEach(function (b) {
       var on = !q || b.textContent.toLowerCase().indexOf(q.toLowerCase()) >= 0; b.hidden = !on; if (on && !first) first = b;
     });
@@ -616,14 +618,20 @@
       while (n && !n.classList.contains("ba-g")) { if (!n.hidden) any = true; n = n.nextElementSibling; }
       g.hidden = !any;
     });
+    if (!first && q && q.trim().length > 2) {     // words that aren't a tool's name: a Refine with them
+      first = document.createElement("button"); first.type = "button"; first.setAttribute("data-tool", "refine-text");
+      first.innerHTML = '<span class="ba-ic">✎</span>Refine: <small></small>'; first.querySelector("small").textContent = "“" + q.trim().slice(0, 40) + "”";
+      el.appendChild(first);
+    }
     return first;
   }
   function actsPick(kind) {
-    var a = acts; actsClose();
+    var a = acts, qv = (root.querySelector("#ba-q") || {}).value || ""; actsClose();
+    if (kind === "refine-text") { var tr = a && byId(a.from); if (!tr) return; var nr = nodeOpen("refine", tr, a.x, a.y); if (nr) { nr.text = qv.trim(); save(); renderNodes(); } return; }
     var t = a && byId(a.from); if (!t) return;
     if (kind === "ps") { VS().sendPS(t.path); return; }
     if (kind === "open") { open(t); return; }
-    if (kind === "mix") { var mt = (a.froms || [t.id]).map(byId); if (mt.length < 2) { VS().toast("Select 2–4 pictures first, then drag out the +"); return; } mixNode(mt, a.x, a.y); return; }
+    if (kind === "mix") { var mt = (a.froms || [t.id]).map(byId); mixNode(mt, a.x, a.y); return; }
     var n = nodeOpen(kind, t, a.x, a.y);
     // several selected pictures dragged out together all go in (@1, @2…), in the order they were picked
     var fr = (a.froms || []).filter(function (id) { var k = byId(id); return k && k.path; });
@@ -748,7 +756,9 @@
     return '<div class="bn-ins"><span class="bn-rl">Pictures</span>' + a.map(function (id, i) {
       var t = byId(id), th = t && thumbs[t.path];
       return '<span class="bn-in' + (i ? "" : " main") + '" draggable="true" data-inid="' + id + '" title="Drag to change the order · ' + (i ? "Reference" : "The picture worked on") + ' · type @' + (i + 1) + ' in the words"><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (i + 1) + '</i><button type="button" data-nin="' + id + '" title="Disconnect">×</button></span>';
-    }).join("") + (a.length < 4 ? '<span class="bn-inadd" title="Drag the + of another picture onto this window to add it (up to 4)">+</span>' : "") + "</div>";
+    }).join("") + (n.mix ? [0, 1, 2, 3].slice(a.length).map(function (k, j) {     // Mix: empty places for pictures 2–4
+        return '<span class="bn-inadd' + (j ? " ghost" : "") + '" title="Drag a picture (or its +) onto this window to add it">' + (j ? "" : "+") + "<small>@" + (k + 1) + "</small></span>"; }).join("")
+      : (a.length < 4 ? '<span class="bn-inadd" title="Drag the + of another picture onto this window to add it (up to 4)">+</span>' : "")) + "</div>";
   }
   // Typing @ in a window's words: a list of its pictures to pick from (↑ ↓ Enter, or click).
   var atM = null;
@@ -951,11 +961,12 @@
       // the engine as three tiles (Nov 2026: was a plain dropdown)
       var en = nodeEngine(n), up = n.kind === "upscale", k = up ? 1 : (n.vars || 1);
       var opts = [];
-      if (up || VS().S.status.local_ready) opts.push(["", "Local", up ? "Upscale · free" : "Free"]);
+      if (up || VS().S.status.local_ready) opts.push(["", "Local", up ? "Upscale · free" : "<em>Qwen · on your GPU</em>Free"]);
       ["standard", "pro"].forEach(function (e) {
         var fm = !up && oo.families && oo.families[(oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model];
         var cr = fm ? fm[e].credits * k : oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
-        opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
+        var mname = fm ? fm[e].name.replace(/ · .*/, "") : (e === "pro" ? "Nano Banana Pro" : "Nano Banana 2.1");    // which model makes it
+        opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "<em>" + esc(mname) + "</em>") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
       });
       // which online picture model (Dec 2026): Nano Banana with a Google key; Seedream or FLUX with a MuAPI key
       var IM = [["nb", "Nano Banana", "Google key"], ["seedream", "Seedream 5.0 Pro", "MuAPI key"], ["flux", "FLUX Kontext · FLUX.2 Pro", "MuAPI key"]];
@@ -1236,7 +1247,16 @@
     n0.err = ""; planRun(n0, r.want, r); RUNS.push(r); B.selNode = n0.id; hook(); render(); pump();
   }
   function pump() {
-    RUNS.forEach(function (r) { if (r.state === "wait" && !(r.retryAt > Date.now()) && (!r.local || !localBusy())) startRun(r); });
+    // online: at most 8 at a time, and a few seconds between starts so the provider isn't flooded (Dec 2026)
+    var onRun = RUNS.filter(function (r) { return !r.local && r.state === "run"; }).length, gap = 6000;
+    RUNS.forEach(function (r) {
+      if (r.state !== "wait" || r.retryAt > Date.now()) return;
+      if (r.local) { if (!localBusy()) startRun(r); return; }
+      var since = Date.now() - (pump.lastOnline || 0);
+      if (onRun >= 8) { r.status = "Waiting: 8 online at once"; return; }
+      if (since < gap) { r.status = "Starts in " + Math.ceil((gap - since) / 1000) + " s"; clearTimeout(pump.t); pump.t = setTimeout(function () { pump(); render(); }, gap - since + 50); return; }
+      pump.lastOnline = Date.now(); onRun++; startRun(r);
+    });
   }
   function runEnd(r, err) {
     RUNS = RUNS.filter(function (x) { return x !== r; });
@@ -1265,7 +1285,7 @@
         if (jid) { r.job = jid; r.started = Date.now(); render(); return; }
         // Local is busy elsewhere (e.g. a run in Create): wait and try again
         r.tries = (r.tries || 0) + 1;
-        if (r.local && r.tries < 240 && S.status && S.status.create_ready) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
+        if ((r.local || (r.tries || 0) < 60) && r.tries < 240 && S.status && S.status.create_ready) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
         runEnd(r, r.local && !(S.status && S.status.create_ready) ? "Image making isn't set up yet: open Create once." : "Couldn't start: check Settings (key, monthly limit).");
       });
     });
@@ -1645,7 +1665,8 @@
       var g = e.target.closest("[data-g]");
       if (g) { menu.hidden = true; groupAction(g.getAttribute("data-g")); return; }
       var tb = e.target.closest("#b-acts [data-tool]");
-      if (tb) { actsPick(tb.getAttribute("data-tool")); return; }
+      if (tb) { if (acts && Date.now() - (acts.at || 0) < 400) return;      // the release of the drag that opened the list isn't a pick (Mac)
+        actsPick(tb.getAttribute("data-tool")); return; }
       if (e.target.closest("#b-acts") || e.target.closest(".b-port")) return;
       if (acts && Date.now() - (acts.at || 0) > 250) actsClose();      // (not the click that ends the drag that opened it)
       var wd = e.target.closest("[data-wdis]");
@@ -1892,7 +1913,9 @@
           render();
         } else if (unn && MULTI[unn.kind]) {            // a picture dropped on a window: it becomes a reference there, and goes back where it was
           drag.t.x = drag.x; drag.t.y = drag.y; if (tel) { tel.style.left = drag.x + "px"; tel.style.top = drag.y + "px"; }
-          if (!addRefTo(unn, drag.t)) render();
+          var mi = insOf(unn);
+          if (unn.mix && mi.length < 4 && mi.indexOf(drag.t.id) < 0 && drag.t.path) { snap(); unn.ins = mi.concat([drag.t.id]); save(); render(); }   // Mix: the next picture (@2…)
+          else if (!addRefTo(unn, drag.t)) render();
         } else save();
       } else if (drag && drag.moved) save();
       guidesOff();

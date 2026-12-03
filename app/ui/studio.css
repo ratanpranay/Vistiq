@@ -2037,3 +2037,14 @@ select.vs-sel-open{border-color:#6d5df5!important;box-shadow:0 0 0 3px rgba(109,
 .vs-selopt:hover{background:#f4f3ff}.vs-selopt.on{background:#efedfe;color:#4c3fd1;font-weight:600}
 .vs-selopt small{font-size:11.5px;color:#80869a;font-weight:400}.vs-selopt i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:#6d5df5}
 .vs-selopt.off{opacity:.45;cursor:default}.vs-selopt.off:hover{background:none}
+.bn-inadd{position:relative}.bn-inadd small{position:absolute;left:3px;top:2px;font-size:9px;color:#9aa0b0}.bn-inadd.ghost{opacity:.55}
+/* the tool list matches the tool windows: light (Dec 2026) */
+.b-acts{background:#fff;color:#14161f;box-shadow:0 14px 40px rgba(20,22,40,.14),0 0 0 1px #eceef3;transform-origin:0 0;width:260px;border-radius:16px}
+.b-acts input{background:#f3f4f8;color:#14161f;border:1px solid #e6e8ee}
+.b-acts input::placeholder{color:#9aa0b0}
+.b-acts .ba-g{color:#9aa0b0}.b-acts .ba-g:empty{border-top-color:#eceef3}
+.b-acts button{color:#14161f;padding:8px 10px}
+.b-acts button:hover,.b-acts button:focus{background:#f4f3ff}
+.b-acts button small{color:#9aa0b0}.b-acts .ba-ic{color:#6d5df5}
+.bn-engs button small em{display:block;font-style:normal;color:#5b5f6e;font-size:10.5px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bn-engs button.on small em{color:#4c3fd1}

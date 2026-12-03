@@ -1091,7 +1091,7 @@ class Studio:
         if not is_online and self._job and self._job.is_alive():
             return False
         self._online = [t for t in getattr(self, "_online", []) if t.is_alive()]
-        if is_online and len(self._online) >= 4:
+        if is_online and len(self._online) >= 8:     # up to 8 online pictures at once (Dec 2026)
             return False
         if job.get("mask") == "ps-selection":
             # Taken together with the picture, so both are from the same moment.
