@@ -2711,7 +2711,7 @@
   // Sharp zoom (Nov 2026): past the preview's resolution, the part on screen is read again from the full
   // picture and laid over the preview (inside the same box, so it moves and scales with it).
   var sharpT = {};
-  function sharpen(box, path, w, h, under) {
+  function sharpen(box, path, w, h, under, look) {
     if (!box || !path || !api() || !api().studio_region) return;
     var key = box.getAttribute("data-sk") || (box.setAttribute("data-sk", "k" + Math.random().toString(36).slice(2)), box.getAttribute("data-sk"));
     clearTimeout(sharpT[key]);
@@ -2725,7 +2725,7 @@
       var u0 = (x0 - r.left) / r.width, v0 = (y0 - r.top) / r.height, u1 = (x1 - r.left) / r.width, v1 = (y1 - r.top) / r.height;
       var pad = 0.08 * (u1 - u0); u0 = Math.max(0, u0 - pad); u1 = Math.min(1, u1 + pad); pad = 0.08 * (v1 - v0); v0 = Math.max(0, v0 - pad); v1 = Math.min(1, v1 + pad);
       var outW = Math.round((u1 - u0) * shownW);
-      api().studio_region(path, u0, v0, u1, v1, outW).then(function (g) {
+      api().studio_region(path, u0, v0, u1, v1, outW, !!look).then(function (g) {
         if (!g || !box.isConnected) return;
         var im = box.querySelector(":scope > img.s-sharp");
         if (!im) { im = document.createElement("img"); im.className = "s-sharp"; im.alt = ""; if (under && under.parentNode === box) under.insertAdjacentElement("afterend", im); else box.appendChild(im); }

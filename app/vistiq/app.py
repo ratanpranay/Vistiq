@@ -419,13 +419,16 @@ class Api:
             return {"error": str(exc)}
         return {"on": True, "url": url, "qr": segno.make(url, error="m").svg_data_uri(scale=6, border=2)}
 
-    def studio_region(self, path, u0, v0, u1, v1, out_w):
+    def studio_region(self, path, u0, v0, u1, v1, out_w, look=False):
         """A sharp piece of a picture (fractions of its width/height), at most out_w pixels wide: what's on screen
         when zoomed in past the preview's resolution."""
         try:
             from PIL import Image, ImageOps
             import base64, io
             src = self._app.studio.real_path(path)
+            flat = os.path.join(self._doc_dir(path), "flat.jpg") if look else ""
+            if flat and os.path.isfile(flat):      # the board shows a picture with layers as it looks with them
+                src = flat
             im = Image.open(src)
             im = ImageOps.exif_transpose(im)
             W, H = im.size

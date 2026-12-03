@@ -1266,7 +1266,7 @@
     if (!ed && !d.saved) return;                 // nothing to keep, nothing kept before
     d.saved = ed;
     if (ed) {
-      var full = flatten(), t = document.createElement("canvas"), w = 640, h = Math.round(640 * d.h / d.w);
+      var full = flatten(), t = document.createElement("canvas"), w = Math.min(2048, d.w), h = Math.round(w * d.h / d.w);
       t.width = w; t.height = h; t.getContext("2d").drawImage(full, 0, 0, w, h); flat = t.toDataURL("image/jpeg", 0.88);
     }
     var data = { w: d.w, h: d.h, active: d.active, flat: flat, groups: d.groups || {},
@@ -1360,7 +1360,7 @@
   window.VSSketch = { look: look,
     mount: mount, key: key, payload: payload, addImageLayer: addImageLayer, branch: branch, edited: function (src) { var d = docs[keyOf(src)]; return !!(d && edited(d)); },
     flip: function () { return { h: T.flipH, v: T.flipV }; }, tool: function () { return T.tool; },
-    isSelTool: function () { return isSel(T.tool); }, unmount: function () { if (tf) applyTf(); view = fit = catcher = null; },
+    isSelTool: function () { return isSel(T.tool); }, unmount: function () { if (tf) applyTf(); if (saveT && doc) { clearTimeout(saveT); saveT = 0; try { save(doc); } catch (e) {} } view = fit = catcher = null; },
     _state: function () { return { T: T, doc: doc, docs: docs }; }, setTool: setTool, flipView: flipView, importLayers: importLayers, exportLayers: exportLayers, color: function () { return T.color; }, setColor: function (h) { setColor(h, true); }, brush: function () { return T.brush; },
     importedBrushes: function () { return Object.keys(TIPS).map(function (k) { return TIPS[k]; }); }, addTip: addTip, tipFromSelection: tipFromSelection,
     tipInfo: function (k) { return TIPS[k] || null; }, saveTips: saveTips, delTip: function (k) { delete TIPS[k]; saveTips(); if (T.brush === k) { T.brush = "sketch"; keep("brush", "sketch"); } },

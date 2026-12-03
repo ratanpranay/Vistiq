@@ -1996,3 +1996,5 @@ body.vs-shell #vs-vmenu:not([hidden]){left:10px;top:44px;bottom:auto}
 #vs-keys .vk-t{color:#8a8fa0;font-size:11.5px;margin-bottom:6px}
 #vs-keys .vk-r{display:flex;justify-content:space-between;align-items:center;padding:2.5px 0}#vs-keys .vk-t{margin-top:0}
 #vs-keys kbd{font:500 11px/1 inherit;font-family:inherit;background:#f3f4f8;border:1px solid #e3e5ec;border-radius:5px;padding:3px 6px;color:#4a4e5c}
+body.vs-shell.vs-studio #p-create .sk-opts{top:-38px}
+body.vs-shell.vs-studio #p-create .s-top{pointer-events:none}body.vs-shell.vs-studio #p-create .s-top>*{pointer-events:auto}

@@ -359,7 +359,7 @@
       if (ael && !ael.hidden) { ael.style.left = Math.round(v.x + acts.x * v.z) + "px"; ael.style.top = Math.round(v.y + acts.y * v.z - 20) + "px"; }
     }
     // sharp zoom: tiles shown bigger than their small preview get the on-screen part from the full picture
-    if (VS().sharpen) root.querySelectorAll(".b-pic > img[data-p]:not(.s-sharp)").forEach(function (im) { VS().sharpen(im.parentNode, im.getAttribute("data-p"), 0, 0, im); });
+    if (VS().sharpen) root.querySelectorAll(".b-pic > img[data-p]:not(.s-sharp)").forEach(function (im) { VS().sharpen(im.parentNode, im.getAttribute("data-p"), 0, 0, im, true); });
   }
 
   // ---------------------------------------------------------------- tiles

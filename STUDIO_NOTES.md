@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.8.8
+- The board tile shows your latest layers (new renders included), also when zoomed in.
+- The tool options bar sits up in line with Show in folder, leaving the canvas clear.
+
 ## 0.8.7
 - Start page is compact and scales evenly on any screen, from a 13" laptop to ultrawide and 4K.
 - New ⓘ button (bottom left) shows all keyboard shortcuts.
