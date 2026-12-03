@@ -1,3 +1,5 @@
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
 from vistiq.studio_jobs import CAMERA_WORDS as W, CAMERA_KEEP as K
 
 def wants_new_camera(t):
