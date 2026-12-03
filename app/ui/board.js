@@ -451,7 +451,9 @@
               from: from || null, made: Date.now(), info: info.info || null };
     place(t, from);
     if (info.preview) thumbs[t.path] = info.preview;
-    B.tiles.push(t); B.sel = t.id; save(); render(); show(t);
+    B.tiles.push(t);
+    if (!from) { B.sel = t.id; save(); render(); show(t); }      // a picture you add is shown; a result made in the background doesn't move the view
+    else { save(); render(); }
     return t;
   }
 
@@ -597,14 +599,12 @@
         return '<button type="button" data-tool="' + x[0] + '"><span class="ba-ic">' + x[1] + "</span>" + x[2] + (x[3] ? "<small>" + x[3] + "</small>" : "") + "</button>";
       }).join("") : "";
     };
-    el.innerHTML = '<input id="ba-q" placeholder="What do you want to do?" autocomplete="off">' +
-      grp("change", "Change it") + grp("make", "Make from it") + grp("do", "");
+    el.innerHTML = grp("change", "Change it") + grp("make", "Make from it") + grp("do", "");
     el.hidden = false; svgEl.innerHTML = linksSVG();
     var r = root.getBoundingClientRect();
     el.style.left = Math.max(8, Math.min(sx - r.left, r.width - el.offsetWidth - 8)) + "px";
     el.style.top = Math.max(60, Math.min(sy - r.top - 20, r.height - el.offsetHeight - 8)) + "px";
     el.style.transform = "scale(" + Math.max(0.45, B.view ? B.view.z : 1) + ")";     // sized like the windows on the board (zoom with it)
-    setTimeout(function () { var q = el.querySelector("#ba-q"); if (q) q.focus(); }, 0);
   }
   function actsClose() { var had = acts && acts.x != null; acts = null; var el = root && root.querySelector("#b-acts"); if (el) el.hidden = true; if (had && svgEl) svgEl.innerHTML = linksSVG(); }
   function actsFilter(q) {
@@ -1196,7 +1196,7 @@
     if (r) r.got++;
     t.x = g.x; t.y = g.y;
     if (res.preview) thumbs[t.path] = res.preview;
-    B.tiles.push(t); n.made = (n.made || 0) + 1; n.got = (n.got || 0) + 1; save(); render(); show(t);
+    B.tiles.push(t); n.made = (n.made || 0) + 1; n.got = (n.got || 0) + 1; save(); render();     // the view stays where you're working (Dec 2026)
   }
   function nodeText(n) {
     var w = (n.text || "").trim();
@@ -1258,6 +1258,8 @@
       pump.lastOnline = Date.now(); onRun++; startRun(r);
     });
   }
+  // keep the queue moving even if a nudge was missed (Dec 2026: waiting runs sometimes needed extra clicks)
+  setInterval(function () { if (RUNS.some(function (r) { return r.state === "wait"; })) { pump(); renderNodes(); } }, 3000);
   function runEnd(r, err) {
     RUNS = RUNS.filter(function (x) { return x !== r; });
     if (err) r.n.err = err;
@@ -1282,7 +1284,12 @@
       }
       call("studio_run", V.boardJob(info, extra)).then(function (jid) {
         if (RUNS.indexOf(r) < 0) return;
-        if (jid) { r.job = jid; r.started = Date.now(); render(); return; }
+        if (jid) {
+          r.job = jid; r.started = Date.now(); render();
+          var early = EARLY[jid]; delete EARLY[jid];
+          if (early) early.forEach(function (ev) { runEvent(ev[0], ev[1]); });
+          return;
+        }
         // Local is busy elsewhere (e.g. a run in Create): wait and try again
         r.tries = (r.tries || 0) + 1;
         if ((r.local || (r.tries || 0) < 60) && r.tries < 240 && S.status && S.status.create_ready) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
@@ -1290,9 +1297,13 @@
       });
     });
   }
+  var EARLY = {};      // events for a job that arrived before its id came back (a fast run used to stay stuck as running)
   function runEvent(kind, data) {
     var r = data && data.id && RUNS.filter(function (x) { return x.job === data.id; })[0];
-    if (!r) return false;
+    if (!r) {
+      if (data && data.id && RUNS.some(function (x) { return x.state === "run" && !x.job; })) { (EARLY[data.id] = EARLY[data.id] || []).push([kind, data]); return true; }
+      return false;
+    }
     if (kind === "studio-job") {
       if (data.state === "running") { r.status = data.stage || "Working"; if (data.fraction != null) r.frac = data.fraction; renderNodes(); }
       else runEnd(r, data.state === "error" ? (data.message || "Something went wrong.") : "");

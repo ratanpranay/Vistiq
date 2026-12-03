@@ -330,8 +330,8 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.mouse.move(port[0] + 160, port[1] - 40, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(100);
     check("letting go opens the tool list", await p.isVisible("#b-acts"), "");
     check("the dragged line stays while the list is open", await p.evaluate(() => !!document.querySelector("#b-links path.drag")), "");
-    await p.keyboard.type("refi"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
-    check("typing picks a tool: a Refine window opens, joined to the tile", await p.evaluate(() => (window.VSBoard._state().nodes || []).length === 1 && !!document.querySelector(".b-node") && document.querySelectorAll("#b-links path.on").length === 1),
+    await p.waitForTimeout(450); await p.click('#b-acts [data-tool="refine"]'); await p.waitForTimeout(100);
+    check("clicking a tool: a Refine window opens, joined to the tile", await p.evaluate(() => (window.VSBoard._state().nodes || []).length === 1 && !!document.querySelector(".b-node") && document.querySelectorAll("#b-links path.on").length === 1),
       await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes)));
     {
       const tid2 = await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; let t2 = st.tiles.find((k) => k.path && k.id !== n.from);
@@ -459,6 +459,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       const prev = Math.max(...B.tiles.filter((t) => t.via === n.id).map((t) => t.y));
       return { slots: window.VSBoard._runs()[0].slots, prev, prevX: Math.max(...B.tiles.filter((t) => t.via === n.id).map((t) => t.x)), blk: [blk.x, blk.y] }; });
     check("a new run fills the same row of 4 after the earlier results, clear of a tile in the way", plan.slots[0].y === plan.prev && plan.slots[0].x > plan.prevX && plan.slots.every((g) => !(g.x < plan.blk[0] + 300 && g.x + g.w > plan.blk[0] && g.y < plan.blk[1] + 200 && g.y + g.h + 30 > plan.blk[1])), JSON.stringify(plan));
+    await p.evaluate(() => { const B = window.VSBoard._state(), r = document.querySelector(".b-ghost").getBoundingClientRect();   // results don't move the view any more: bring it on screen
+      B.view.x += 500 - r.x; B.view.y += 400 - r.y; window.VSBoard.render(); });
+    await p.waitForTimeout(80);
     const gb = await p.evaluate(() => { const r = document.querySelector(".b-ghost").getBoundingClientRect(); return [r.x + 40, r.y + 60]; });
     await p.mouse.move(gb[0], gb[1]); await p.mouse.down(); await p.mouse.move(gb[0] + 120, gb[1] + 90, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(80);
     check("a placeholder can be dragged", await p.evaluate((pl) => window.VSBoard._runs()[0].slots[0].x > pl.slots[0].x, plan), "");
