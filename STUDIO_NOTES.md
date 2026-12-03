@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.9.2
+- MuAPI key now saves (Enter works too).
+- Settings › Your own key: one Provider dropdown (Google AI Studio or MuAPI), each with its key.
+- With a MuAPI key, online pictures can use Seedream (Standard 4.5, Pro 5.0 Pro).
+- Animate: drop a picture on the window for the end frame; drag or ⇄ to swap; frame pictures no longer drag out as files.
+
 ## 0.9.1
 - New: Animate on the board (node menu › Make from it). Start → End or From a prompt; 5 or 10 s; aspect; Standard (Seedance) or Pro (Kling, Seedance 1080p); sound. Runs online with your MuAPI key (Settings › Your own key › Video key). The video lands as a tile: double-click to play.
 - The Board button sits beside the tool options above the canvas.
