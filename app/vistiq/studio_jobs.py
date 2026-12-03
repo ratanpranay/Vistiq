@@ -21,6 +21,7 @@ from . import imaging, studio
 from .engine import _local
 
 CAMERA_WORDS = re.compile(r"\b(camera|angle|viewpoint|perspective|point of view|same view|match(?:ing)? the view|view of)\b", re.I)
+CAMERA_KEEP = re.compile(r"\b(keep|lock|locked|same|don'?t (?:change|move)|do not (?:change|move)|without changing)\b[^.]{0,30}\b(camera|angle|view|viewpoint|perspective)\b|\b(camera|angle|view)\b[^.]{0,20}\b(locked|fixed|unchanged|as it is)\b", re.I)
 log = logging.getLogger("vistiq")
 
 #: Working size of the image model, in megapixels.
@@ -1357,7 +1358,7 @@ class Studio:
             uses = [r.get("use") or "describe" for r in refs]
             # "change the camera angle to match @5" (board, Dec 2026): the words ask for a reference's camera.
             # Online models read that from the words; the local one needs the reference marked as the camera.
-            if refs and "camera" not in uses and CAMERA_WORDS.search(job.get("text") or ""):
+            if refs and "camera" not in uses and CAMERA_WORDS.search(job.get("text") or "") and not CAMERA_KEEP.search(job.get("text") or ""):
                 ci = max(i for i, u in enumerate(uses) if u == "describe") if "describe" in uses else -1
                 if ci >= 0:
                     refs = [dict(r, use="camera") if i == ci else r for i, r in enumerate(refs)]
