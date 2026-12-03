@@ -1,5 +1,12 @@
 # Vistiq Studio (test build)
 
+## 0.9.4
+- Board tool list: light, zooms with the board, no search box (no more Refine opening by itself).
+- Mix opens with one picture and empty @2–@4 places.
+- New results don't move your view.
+- Up to 8 online runs at once, started a few seconds apart; the queue no longer gets stuck.
+- Engine tiles show which model makes the picture.
+
 ## 0.9.3
 - Tool windows: a Model dropdown above Engine (Nano Banana, Seedream 5.0 Pro, FLUX); cost estimates follow the model.
 - Seedream Standard now uses 5.0 Pro at 1K (better than 4.5).
