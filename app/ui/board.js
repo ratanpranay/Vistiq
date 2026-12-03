@@ -953,7 +953,8 @@
       var opts = [];
       if (up || VS().S.status.local_ready) opts.push(["", "Local", up ? "Upscale · free" : "Free"]);
       ["standard", "pro"].forEach(function (e) {
-        var cr = oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
+        var fm = !up && oo.families && oo.families[(oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model];
+        var cr = fm ? fm[e].credits * k : oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
         opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
       });
       // which online picture model (Dec 2026): Nano Banana with a Google key; Seedream or FLUX with a MuAPI key
@@ -993,7 +994,7 @@
   }
   function nodeEta(n) {
     if (n.kind === "upscale") return nodeEngine(n) ? VS().onlineCost(nodeEngine(n), 1, "2k") + " · sharper textures, stitching and light, then upscaled here for free" : "";
-    if (nodeEngine(n)) return VS().onlineCost(nodeEngine(n), n.vars || 1, VS().S.create.res);
+    if (nodeEngine(n)) return VS().onlineCost(nodeEngine(n), n.vars || 1, VS().S.create.res, n.imodel);
     var t = VS().S.status && VS().S.status.times, k = n.vars || 1;
     if (!t || !t.per) return "The first run loads the models, so it takes a little longer";
     return "About " + mmss(t.per * k + (t.warm ? 0 : (t.load || 0))) + " · " + k + (k > 1 ? " pictures" : " picture") + " · free";

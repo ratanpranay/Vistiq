@@ -367,7 +367,10 @@ def status(settings):
     return {"provider": prov, "img_provider": settings.get("img_provider") or "google", "has_google": bool(settings.get("nb_key")),
             "has_mu": bool(settings.get("mu_key")), "has_key": bool(key),
             "models": [m for m, ok in (("nb", bool(settings.get("nb_key"))), ("seedream", bool(settings.get("mu_key"))), ("flux", bool(settings.get("mu_key")))) if ok],
-            "default_model": family(settings), "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
+            "default_model": family(settings),
+            # per picture, for the cost lines: 1 credit = a Nano Banana 2.1 picture at 1K ($0.0336)
+            "families": {f: {e: {"name": v[e][0], "usd": v[e][4], "credits": round(v[e][4] / 0.0336, 1)} for e in ("standard", "pro")}
+                         for f, v in FAMILIES.items()}, "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
             "on": bool(settings.get("nb_on", True)) and bool(key), "limit": float(settings.get("nb_limit") or 0),
             "usage": usage(settings), "ok": bool(settings.get("nb_ok", False)),
             "engines": {k: {"label": v["label"], "usd": v["usd"], "credits": v["credits"]} for k, v in ENGINES.items()}}

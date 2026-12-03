@@ -1116,11 +1116,14 @@
     if (!e && !st.local_ready) e = "standard";
     return e;
   }
-  function onlineCost(eng, n, res) {
+  // the price of a picture for the engine and the picture model picked (Dec 2026: Seedream and FLUX too)
+  function onlineCost(eng, n, res, model) {
     var oo = S.status && S.status.online; if (!oo || !oo.engines[eng]) return "";
     var e = oo.engines[eng], sz = /^(2k|4k)$/i.test(res || "2k") ? "2K" : "1K";
-    var cr = e.credits[sz] * n, usd = e.usd[sz] * n;
-    return e.label + " · " + n + (n > 1 ? " pictures" : " picture") + " at " + sz + " · " + cr + (cr === 1 ? " credit" : " credits") + " · about " + money(usd) +
+    var fam = model || oo.default_model, f = fam && oo.families && oo.families[fam] && oo.families[fam][eng];
+    if (f) sz = eng === "pro" ? "2K" : "1K";
+    var cr = Math.round((f ? f.credits : e.credits[sz]) * n * 10) / 10, usd = (f ? f.usd : e.usd[sz]) * n;
+    return e.label + (f ? " · " + f.name : "") + " · " + n + (n > 1 ? " pictures" : " picture") + " at " + sz + " · " + cr + (cr === 1 ? " credit" : " credits") + " · about " + money(usd) +
       (/4k/i.test(res || "") ? " (made at 2K: upscale here for 4K, free)" : "");
   }
   function job(id, extra) {
