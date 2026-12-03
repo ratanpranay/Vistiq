@@ -547,7 +547,10 @@
     if (!api() || !api().studio_projects) return;
     api().studio_projects().then(function (list) { S.projects = list || []; renderProjects(); });
   }
+  function pjZoom(){const el=document.getElementById("p-projects");if(el)el.style.zoom=Math.max(.85,Math.min(2,Math.min(innerWidth/1440,innerHeight/900)));}
+  window.addEventListener("resize",pjZoom);
   function renderProjects() {
+    pjZoom();
     var g = $("pj-grid"); if (!g) return;
     var list = (S.projects || []).slice().sort(function (a, b) { return (b.edited || 0) - (a.edited || 0); });
     var cur = window.VSBoard && window.VSBoard.project().id;
