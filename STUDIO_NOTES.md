@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.8.9
+- Projects: one New project button, lined up with the Continue card.
+- The support (heart) window shows on top again.
+
 ## 0.8.8
 - The board tile shows your latest layers (new renders included), also when zoomed in.
 - The tool options bar sits up in line with Show in folder, leaving the canvas clear.
