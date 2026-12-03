@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.9.0
+- Board: drag the + out with several pictures selected and they all connect (@1, @2…).
+- Box-select keeps the order you picked pictures in.
+- Mix is a window on the board (Q or the node menu), with lines to every picture.
+- Local: "change the camera to match @5" now changes it; "keep/lock the camera" keeps it.
+
 ## 0.8.9
 - Projects: one New project button, lined up with the Continue card.
 - The support (heart) window shows on top again.
