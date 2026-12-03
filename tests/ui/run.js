@@ -1625,6 +1625,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.waitForTimeout(150);
     check("the video lands as a tile with a play mark", await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((x) => x.path === "C:/v/out.mp4");
       return !!t && t.video && !!document.querySelector('.b-tile[data-id="' + t.id + '"] .b-play'); }), "");
+    const before = await p.evaluate(() => window.VSBoard._state().nodes.find((x) => x.id === "nA").ins.join());
+    await p.click('.b-node[data-nid="nA"] [data-nswap]'); await p.waitForTimeout(60);
+    check("⇄ swaps the start and end frames", await p.evaluate(() => window.VSBoard._state().nodes.find((x) => x.id === "nA").ins.join()) === before.split(",").reverse().join(), "");
+    check("frame pictures can't be dragged out as files", await p.evaluate(() => [...document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr img')].every((i) => i.getAttribute("draggable") === "false")), "");
     await p.click('.b-node[data-nid="nA"] [data-nae="pro"]'); await p.waitForTimeout(80);
     check("Pro lists its own models; an end frame on a model without one is flagged", await p.evaluate(() =>
       document.querySelector('.b-node[data-nid="nA"] [data-nmodel]').value === "kling-26" && !!document.querySelector('.b-node[data-nid="nA"] .bn-err')), "");

@@ -58,6 +58,8 @@ DEFAULTS = {
     "studio_engine": "flux3",     # which image model makes the pictures: flux3 or qwenedit
     "studio_finish": True,        # the finishing grade (colour, contrast, sharpness) on results
     "nb_key": "",                 # Google AI Studio key for Nano Banana (own key, stays on this computer)
+    "mu_key": "",                 # MuAPI key: Animate (video) and, if picked, Seedream pictures (Dec 2026)
+    "img_provider": "google",     # whose key makes online pictures: google (Nano Banana) or muapi (Seedream)
     "nb_on": True,                # online pictures with that key allowed
     "nb_limit": 10.0,             # stop online pictures at this many USD a month (Vistiq counts, Google bills)
     "nb_usage": {},               # this month's online pictures: {month, n, usd, credits}

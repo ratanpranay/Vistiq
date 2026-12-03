@@ -32,13 +32,98 @@ class OnlineError(RuntimeError):
     pass
 
 
+# MuAPI as the picture provider (Dec 2026): Seedream with the person's MuAPI key, instead of Google.
+MU_ENGINES = {
+    "standard": {"label": "Standard", "name": "Seedream 4.5", "slugs": ("bytedance-seedream-v4.5-edit", "seedream-4.5-edit", "bytedance-seedream-edit-v4.5"),
+                 "extra": {"quality": "high"}, "ratios": ("1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2", "21:9"), "usd": 0.05},
+    "pro": {"label": "Pro", "name": "Seedream 5.0 Pro", "slugs": ("seedream-5.0-pro-edit",), "extra": {},
+            "ratios": ("1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2"), "usd": 0.045},
+}
+
+
+def provider(settings):
+    """"muapi" when the person picked MuAPI for pictures and has its key, else "google"."""
+    return "muapi" if settings.get("img_provider") == "muapi" and settings.get("mu_key") else "google"
+
+
+def mu_body(engine, urls, text, size, ratio):
+    e = MU_ENGINES[engine]
+    ar = ratio if ratio in e["ratios"] else min(e["ratios"], key=lambda k: abs(RATIOS.get(k, 1) - RATIOS.get(ratio, 1)))
+    body = {"prompt": text, "images_list": urls, "aspect_ratio": ar}
+    body.update(e["extra"])
+    if engine == "pro":
+        body["resolution"] = "1K" if ar in ("16:9", "9:16") else size     # 2K isn't offered for 16:9 / 9:16
+    return body
+
+
+def generate_mu(key, engine, images, text, size="1K", ratio="16:9", cancelled=lambda: False):
+    """PNG bytes from Seedream on MuAPI: the pictures are uploaded, the edit submitted and waited for."""
+    from . import video
+    s = video._session()
+    urls = []
+    for im in images:
+        buf = io.BytesIO()
+        x = im.convert("RGB")
+        if max(x.size) > 2048:
+            x = x.copy(); x.thumbnail((2048, 2048))
+        x.save(buf, "JPEG", quality=93)
+        r = s.post(video.API + "/upload_file", headers={"x-api-key": key}, files={"file": ("in.jpg", buf.getvalue(), "image/jpeg")}, timeout=120)
+        if r.status_code >= 400:
+            raise OnlineError(video._err(r, "Couldn't send the picture to MuAPI"))
+        j = r.json()
+        urls.append(j.get("url") or j.get("file_url") or (j.get("data") or {}).get("url"))
+    body = mu_body(engine, urls, text, size, ratio)
+    rid, last = None, ""
+    for slug in MU_ENGINES[engine]["slugs"]:
+        r = s.post("%s/%s" % (video.API, slug), headers={"x-api-key": key, "Content-Type": "application/json"}, json=body, timeout=60)
+        if r.status_code == 404:
+            last = "MuAPI doesn't know %s" % slug
+            continue
+        if r.status_code >= 400:
+            raise OnlineError(video._err(r, "MuAPI refused the picture"))
+        rid = r.json().get("request_id") or r.json().get("id")
+        break
+    if not rid:
+        raise OnlineError(last or "MuAPI didn't start the picture")
+    t0 = time.time()
+    while True:
+        if cancelled():
+            raise OnlineError("Cancelled")
+        time.sleep(2)
+        q = s.get("%s/predictions/%s/result" % (video.API, rid), headers={"x-api-key": key}, timeout=60)
+        if q.status_code >= 500:
+            continue
+        if q.status_code >= 400:
+            raise OnlineError(video._err(q, "Couldn't check the picture"))
+        j = q.json()
+        st = (j.get("status") or "").lower()
+        if st == "completed":
+            out = (j.get("outputs") or [None])[0]
+            if isinstance(out, dict):
+                out = out.get("url")
+            if not out:
+                raise OnlineError("MuAPI finished without a picture")
+            g = s.get(out, timeout=120)
+            g.raise_for_status()
+            from PIL import Image
+            pb = io.BytesIO()
+            Image.open(io.BytesIO(g.content)).convert("RGB").save(pb, "PNG")
+            return pb.getvalue()
+        if st in ("failed", "cancelled", "error"):
+            raise OnlineError("MuAPI couldn't make the picture: " + str(j.get("error") or st))
+        if time.time() - t0 > 600:
+            raise OnlineError("MuAPI took too long")
+
+
 def size_of(res):
     """Studio's size choice (512 / 1k / 2k / 4k) as the online size: 1K or 2K."""
     return "2K" if str(res or "").lower() in ("2k", "4k") else "1K"
 
 
-def price(engine, size):
+def price(engine, size, settings=None):
     e = ENGINES[engine]
+    if settings is not None and provider(settings) == "muapi":
+        return MU_ENGINES[engine]["usd"], e["credits"][size]
     return e["usd"][size], e["credits"][size]
 
 
@@ -257,8 +342,10 @@ def add_usage(settings, usd, credits, engine=None):
 
 
 def status(settings):
-    key = settings.get("nb_key") or ""
-    return {"has_key": bool(key), "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
+    prov = provider(settings)
+    key = settings.get("nb_key") or "" if prov == "google" else settings.get("mu_key") or ""
+    return {"provider": prov, "img_provider": settings.get("img_provider") or "google", "has_google": bool(settings.get("nb_key")),
+            "has_mu": bool(settings.get("mu_key")), "has_key": bool(key), "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
             "on": bool(settings.get("nb_on", True)) and bool(key), "limit": float(settings.get("nb_limit") or 0),
             "usage": usage(settings), "ok": bool(settings.get("nb_ok", False)),
             "engines": {k: {"label": v["label"], "usd": v["usd"], "credits": v["credits"]} for k, v in ENGINES.items()}}

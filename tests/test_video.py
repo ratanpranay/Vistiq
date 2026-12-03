@@ -14,3 +14,19 @@ def test_payload_kling_no_end_auto_aspect():
 
 def test_models_listed():
     assert {m["engine"] for m in video.models()} == {"standard", "pro"}
+
+
+def test_mu_pictures():
+    from vistiq import online
+    b = online.mu_body("pro", ["u1", "u2"], "red seats", "2K", "16:9")
+    assert b["images_list"] == ["u1", "u2"] and b["aspect_ratio"] == "16:9" and b["resolution"] == "1K"
+    b = online.mu_body("standard", ["u"], "x", "2K", "5:4")
+    assert b["aspect_ratio"] in online.MU_ENGINES["standard"]["ratios"] and b["quality"] == "high"
+
+def test_provider_and_keys_are_settings():
+    from vistiq import settings, online
+    assert "mu_key" in settings.DEFAULTS and "img_provider" in settings.DEFAULTS
+    class S(dict):
+        def get(self, k, d=None): return dict.get(self, k, d)
+    assert online.provider(S(img_provider="muapi", mu_key="k")) == "muapi"
+    assert online.provider(S(img_provider="muapi")) == "google"

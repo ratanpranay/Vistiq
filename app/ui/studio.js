@@ -844,6 +844,15 @@
     }, 0);
     return popEl;
   }
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute("data-prov")) { S.provView = e.target.value; S.nbMsg = ""; render(); }
+  });
+  // Enter in a key box adds the key (Dec 2026: Enter did nothing)
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || !e.target || !e.target.hasAttribute) return;
+    var b = e.target.hasAttribute("data-mukey") ? '[data-su="mu-add"]' : e.target.hasAttribute("data-nbkey") ? '[data-su="nb-add"]' : null;
+    if (b) { e.preventDefault(); var btn = e.target.parentNode.querySelector(b) || document.querySelector(b); if (btn) btn.click(); }
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && popEl) { closePop(); e.stopPropagation(); }
     else if (e.key === "Escape" && $("s-phone")) { closePhone(); e.stopPropagation(); }
@@ -1506,10 +1515,16 @@
       if (a === "code-ok") { var ci = document.querySelector("[data-wcode]"); if (ci && ci.value.trim()) { try { localStorage.setItem("vs.code", ci.value.trim()); } catch (x) {} S.codeMsg = "Thanks — kept. During the test phase everything is free, so you can start right away."; S.codeOpen = ""; render(); } return; }
       if (a === "mu-add" || a === "mu-remove") {
         var mk = document.querySelector("[data-mukey]"), mkey = a === "mu-add" && mk ? mk.value.trim() : "";
-        if (a === "mu-add" && !mkey) { toast("Paste your MuAPI key first"); return; }
-        api().studio_video_key(mkey).then(function () { S.vkey = !!mkey; toast(mkey ? "Video key added" : "Video key removed"); if (window.VSBoard && window.VSBoard.videoReset) window.VSBoard.videoReset(); render(); });
+        if (a === "mu-add" && !mkey) { S.nbMsg = "Paste your MuAPI key first."; render(); return; }
+        S.nbMsg = mkey ? "Adding the key…" : ""; render();
+        api().studio_video_key(mkey).then(function (r) {
+          S.nbMsg = r && r.ok ? "" : ((r && r.error) || "Couldn't keep the key.");
+          if (window.VSBoard && window.VSBoard.videoReset) window.VSBoard.videoReset();
+          refresh(); toast(r && r.ok ? (mkey ? "MuAPI key added" : "MuAPI key removed") : S.nbMsg);
+        });
         return;
       }
+      if (a === "prov-google" || a === "prov-muapi") { api().studio_img_provider(a.slice(5)).then(function () { refresh(); }); return; }
       if (a === "nb-add") {
         var kin = document.querySelector('[data-nbkey]:not([hidden])'), key = kin ? kin.value.trim() : "";
         if (!key) { S.nbMsg = "Paste your key first."; render(); return; }
@@ -2948,24 +2963,31 @@
   function money(x) { return "$" + (Math.round((x || 0) * 100) / 100).toFixed(2); }
   function keyCard(compact) {
     var o = (S.status && S.status.online) || {}, u = o.usage || {};
+    var view = S.provView || (o.img_provider === "muapi" ? "muapi" : (o.has_google || !o.has_mu ? "google" : "muapi"));
     var h = '<div class="s-oc' + (o.has_key ? " on" : "") + '"><div class="s-och"><b>Your own key</b>' +
       (o.has_key ? '<span class="s-octag ok">' + (o.on ? "● In use" : "Off") + "</span>" : '<span class="s-octag">Advanced</span>') +
-      (o.has_key ? '<button type="button" class="s-tgl' + (o.on ? " on" : "") + '" data-su="nb-toggle" title="Use online pictures"></button>' : "") + "</div>" +
-      "<small>Nano Banana with your Google AI Studio key: Standard (Nano Banana 2.1) and Pro. Google bills you directly; the key stays on this computer.</small>";
-    if (o.has_key) {
-      h += '<div class="s-ocr"><span>Google key</span><code>' + esc(o.key_hint || "••••") + '</code><span class="s-ok">✓ Works</span><button type="button" class="s-btn" data-su="nb-remove">Remove</button></div>' +
-        '<div class="s-ocr"><span>This month</span><i class="s-ocbar"><u style="width:' + Math.min(100, o.limit ? 100 * (u.usd || 0) / o.limit : 0) + '%"></u></i><small>' + (u.n || 0) + " pictures · about " + money(u.usd) + " at Google's prices</small></div>" +
-        '<div class="s-ocr"><span>Limit</span><input type="number" min="0" step="1" data-nblimit value="' + (o.limit || 0) + '"><small>USD a month: online pictures stop there (Vistiq counts, Google bills)</small></div>';
+      (o.has_key ? '<button type="button" class="s-tgl' + (o.on ? " on" : "") + '" data-su="nb-toggle" title="Use online pictures"></button>' : "") + "</div>";
+    h += '<div class="s-ocr"><span>Provider</span><select class="s-prov" data-prov>' +
+      [["google", "Google AI Studio · Nano Banana pictures"], ["muapi", "MuAPI · Seedream pictures + Animate video"]].map(function (p) {
+        return '<option value="' + p[0] + '"' + (view === p[0] ? " selected" : "") + ">" + p[1] + ((p[0] === "google" ? o.has_google : o.has_mu) ? "  ✓" : "") + "</option>"; }).join("") + "</select></div>";
+    if (view === "google") {
+      h += "<small>Nano Banana with your Google AI Studio key: Standard (Nano Banana 2.1) and Pro. Google bills you directly; the key stays on this computer.</small>";
+      if (o.has_google) h += '<div class="s-ocr"><span>Google key</span><code>' + esc(o.provider === "google" && o.key_hint || "••••") + '</code><span class="s-ok">✓ Added</span><button type="button" class="s-btn" data-su="nb-remove">Remove</button></div>';
+      else h += '<div class="s-ocr"><input type="password" data-nbkey placeholder="Paste your Google AI Studio key (AIza…)" autocomplete="off"><button type="button" class="s-btn p" data-su="nb-add">Add key</button></div>' +
+        '<small class="s-ocg">No key yet? <button type="button" class="s-link" data-su="nb-guide">Get one at aistudio.google.com</button> › sign in › Get API key.</small>';
     } else {
-      h += '<div class="s-ocr"><input type="password" data-nbkey placeholder="Paste your Google AI Studio key (AIza…)" autocomplete="off"><button type="button" class="s-btn p" data-su="nb-add">Add my key</button></div>' +
-        '<small class="s-ocg">No key yet? <button type="button" class="s-link" data-su="nb-guide">Get one at aistudio.google.com</button> › sign in › Get API key (2 minutes, needs billing set up at Google for image models).</small>';
+      h += "<small>MuAPI with your own key: Seedream for pictures (Standard: Seedream 4.5 · Pro: Seedream 5.0 Pro) and Seedance / Kling for Animate. MuAPI bills you per picture or video; the key stays on this computer.</small>";
+      if (o.has_mu) h += '<div class="s-ocr"><span>MuAPI key</span><code>••••</code><span class="s-ok">✓ Added</span><button type="button" class="s-btn" data-su="mu-remove">Remove</button></div>';
+      else h += '<div class="s-ocr"><input type="password" data-mukey placeholder="Paste your MuAPI key" autocomplete="off"><button type="button" class="s-btn p" data-su="mu-add">Add key</button></div>' +
+        '<small class="s-ocg">No key yet? muapi.ai › sign in › Access keys.</small>';
+    }
+    if (o.has_google && o.has_mu) h += '<div class="s-ocr"><span>Pictures with</span><span class="s-seg">' +
+      [["google", "Nano Banana"], ["muapi", "Seedream"]].map(function (p) { return '<button type="button" data-su="prov-' + p[0] + '"' + ((o.img_provider || "google") === p[0] ? ' class="on"' : "") + ">" + p[1] + "</button>"; }).join("") + "</span></div>";
+    if (o.has_key) {
+      h += '<div class="s-ocr"><span>This month</span><i class="s-ocbar"><u style="width:' + Math.min(100, o.limit ? 100 * (u.usd || 0) / o.limit : 0) + '%"></u></i><small>' + (u.n || 0) + " pictures · about " + money(u.usd) + "</small></div>" +
+        '<div class="s-ocr"><span>Limit</span><input type="number" min="0" step="1" data-nblimit value="' + (o.limit || 0) + '"><small>USD a month: online pictures stop there</small></div>';
     }
     if (S.nbMsg) h += '<div class="s-err">' + esc(S.nbMsg) + "</div>";
-    // Animate on the board (Dec 2026): video runs online through MuAPI (Seedance, Kling)
-    if (S.vkey === undefined) { S.vkey = null; if (api() && api().studio_video_info) api().studio_video_info().then(function (r) { S.vkey = !!(r && r.key); render(); }); }
-    h += '<div class="s-ocr"><span>Video key</span>' + (S.vkey ? '<code>MuAPI</code><span class="s-ok">✓ Added</span><button type="button" class="s-btn" data-su="mu-remove">Remove</button>' :
-      '<input type="password" data-mukey placeholder="MuAPI key for Animate (Seedance, Kling)" autocomplete="off"><button type="button" class="s-btn p" data-su="mu-add">Add</button>') + "</div>" +
-      (S.vkey ? "" : '<small class="s-ocg">Animate on the board makes videos online. Get a key at muapi.ai › Access keys (MuAPI bills you per video).</small>');
     return h + "</div>";
   }
   function plusCard() {

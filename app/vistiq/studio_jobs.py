@@ -1215,7 +1215,7 @@ class Studio:
             else:
                 texts = [online.context_text(words, [r.get("use") or "describe" for r in (job.get("refs") or [])[:8] if r and r.get("path")])]
             size = online.size_of(job.get("res") or "2k")
-            usd1, cr1 = online.price(eng, size)
+            usd1, cr1 = online.price(eng, size, s)
             ratio = online.ratio_of(*work.size)
             if whole:
                 work = original
@@ -1235,7 +1235,7 @@ class Studio:
             stem = "%s_%s" % (studio.newest_first(self._next_seq()), stem)
             tag = "paint" if mask is not None else "create"
             out_dir = studio.create_dir(s)
-            label_e = online.ENGINES[eng]["label"]
+            label_e = online.ENGINES[eng]["label"] + (" · " + online.MU_ENGINES[eng]["name"] if online.provider(s) == "muapi" else "")
             results = []
             for v in range(n):
                 if self._cancel.is_set():
@@ -1261,7 +1261,10 @@ class Studio:
                         say(label + (" · about %d s" % left if left > 2 else " · almost done"), (v + f) / n)
                 threading.Thread(target=tick, daemon=True).start()
                 try:
-                    data = online.generate(s.get("nb_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
+                    if online.provider(s) == "muapi":
+                        data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
+                    else:
+                        data = online.generate(s.get("nb_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
                 finally:
                     done_evt.set()
                 av = dict(s.get("nb_avg") or {})

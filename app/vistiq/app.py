@@ -978,8 +978,17 @@ class Api:
 
     def studio_video_key(self, key):
         """Add (or, with "", remove) the MuAPI key used for Animate."""
+        st = self._app.settings
         key = (key or "").strip()
-        self._app.settings.set("mu_key", key)
+        st.set("mu_key", key)
+        if key and not st.get("nb_key"):
+            st.set("img_provider", "muapi"); st.set("nb_on", True)     # the only key: it makes the pictures too
+        if not key and st.get("img_provider") == "muapi":
+            st.set("img_provider", "google")
+        return {"ok": True}
+
+    def studio_img_provider(self, which):
+        self._app.settings.set("img_provider", "muapi" if which == "muapi" else "google")
         return {"ok": True}
 
     def studio_video_info(self):

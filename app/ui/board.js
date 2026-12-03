@@ -834,10 +834,10 @@
   function animHTML(n) {
     var ins = insOf(n), se = (n.amode || (ins.length > 1 ? "se" : "p")) === "se", m = animModel(n), eng = n.aeng || "standard";
     var fr = function (id, lab) { var t = id && byId(id), th = t && thumbOf(t.path);
-      return '<div class="ba-fr' + (t ? " on" : "") + '">' + (th ? '<img src="' + th + '" alt="">' : "<span>" + (lab === "End" ? "＋ end frame<br><small>drag a 2nd picture's + here</small>" : "＋") + "</span>") +
+      return '<div class="ba-fr' + (t ? " on" : "") + '" data-afr="' + (lab === "End" ? 1 : 0) + '"' + (t ? ' draggable="true"' : "") + '>' + (th ? '<img src="' + th + '" alt="" draggable="false">' : "<span>" + (lab === "End" ? "＋ end frame<br><small>drop a picture here</small>" : "＋") + "</span>") +
         "<em>" + lab + "</em>" + (t ? '<button type="button" data-nin="' + id + '" title="Disconnect">×</button>' : "") + "</div>"; };
     var h = seg("nam", [["se", "Start → End"], ["p", "From a prompt"]], se ? "se" : "p");
-    h += '<div class="ba-frs">' + fr(ins[0], "Start") + (se ? '<i class="ba-arr"></i>' + fr(ins[1], "End") : "") + "</div>";
+    h += '<div class="ba-frs">' + fr(ins[0], "Start") + (se ? '<button type="button" class="ba-swap" data-nswap title="Swap start and end">⇄</button>' + fr(ins[1], "End") : "") + "</div>";
     h += ntArea(n, 2, se ? "The motion between them, e.g. slow push-in as the sun sets" : "Describe the video, e.g. slow orbit round the seats, soft daylight");
     h += '<div class="bn-col"><span class="bn-lab">Duration</span>' + seg("nad", [[5, "5 s"], [10, "10 s"]], n.dur || 5) + "</div>";
     h += '<div class="bn-col"><span class="bn-lab">Aspect</span>' + seg("nar", [["", "Auto"], ["16:9", "16:9"], ["9:16", "9:16"], ["1:1", "1:1"]], n.aspect || "") + "</div>";
@@ -1545,6 +1545,20 @@
     root.addEventListener("change", function (e) { var u = e.target.getAttribute && e.target.getAttribute("data-use"); if (u && mix) mix.use[u] = e.target.value; });
     root.addEventListener("scroll", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-nt")) hlSync(e.target); }, true);
     var inDrag = null;
+    // No native picture drags on the board (a dragged <img> came back as a "download" file: Dec 2026).
+    root.addEventListener("dragstart", function (e) {
+      if (e.target && e.target.tagName === "IMG") { e.preventDefault(); return; }
+      var f = e.target.closest && e.target.closest(".ba-fr[draggable]");
+      if (f) { inDrag = { afr: f.getAttribute("data-afr"), nid: f.closest(".b-node").getAttribute("data-nid") }; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", "frame"); } catch (x) {} e.stopImmediatePropagation(); }
+    }, true);
+    root.addEventListener("dragover", function (e) { if (inDrag && inDrag.afr != null && e.target.closest && e.target.closest(".ba-fr")) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } });
+    root.addEventListener("drop", function (e) {
+      if (!inDrag || inDrag.afr == null) return;
+      var d = inDrag; inDrag = null; e.preventDefault(); e.stopImmediatePropagation();
+      var to = e.target.closest && e.target.closest(".ba-fr"), n = nodeById(d.nid);
+      if (!to || !n || to.closest(".b-node").getAttribute("data-nid") !== d.nid || to.getAttribute("data-afr") === d.afr) return;
+      var a = insOf(n); snap(); n.ins = a.length > 1 ? [a[1], a[0]] : [null, a[0]].filter(Boolean); n.from = n.ins[0]; save(); renderNodes();
+    }, true);
     root.addEventListener("dragstart", function (e) { var c = e.target.closest && e.target.closest("[data-inid]"); if (!c) return; inDrag = { id: c.getAttribute("data-inid"), nid: c.closest(".b-node").getAttribute("data-nid") }; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", "@"); } catch (x) {} });
     root.addEventListener("dragover", function (e) { if (!inDrag) return; var c = e.target.closest && e.target.closest(".bn-ins"); if (c) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } });
     root.addEventListener("drop", function (e) {
@@ -1632,6 +1646,7 @@
         else if (nb.hasAttribute("data-nu")) n.scale = nb.getAttribute("data-nu");
         else if (nb.hasAttribute("data-neng")) n.engine = nb.getAttribute("data-neng");
         else if (nb.hasAttribute("data-nam")) n.amode = nb.getAttribute("data-nam");
+        else if (nb.hasAttribute("data-nswap")) { var sw = insOf(n); if (sw.length > 1) { snap(); n.ins = [sw[1], sw[0]]; n.from = n.ins[0]; } }
         else if (nb.hasAttribute("data-nad")) n.dur = +nb.getAttribute("data-nad");
         else if (nb.hasAttribute("data-nar")) n.aspect = nb.getAttribute("data-nar");
         else if (nb.hasAttribute("data-nae")) { n.aeng = nb.getAttribute("data-nae"); n.amodel = ""; }
@@ -1800,7 +1815,7 @@
         var ov = null;
         if (drag.t.path && !drag.group) root.querySelectorAll(".b-node").forEach(function (el) {
           var r = el.getBoundingClientRect(), nn = nodeById(el.getAttribute("data-nid"));
-          if (!ov && nn && MULTI[nn.kind] && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) ov = el;
+          if (!ov && nn && (MULTI[nn.kind] || nn.kind === "animate") && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) ov = el;
         });
         root.querySelectorAll(".b-node.dropref").forEach(function (el) { if (el !== ov) el.classList.remove("dropref"); });
         if (ov) ov.classList.add("dropref");
@@ -1832,7 +1847,12 @@
         world.querySelectorAll(".b-tile.b-dragging").forEach(function (el) { el.classList.remove("b-dragging"); });
         var tel = world.querySelector('.b-tile[data-id="' + drag.t.id + '"]'); if (tel) tel.classList.remove("b-toref");
         var unn = drag.over && nodeById(drag.over);
-        if (unn && MULTI[unn.kind]) {            // a picture dropped on a window: it becomes a reference there, and goes back where it was
+        if (unn && unn.kind === "animate" && !drag.t.video) {   // dropped on Animate: the end frame (or the start, if empty)
+          drag.t.x = drag.x; drag.t.y = drag.y; if (tel) { tel.style.left = drag.x + "px"; tel.style.top = drag.y + "px"; }
+          var aIns = insOf(unn);
+          if (aIns.indexOf(drag.t.id) < 0) { snap(); unn.ins = aIns.length ? [aIns[0], drag.t.id] : [drag.t.id]; unn.from = unn.ins[0]; if (unn.ins.length > 1) unn.amode = "se"; save(); }
+          render();
+        } else if (unn && MULTI[unn.kind]) {            // a picture dropped on a window: it becomes a reference there, and goes back where it was
           drag.t.x = drag.x; drag.t.y = drag.y; if (tel) { tel.style.left = drag.x + "px"; tel.style.top = drag.y + "px"; }
           if (!addRefTo(unn, drag.t)) render();
         } else save();
