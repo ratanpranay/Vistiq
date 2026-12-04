@@ -1074,6 +1074,7 @@
       ids[n.id] = 1;
       var h = nodeHTML(n), el = box.querySelector('[data-nid="' + n.id + '"]');
       if (el && el.getAttribute("data-h") === h) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; return; }
+      if (el && el.querySelector(".vs-sel-open")) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; return; }   // a dropdown is open in it: redraw after
       var foc = document.activeElement, keep = foc && el && el.contains(foc) && foc.tagName === "TEXTAREA" ? [foc.selectionStart, foc.selectionEnd] : null;
       var tmp = document.createElement("div"); tmp.innerHTML = h; var nu = tmp.firstChild; nu.setAttribute("data-h", h);
       if (el) el.replaceWith(nu); else box.appendChild(nu);

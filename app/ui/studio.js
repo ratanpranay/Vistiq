@@ -2971,7 +2971,7 @@
       (o.has_key ? '<span class="s-octag ok">' + (o.on ? "● In use" : "Off") + "</span>" : '<span class="s-octag">Advanced</span>') +
       (o.has_key ? '<button type="button" class="s-tgl' + (o.on ? " on" : "") + '" data-su="nb-toggle" title="Use online pictures"></button>' : "") + "</div>";
     h += '<div class="s-ocr"><span>Provider</span><select class="s-prov" data-prov>' +
-      [["google", "Google AI Studio · Nano Banana pictures"], ["muapi", "MuAPI · Seedream pictures + Animate video"]].map(function (p) {
+      [["google", "Google AI Studio · Nano Banana pictures"], ["muapi", "MuAPI · Nano Banana, Seedream, FLUX + Animate video"]].map(function (p) {
         return '<option value="' + p[0] + '"' + (view === p[0] ? " selected" : "") + ">" + p[1] + ((p[0] === "google" ? o.has_google : o.has_mu) ? "  ✓" : "") + "</option>"; }).join("") + "</select></div>";
     if (view === "google") {
       h += "<small>Nano Banana with your Google AI Studio key: Standard (Nano Banana 2.1) and Pro. Google bills you directly; the key stays on this computer.</small>";
@@ -2979,13 +2979,11 @@
       else h += '<div class="s-ocr"><input type="password" data-nbkey placeholder="Paste your Google AI Studio key (AIza…)" autocomplete="off"><button type="button" class="s-btn p" data-su="nb-add">Add key</button></div>' +
         '<small class="s-ocg">No key yet? <button type="button" class="s-link" data-su="nb-guide">Get one at aistudio.google.com</button> › sign in › Get API key.</small>';
     } else {
-      h += "<small>MuAPI with your own key: Seedream for pictures (Standard: Seedream 4.5 · Pro: Seedream 5.0 Pro) and Seedance / Kling for Animate. MuAPI bills you per picture or video; the key stays on this computer.</small>";
+      h += "<small>MuAPI with your own key: Nano Banana, Seedream and FLUX for pictures (pick the model in each tool) and Seedance / Kling for Animate. MuAPI bills you per picture or video; the key stays on this computer.</small>";
       if (o.has_mu) h += '<div class="s-ocr"><span>MuAPI key</span><code>••••</code><span class="s-ok">✓ Added</span><button type="button" class="s-btn" data-su="mu-remove">Remove</button></div>';
       else h += '<div class="s-ocr"><input type="password" data-mukey placeholder="Paste your MuAPI key" autocomplete="off"><button type="button" class="s-btn p" data-su="mu-add">Add key</button></div>' +
         '<small class="s-ocg">No key yet? muapi.ai › sign in › Access keys.</small>';
     }
-    if (o.has_google && o.has_mu) h += '<div class="s-ocr"><span>Pictures with</span><span class="s-seg">' +
-      [["google", "Nano Banana"], ["muapi", "Seedream"]].map(function (p) { return '<button type="button" data-su="prov-' + p[0] + '"' + ((o.img_provider || "google") === p[0] ? ' class="on"' : "") + ">" + p[1] + "</button>"; }).join("") + "</span></div>";
     if (o.has_key) {
       h += '<div class="s-ocr"><span>This month</span><i class="s-ocbar"><u style="width:' + Math.min(100, o.limit ? 100 * (u.usd || 0) / o.limit : 0) + '%"></u></i><small>' + (u.n || 0) + " pictures · about " + money(u.usd) + "</small></div>" +
         '<div class="s-ocr"><span>Limit</span><input type="number" min="0" step="1" data-nblimit value="' + (o.limit || 0) + '"><small>USD a month: online pictures stop there</small></div>';
@@ -3506,6 +3504,8 @@
   function close() { if (pop) { pop.remove(); pop = null; } if (owner) owner.classList.remove("vs-sel-open"); owner = null; }
   function open(sel) {
     close(); owner = sel; sel.classList.add("vs-sel-open");
+    var nd = sel.closest("[data-nid]"), attr = [].slice.call(sel.attributes).filter(function (a) { return /^data-/.test(a.name); })[0];
+    var key = attr ? (nd ? '[data-nid="' + nd.getAttribute("data-nid") + '"] ' : "") + "[" + attr.name + "]" : null;
     pop = document.createElement("div"); pop.className = "vs-selpop";
     [].slice.call(sel.options).forEach(function (o, i) {
       var b = document.createElement("button"); b.type = "button";
@@ -3514,7 +3514,9 @@
       b.innerHTML = "<span></span>" + (parts.length ? "<small></small>" : "") + (o.selected ? "<i>✓</i>" : "");
       b.querySelector("span").textContent = main; if (parts.length) b.querySelector("small").textContent = parts.join(" · ");
       if (!o.disabled) b.addEventListener("click", function (e) {
-        e.stopPropagation(); sel.selectedIndex = i;
+        e.stopPropagation();
+        if (!document.contains(sel) && key) { var again = document.querySelector(key); if (again) sel = again; }   // redrawn meanwhile (board windows update while running)
+        sel.selectedIndex = i;
         sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); close();
       });
       pop.appendChild(b);

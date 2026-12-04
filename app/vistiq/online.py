@@ -39,6 +39,10 @@ FAMILIES = {
     "seedream": {"label": "Seedream",
                  "standard": ("Seedream 5.0 Pro · 1K", ("seedream-5.0-pro-edit",), {"resolution": "1K"}, _R7, 0.045, None),
                  "pro": ("Seedream 5.0 Pro · 2K", ("seedream-5.0-pro-edit",), {}, _R7, 0.045, "2K")},
+    # Nano Banana through MuAPI (Dec 2026): the same Google models when there's no Google key
+    "nb_mu": {"label": "Nano Banana",
+              "standard": ("Nano Banana 2", ("nano-banana-2-edit",), {"resolution": "2k"}, _R7 + ("21:9", "5:4", "4:5"), 0.06, None),
+              "pro": ("Nano Banana Pro", ("nano-banana-pro-edit",), {"resolution": "2k"}, _R7 + ("21:9", "5:4", "4:5"), 0.15, None)},
     "flux": {"label": "FLUX",
              "standard": ("FLUX Kontext Pro", ("flux-kontext-pro-i2i",), {}, _R7 + ("21:9",), 0.03, None),
              "pro": ("FLUX.2 Pro", ("flux-2-pro-edit",), {"resolution": "2k"}, _R7, 0.05, None)},
@@ -53,14 +57,14 @@ def provider(settings):
 
 
 def family(settings, want=None):
-    """Which picture model a job uses: the one asked for when its key is there, else the Settings default."""
-    if want in FAMILIES and settings.get("mu_key"):
+    """Which picture model a job uses. Nano Banana goes through Google when there's a Google key, else through
+    MuAPI; Seedream and FLUX need the MuAPI key. Nothing asked for: Nano Banana."""
+    g, m = bool(settings.get("nb_key")), bool(settings.get("mu_key"))
+    if want in ("seedream", "flux") and m:
         return want
-    if want == "nb" and settings.get("nb_key"):
-        return "nb"
-    if provider(settings) == "muapi" or not settings.get("nb_key"):
-        return "seedream" if settings.get("mu_key") else "nb"
-    return "nb"
+    if want == "nb_mu" and m:
+        return "nb_mu"
+    return "nb" if g or not m else "nb_mu"
 
 
 def mu_body(engine, urls, text, size, ratio, fam="seedream"):
@@ -366,11 +370,13 @@ def status(settings):
     key = settings.get("nb_key") or settings.get("mu_key") or ""
     return {"provider": prov, "img_provider": settings.get("img_provider") or "google", "has_google": bool(settings.get("nb_key")),
             "has_mu": bool(settings.get("mu_key")), "has_key": bool(key),
-            "models": [m for m, ok in (("nb", bool(settings.get("nb_key"))), ("seedream", bool(settings.get("mu_key"))), ("flux", bool(settings.get("mu_key")))) if ok],
-            "default_model": family(settings),
+            "models": [m for m, ok in (("nb", bool(settings.get("nb_key") or settings.get("mu_key"))), ("seedream", bool(settings.get("mu_key"))), ("flux", bool(settings.get("mu_key")))) if ok],
+            "default_model": "nb",
             # per picture, for the cost lines: 1 credit = a Nano Banana 2.1 picture at 1K ($0.0336)
-            "families": {f: {e: {"name": v[e][0], "usd": v[e][4], "credits": round(v[e][4] / 0.0336, 1)} for e in ("standard", "pro")}
-                         for f, v in FAMILIES.items()}, "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
+            "families": dict({f: {e: {"name": v[e][0], "usd": v[e][4], "credits": round(v[e][4] / 0.0336, 1)} for e in ("standard", "pro")}
+                              for f, v in FAMILIES.items() if f != "nb_mu"},
+                             **({"nb": {e: {"name": FAMILIES["nb_mu"][e][0], "usd": FAMILIES["nb_mu"][e][4], "credits": round(FAMILIES["nb_mu"][e][4] / 0.0336, 1)} for e in ("standard", "pro")}}
+                                if not settings.get("nb_key") and settings.get("mu_key") else {})), "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
             "on": bool(settings.get("nb_on", True)) and bool(key), "limit": float(settings.get("nb_limit") or 0),
             "usage": usage(settings), "ok": bool(settings.get("nb_ok", False)),
             "engines": {k: {"label": v["label"], "usd": v["usd"], "credits": v["credits"]} for k, v in ENGINES.items()}}

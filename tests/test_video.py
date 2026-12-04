@@ -42,5 +42,6 @@ def test_family_follows_keys():
         def get(self, k, d=None): return dict.get(self, k, d)
     assert online.family(S(nb_key="g"), "flux") == "nb"            # no MuAPI key: Nano Banana
     assert online.family(S(nb_key="g", mu_key="m"), "flux") == "flux"
-    assert online.family(S(mu_key="m"), None) == "seedream"
+    assert online.family(S(mu_key="m"), None) == "nb_mu"           # Nano Banana through MuAPI
+    assert online.family(S(mu_key="m"), "nb") == "nb_mu"
     assert online.family(S(nb_key="g", mu_key="m"), None) == "nb"
