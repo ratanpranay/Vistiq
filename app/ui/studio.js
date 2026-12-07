@@ -3485,11 +3485,12 @@
   });
   function start() {
     api().init().then(function (s) {
-      if (!s || s.flavor !== "studio") return;
+      if (!s || s.flavor !== "studio") { document.documentElement.classList.remove("vs-boot"); return; }
       document.title = "Vistiq Studio";
       S.update = s.update || S.update; S.version = s.version;
       hook();
       build();
+      document.documentElement.classList.remove("vs-boot");
       setInterval(function () { if (S.create.job || S.ref.job) render(); }, 1000);
       window.addEventListener("focus", function () { try { refresh(); } catch (e) {} });
     });

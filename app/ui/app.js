@@ -447,6 +447,7 @@
         var m = byKey(key);
         if (!msg && m && state.settings.model === m.file) setSetting("model", "auto");
         render();
+      if (s.flavor !== "studio") document.documentElement.classList.remove("vs-boot");
       });
       return;
     }
