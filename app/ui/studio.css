@@ -1797,7 +1797,7 @@ body.vs-shell #vs-modes:not([hidden]){display:flex;flex-direction:column;positio
 #vs-modes,#vs-mode{display:none}
 #vs-modes button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:6px;font:inherit;font-size:12.5px;cursor:pointer;color:#1b1e2b}#vs-modes button:hover{background:#f4f3ff}
 #vs-mode:not([hidden]){display:flex;flex-direction:column;gap:8px}
-.s-rail[data-mode=relight] .s-grow,.s-rail[data-mode=relight] #c-refs-w,.s-rail[data-mode=upscale] .s-grow,.s-rail[data-mode=upscale] #c-refs-w,.s-rail[data-mode="3d"] .s-grow,.s-rail[data-mode="3d"] #c-refs-w,.s-rail[data-mode=upscale] .vs-split,.s-rail[data-mode="3d"] .vs-split,.s-rail[data-mode=relight] .vs-split,.s-rail[data-mode=remove] .vs-split{display:none!important}
+.s-rail[data-mode=relight] .s-grow,.s-rail[data-mode=relight] #c-refs-w,.s-rail[data-mode=upscale] .s-grow,.s-rail[data-mode=upscale] #c-refs-w,.s-rail[data-mode="3d"] .s-grow,.s-rail[data-mode="3d"] #c-refs-w,.s-rail[data-mode=upscale] .vs-split,.s-rail[data-mode="3d"] .vs-split,.s-rail[data-mode=relight] .vs-split,.s-rail[data-mode=remove] .vs-split,.s-rail[data-mode=remove] .s-grow,.s-rail[data-mode=remove] #c-refs-w{display:none!important}
 .vs-mback{align-self:flex-start;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#1b1e2b;cursor:pointer;padding:2px 0}
 .vs-chips{display:flex;flex-wrap:wrap;gap:5px}.vs-chips button{border:1px solid #e6e8ee;background:#fff;border-radius:16px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer}
 .vs-chips button.on{background:#efedfe;border-color:#c9c1fb;color:#4a3bd4}
@@ -2044,3 +2044,14 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 .b-offnote i{font-style:normal;opacity:.6;cursor:pointer;padding:0 6px}
 
 #vs-vmenu button.vs-off{opacity:.4;cursor:default;pointer-events:none}
+
+/* Dec 2026: tool modes (Relight, 3D view, Upscale, Remove): a clear header, no "Working on", roomier */
+#p-create .s-rail[data-mode]:not([data-mode=""]) .s-rail-body > div:has(#c-work),
+#p-create .s-rail[data-mode]:not([data-mode=""]) #c-work{display:none!important}
+#vs-mode:not([hidden]){gap:12px}
+.vs-mhead{display:flex;align-items:center;gap:10px;padding:2px 0 8px;border-bottom:1px solid #eceef3;margin-bottom:4px}
+.vs-mhead b{font-size:15px;color:#1b1e2b}
+#vs-mode .vs-mback{display:inline-flex;align-items:center;gap:4px;border:1px solid #dcd9fb;background:#f4f3ff;color:#5b4fe0;border-radius:8px;padding:5px 10px 5px 6px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+#vs-mode .vs-mback:hover{background:#e9e6ff}
+#vs-mode .vs-mback svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#vs-mode .vs-chips{display:flex;flex-wrap:wrap;gap:8px}

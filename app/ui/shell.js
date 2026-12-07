@@ -236,9 +236,10 @@
 
 
   // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
-  var MODES = [["words", "Render with your words"], ["instant", "Instant render"], ["relight", "Relight"], ["3d", "3D view"], ["upscale", "Upscale"], ["remove", "Remove object"]];
+  var MODES = [["words", "Render"], ["relight", "Relight"], ["3d", "3D view"], ["upscale", "Upscale"], ["remove", "Remove object"]];
   var LIGHTS = ["Golden hour", "Soft overcast", "Night", "Studio key light", "Blue hour", "Harsh noon sun"];
-  var mode = "", light = "Golden hour", upx = "2x";
+  var mode = "", light = "Golden hour", upx = "2x", v3 = "front-left", h3 = "eye", l3 = "normal";
+  var VIEWS3 = [["front-left", "Front ¾ L"], ["front", "Front"], ["front-right", "Front ¾ R"], ["left", "Side L"], ["right", "Side R"], ["rear-left", "Rear ¾ L"], ["rear", "Rear"], ["rear-right", "Rear ¾ R"]];
   function aiSetup() {
     var pc = $("p-create"); if (!pc || pc.querySelector("#vs-caret")) return;
     var body = pc.querySelector(".s-rail-body"), row = pc.querySelector(".s-gorow"), refs = $("c-refs-w"), eng = $("c-eng");
@@ -262,6 +263,9 @@
       if (e.target.closest(".vs-mback")) { setMode(""); return; }
       var l = e.target.closest("[data-light]"); if (l) { light = l.getAttribute("data-light"); paintMode(); return; }
       var u = e.target.closest("[data-ux]"); if (u) { upx = u.getAttribute("data-ux"); paintMode(); return; }
+      var a3 = e.target.closest("[data-v3]"); if (a3) { v3 = a3.getAttribute("data-v3"); paintMode(); return; }
+      var b3 = e.target.closest("[data-h3]"); if (b3) { h3 = b3.getAttribute("data-h3"); paintMode(); return; }
+      var c3 = e.target.closest("[data-l3]"); if (c3) { l3 = c3.getAttribute("data-l3"); paintMode(); return; }
       if (e.target.closest(".vs-mgo")) runMode();
     });
     // Improve · Prompts · Save become icons on the right under the words.
@@ -277,22 +281,26 @@
   function setMode(m) {
     mode = m; var rail = document.querySelector("#p-create .s-rail"); if (rail) rail.setAttribute("data-mode", m);
     var md = $("vs-mode"); md.hidden = !m; paintMode();
+    if (m) { var sc = md.closest(".s-rail-body"); if (sc) sc.scrollTop = 0; }
   }
   function paintMode() {
     var md = $("vs-mode"); if (!md || !mode) return;
-    var head = '<button type="button" class="vs-mback">‹ ' + { relight: "Relight", "3d": "3D view", upscale: "Upscale", remove: "Remove object" }[mode] + "</button>", h = "";
+    var chips = function (list, cur, attr) { return '<div class="vs-chips">' + list.map(function (x) { return '<button type="button" data-' + attr + '="' + x[0] + '"' + (x[0] === cur ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>"; };
+    // Dec 2026: a clear header with a Back button (the old small ‹ was easy to miss)
+    var head = '<div class="vs-mhead"><button type="button" class="vs-mback" title="Back to Render"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button><b>' + { relight: "Relight", "3d": "3D view", upscale: "Upscale", remove: "Remove object" }[mode] + "</b></div>", h = "";
     if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips">' + LIGHTS.map(function (x) { return '<button type="button" data-light="' + x + '"' + (x === light ? ' class="on"' : "") + ">" + x + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
     else if (mode === "upscale") h = '<div class="s-label">Size</div><div class="vs-chips">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + '</div><p class="s-hint">Local upscales on your PC. Standard and Pro also enhance detail.</p>';
-    else if (mode === "3d") h = '<p class="s-hint">Turn the camera around this picture: drag the ring, set Height and Lens.</p>';
+    else if (mode === "3d") h = '<div class="s-label">Camera</div>' + chips(VIEWS3, v3, "v3") + '<div class="s-label">Height</div>' + chips([["low", "Low"], ["eye", "Eye level"], ["high", "High"]], h3, "h3") +
+      '<div class="s-label">Lens</div>' + chips([["wide", "Wide"], ["normal", "Normal"], ["tele", "Tele"]], l3, "l3") + '<p class="s-hint">For the full camera ring, use the 3D button below.</p>';
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
-    md.innerHTML = head + h + '<button type="button" class="vs-mgo">' + { relight: "Relight", "3d": "Open 3D view", upscale: "Upscale", remove: "Remove object" }[mode] + "</button>";
+    md.innerHTML = head + h + '<button type="button" class="vs-mgo">' + { relight: "Relight", "3d": "Make this view", upscale: "Upscale", remove: "Remove object" }[mode] + "</button>";
   }
   function runMode() {
     var g = $("c-go");
     if (mode === "relight") { var more = ($("vs-more") || {}).value || ""; txt("Relight the scene: " + light.toLowerCase() + (more ? ", " + more : "") + ". Keep the design, materials and camera exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "remove") { txt("Remove the selected object and fill the area naturally so it matches its surroundings. Keep everything else exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "upscale") { var u = $("c-up"); if (u && !u.disabled) u.click(); }
-    else if (mode === "3d") { var d = $("c-to3d"); if (d) d.click(); }
+    else if (mode === "3d") { V().job("c", { view: { yaw: 0, pitch: { eye: 0, high: 25, low: -20 }[h3], dist: 0, lens: l3, target: v3, cabin: null }, text: "", preset: "", instant: false }); }
   }
 
   // Layers | Paths below the AI part, with a splitter; the whole right panel resizes from its left edge.
