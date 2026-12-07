@@ -64,7 +64,7 @@
     vm.addEventListener("click", function (e) { var g = e.target.closest("[data-go]"); if (g) { vmenu(false); V().go(g.getAttribute("data-go")); } });
     dd.addEventListener("click", function (e) { var a = e.target.closest("[data-a]"); if (!a) return; closeMenu(); act(a.getAttribute("data-a")); });
     document.addEventListener("pointerdown", function (e) {
-      if (vmenuOpen && !e.target.closest("#vs-vmenu") && !e.target.closest("#vs-v") && !e.target.closest("#vs-mark")) vmenu(false);
+      if (vmenuOpen && !e.target.closest("#vs-vmenu") && !e.target.closest("#vs-v") && !e.target.closest("#vs-mark") && !e.target.closest("#vs-bv")) vmenu(false);
       if (menuOpen && !e.target.closest("#vs-dd") && !e.target.closest("[data-menu]")) closeMenu();
     }, true);
     panelTabs();

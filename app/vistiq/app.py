@@ -1747,6 +1747,8 @@ class App:
             log.exception("relaunch failed")
             return "Couldn't restart: %s" % exc
         threading.Timer(0.3, lambda: self.window.destroy()).start()
+        if sys.platform == "darwin":       # a Mac keeps the old copy (and its Dock icon) alive otherwise
+            threading.Timer(1.5, lambda: os._exit(0)).start()
         return "ok"
 
     def shutdown(self):
