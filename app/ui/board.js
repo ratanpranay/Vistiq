@@ -1137,6 +1137,24 @@
     t.x = g.x; t.y = g.y;
     if (res.preview) thumbs[t.path] = res.preview;
     B.tiles.push(t); n.made = (n.made || 0) + 1; n.got = (n.got || 0) + 1; save(); render();     // the view stays where you're working (Dec 2026)
+    offNote(t);
+  }
+  // A new picture that landed out of sight: a small note with a button that takes you there (Dec 2026).
+  function offNote(t) {
+    var cv = root && root.querySelector("#b-cv"); if (!cv || !B.view) return;
+    var z = B.view.z, x = t.x * z + B.view.x, y = t.y * z + B.view.y, w = tileW(t) * z, h = tileH(t) * z;
+    if (x + w > 0 && y + h > 0 && x < cv.clientWidth && y < cv.clientHeight) return;
+    var el = document.querySelector(".b-offnote");
+    if (!el) { el = document.createElement("div"); el.className = "b-offnote"; document.body.appendChild(el); }
+    var c = (offNote.c = (el.classList.contains("on") ? (offNote.c || 0) : 0) + 1);
+    el.innerHTML = '<span>' + (c > 1 ? c + " new pictures are" : "A new picture is") + ' ready off screen</span><button type="button">Show me</button><i>×</i>';
+    el.classList.add("on");
+    el.querySelector("button").onclick = function () {
+      el.classList.remove("on"); var cw = cv.clientWidth, ch = cv.clientHeight;
+      B.view.x = cw / 2 - (t.x + tileW(t) / 2) * B.view.z; B.view.y = ch / 2 - (t.y + tileH(t) / 2) * B.view.z; applyView(); save();
+    };
+    el.querySelector("i").onclick = function () { el.classList.remove("on"); };
+    clearTimeout(offNote.tm); offNote.tm = setTimeout(function () { el.classList.remove("on"); }, 9000);
   }
   function nodeText(n) {
     var w = (n.text || "").trim();

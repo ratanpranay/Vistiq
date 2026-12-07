@@ -2037,3 +2037,8 @@ select.vs-sel-open{border-color:#6d5df5!important;box-shadow:0 0 0 3px rgba(109,
 #vs-back .vs-bv:hover{background:#f1f2f6}#vs-back .vs-bv img{height:22px;display:block}
 body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 .bn-off select{opacity:.45;cursor:default;background-color:#f6f7fa}
+
+.b-offnote{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);display:flex;align-items:center;gap:10px;background:#14161f;color:#fff;font-size:13px;font-weight:600;padding:7px 8px 7px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:51}
+.b-offnote.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.b-offnote button{background:#5b5bf0;color:#fff;border:0;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.b-offnote i{font-style:normal;opacity:.6;cursor:pointer;padding:0 6px}
