@@ -1880,7 +1880,13 @@ def run(app_dir, version, notice=""):
             log.exception("drag and drop unavailable")
 
     app.window.events.loaded += on_loaded
-    app.window.events.closed += app.shutdown
+    def on_closed():
+        app.shutdown()
+        # Dec 2026: on a Mac the app kept running without a window ("Running in Background", a second Dock icon
+        # next time): closing the window quits it for good.
+        if sys.platform == "darwin":
+            os._exit(0)
+    app.window.events.closed += on_closed
     app.connect_async()
     app.updater.watch()
     # A port of its own each run: with a fixed one, the window could be
@@ -1888,3 +1894,5 @@ def run(app_dir, version, notice=""):
     webview.start(private_mode=False, storage_path=os.path.join(data_dir(), "webview"),
                   http_port=_free_port())
     app.shutdown()
+    if sys.platform == "darwin":
+        os._exit(0)
