@@ -2447,6 +2447,14 @@ LIGHT_VARY = {
     ("airy", "interior"): ["a sunny beach with palm trees and calm sea outside", "a pale desert with red rocks outside",
                            "soft misty mountains outside", "a calm sea and open sky at dawn outside", "a soft pale blue sky and coast outside"],
 }
+# Dec 2026: interiors came back too dark. Like car makers' interior press photos, the cabin gets soft fill light so the
+# design stays clearly visible, however dramatic the light and the view outside are.
+INTERIOR_FILL = ("If this is an interior (a car cabin or any room): expose it like a car maker's interior press photo. Soft, even "
+                 "fill light inside the cabin, as if bounced from the windows and a large soft light behind the camera, so every "
+                 "surface, material and design detail stays clearly visible and true to its colour; open, gentle shadows, never "
+                 "murky or underexposed. The light and view outside set the mood; the interior stays bright enough to read.")
+INTERIOR_FILL_NIGHT = ("If this is an interior: a dim, moody cabin, but like a car maker's night press photo, soft low fill light "
+                       "keeps the seats, panels and design clearly readable; not black.")
 KEEP_FINISH = ("Every material keeps its own colour and finish: fabric stays matte fabric, leather stays leather, matte stays matte; "
                "no added gloss, shine or wet look.")
 
@@ -2463,7 +2471,7 @@ _SUN_KEYS = ("golden", "sunset", "airy")
 _SCENE_KEYS = ("golden", "sunset", "airy", "overcast")
 
 
-def light_texts(key, kind, n, start=0, more=""):
+def light_texts(key, kind, n, start=0, more="", fill=False):
     """One relight instruction per variation: the preset, plus a different light direction and surroundings each time."""
     import random
     rnd = random.Random()
@@ -2475,6 +2483,7 @@ def light_texts(key, kind, n, start=0, more=""):
     n = max(1, n)
     suns, scenes = rnd.sample(SUN_SIDES, min(n, len(SUN_SIDES))), rnd.sample(SCENES, min(n, len(SCENES)))
     vs = rnd.sample(vary, min(n, len(vary))) if vary else []
+    fill = (INTERIOR_FILL_NIGHT if key in ("night", "city") else INTERIOR_FILL) if fill else ""
     out = []
     for i in range(n):
         bits = []
@@ -2490,10 +2499,10 @@ def light_texts(key, kind, n, start=0, more=""):
             # Dec 2026: the person's own words lead; the preset only gives the mood, and loses wherever they disagree
             out.append("Relight the picture. Most important, follow these words exactly: %s. Lighting mood: %s. Where the words and "
                        "the mood disagree (where the sun or light is, what is outside), the words win. Change only the lighting and "
-                       "the view outside; keep the shapes, materials and camera exactly the same. %s" % (more, base, KEEP_FINISH))
+                       "the view outside; keep the shapes, materials and camera exactly the same. %s%s" % (more, base, fill + " " if fill else "", KEEP_FINISH))
             continue
         out.append("Relight the picture: %s; %s. Change only the lighting and the view outside; keep the shapes, materials and "
-                   "camera exactly the same. %s" % (base, "; ".join(bits), KEEP_FINISH))
+                   "camera exactly the same. %s%s" % (base, "; ".join(bits), fill + " " if fill else "", KEEP_FINISH))
     return out
 
 

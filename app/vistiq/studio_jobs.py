@@ -1204,7 +1204,7 @@ class Studio:
                                          vw.get("lens", "normal"), target=vw.get("target"))
                 texts = [t]
             elif job.get("light"):
-                texts = studio.light_texts(job["light"], "", n, start=int(time.time()) % 6, more=job.get("light_more") or "")
+                texts = studio.light_texts(job["light"], "", n, start=int(time.time()) % 6, more=job.get("light_more") or "", fill=True)
             elif job.get("instant") or (not words and (job.get("preset") or "") == "sketch"):
                 texts = ["Turn this sketch into a finished, photorealistic product render with studio lighting. Keep the "
                          "design, proportions, perspective and camera exactly as drawn." + (" " + words if words else "")]
