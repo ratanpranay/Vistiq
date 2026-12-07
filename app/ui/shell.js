@@ -237,7 +237,7 @@
 
   // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
   var MODES = [["words", "Render"], ["relight", "Relight"], ["3d", "3D view"], ["upscale", "Upscale"]];
-  var LIGHTS = ["Golden hour", "Soft overcast", "Night", "Studio key light", "Blue hour", "Harsh noon sun"];
+  var LIGHTS = ["Make it juicy", "Golden hour", "Soft overcast", "Night", "Studio key light", "Blue hour", "Harsh noon sun"];
   var mode = "", light = "Golden hour", upx = "2x", v3 = "front-left", h3 = "eye", l3 = "normal";
   var VIEWS3 = [["front-left", "Front ¾ L"], ["front", "Front"], ["front-right", "Front ¾ R"], ["left", "Side L"], ["right", "Side R"], ["rear-left", "Rear ¾ L"], ["rear", "Rear"], ["rear-right", "Rear ¾ R"]];
   function aiSetup() {
@@ -297,6 +297,7 @@
   }
   function runMode() {
     var g = $("c-go");
+    if (mode === "relight" && light === "Make it juicy") { V().job("c", { light: "juicy", light_more: (($("vs-more") || {}).value || "").trim(), text: "", preset: "", instant: false }); return; }
     if (mode === "relight") { var more = ($("vs-more") || {}).value || ""; txt("Relight the scene: " + light.toLowerCase() + (more ? ", " + more : "") + ". Keep the design, materials and camera exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "remove") { txt("Remove the selected object and fill the area naturally so it matches its surroundings. Keep everything else exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "upscale") { var u = $("c-up"); if (u && !u.disabled) u.click(); }

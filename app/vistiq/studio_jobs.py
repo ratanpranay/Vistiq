@@ -78,6 +78,24 @@ def feather(mask, px):
     return mask.filter(ImageFilter.GaussianBlur(px / 2.0))
 
 
+def juicy_finish(im):
+    """Make it juicy, the finishing touch (Dec 2026): highlights bloom softly, the edges fade a little toward white."""
+    from PIL import ImageChops
+    im = im.convert("RGB")
+    w, h = im.size
+    hi = im.convert("L").point(lambda v: 0 if v < 170 else int((v - 170) * 255 / 85))
+    glow = Image.composite(im, Image.new("RGB", im.size, (0, 0, 0)), hi).filter(ImageFilter.GaussianBlur(max(w, h) / 60))
+    im = ImageChops.screen(im, glow.point(lambda v: int(v * 0.55)))
+    edge = Image.new("L", (64, 64), 0)
+    px = edge.load()
+    for y in range(64):
+        for x in range(64):
+            d = max(abs(x - 31.5) / 31.5, abs(y - 31.5) / 31.5)
+            px[x, y] = int(max(0.0, d - 0.72) / 0.28 * 70) if d > 0.72 else 0
+    edge = edge.resize(im.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(max(w, h) / 40))
+    return Image.composite(Image.new("RGB", im.size, (250, 249, 252)), im, edge)
+
+
 def composite(original, result, mask, box, blend_px, grow=False):
     """Put the model's result back into the original: inside the paint only,
     with soft edges. Outside the paint the original's pixels are untouched.
@@ -1290,6 +1308,8 @@ class Studio:
                         k = max(3, int(max(box[2] - box[0], box[3] - box[1]) * 0.03) | 1)
                         cmask = mask.filter(ImageFilter.MinFilter(min(k, 61)))
                     result = composite(original, result, cmask, box, blend, grow=bool(ADD_WORDS.search(words)))
+                if job.get("light") == "juicy":
+                    result = juicy_finish(result)
                 buf = io.BytesIO()
                 result.save(buf, "PNG")
                 mname = online.FAMILIES[fam][eng][0].split(" · ")[0] if fam in online.FAMILIES else ("Nano Banana Pro" if eng == "pro" else "Nano Banana 2.1")
@@ -1902,6 +1922,8 @@ class Studio:
                         cmask = mask.filter(ImageFilter.MinFilter(min(k, 61)))
                     result = composite(original, result, cmask, box, blend,
                                        grow=bool(ADD_WORDS.search(job.get("said") or job.get("text") or "")))
+                if job.get("light") == "juicy":
+                    result = juicy_finish(result)
                 buf = io.BytesIO()
                 result.save(buf, "PNG")
                 path, w, h = imaging.save(buf.getvalue(), stem + ".png", out_dir, "PNG",

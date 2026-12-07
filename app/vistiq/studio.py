@@ -2432,6 +2432,23 @@ LIGHT_PRESETS = {
               "exterior": "night, dark surroundings, headlights and tail lights switched on and glowing, street lights bouncing off the paint, crisp reflections",
               "any": "night, dark surroundings, glowing light lines clearly visible, their light bouncing softly off the nearby surfaces, deep soft shadows"},
 }
+# "Make it juicy" (Dec 2026): a car designer's presentation render (BMW / VW design-studio boards), not a photo.
+JUICY = ("Turn this into a juicy car-designer presentation render, the kind a design studio shows on its boards: "
+         "one strong, glowing light source %s, its light flowing across the surfaces with a soft bloom where it hits; "
+         "a soft painterly gradient sky and background in %s instead of a real landscape, fading out softly toward the "
+         "edges of the picture; the hero area (dashboard, screens, seats, the main forms) bright, crisp and in focus, "
+         "the rest falling off into soft light and gentle blur; smooth satin surfaces with soft tonal gradients and bright "
+         "glossy highlights running along the edges and creases, no fine grain or texture noise; screens, light lines and "
+         "trim edges glow and their light spills onto nearby surfaces; high-key, airy, optimistic mood, never dark. "
+         "Keep the design exactly as drawn: every shape, line, part, proportion and the camera stay the same; only "
+         "light, colour mood and atmosphere change.")
+JUICY_LIGHT = ["from the front left, through the windscreen", "from the front right, through the windscreen",
+               "from high above through the roof", "from the left side window", "from the right side window",
+               "from straight ahead, a bright glow on the horizon"]
+JUICY_COLOURS = ["warm sunlight gold fading to soft lilac and violet", "cool sky blue fading to clean white",
+                 "peach and apricot fading to soft violet", "pale pink and lavender fading to deep blue",
+                 "warm white fading to soft periwinkle blue", "amber orange fading to cool steel blue"]
+
 LIGHT_DIRS = ["the main light comes from the left", "the main light comes from the right",
               "back-lit, the main light comes from behind", "the main light comes from the front at a low angle",
               "the main light comes from high above", "low raking light from the side"]
@@ -2483,6 +2500,10 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
     n = max(1, n)
     suns, scenes = rnd.sample(SUN_SIDES, min(n, len(SUN_SIDES))), rnd.sample(SCENES, min(n, len(SCENES)))
     vs = rnd.sample(vary, min(n, len(vary))) if vary else []
+    if key == "juicy":
+        ls, cs = rnd.sample(JUICY_LIGHT, min(n, len(JUICY_LIGHT))), rnd.sample(JUICY_COLOURS, min(n, len(JUICY_COLOURS)))
+        return [JUICY % (ls[i % len(ls)], cs[i % len(cs)]) + ((" Most important, also follow these words: " + more + ".") if more else "")
+                for i in range(n)]
     fill = (INTERIOR_FILL_NIGHT if key in ("night", "city") else INTERIOR_FILL) if fill else ""
     out = []
     for i in range(n):

@@ -521,7 +521,7 @@
   // Studio words these into interior or exterior lighting, a different light direction for each variation.
   var LIGHTS = [["studio", "Studio", "studio lighting"], ["airy", "Bright & airy", "bright and airy daylight"],
                 ["golden", "Golden hour", "golden hour sunlight"], ["night", "Night", "night lighting"],
-                ["sunset", "Sunset", "sunset light"], ["city", "Cityscape", "city lights at dusk"]];
+                ["sunset", "Sunset", "sunset light"], ["city", "Cityscape", "city lights at dusk"], ["juicy", "Make it juicy", "a juicy designer render"]];
   var VIEWS3 = [["front-left", "Front ¾ L"], ["front", "Front"], ["front-right", "Front ¾ R"], ["left", "Side L"],
                 ["right", "Side R"], ["rear-left", "Rear ¾ L"], ["rear", "Rear"], ["rear-right", "Rear ¾ R"]];
   var ANG3 = { front: 90, "front-left": 135, left: 180, "rear-left": 225, rear: 270, "rear-right": 315, right: 0, "front-right": 45 };
@@ -670,7 +670,7 @@
       var miss = items.filter(function (i) { return !i.thumb; }).slice(0, 12).map(function (i) { return i.path; });
       if (miss.length && !rp.loading) { rp.loading = true; call("studio_thumbs", miss).then(function (got) { rp && (rp.loading = false); items.forEach(function (i) { if (got && got[i.path]) i.thumb = got[i.path]; }); paint(); }); }
       el.innerHTML = '<div class="rp-h"><b>Add a reference · @' + (5 + refsOf(n).length) + '</b><button type="button" class="rp-x" data-rpx>×</button></div>' +
-        '<div class="rp-tabs"><span class="on">Assets</span><button type="button" data-rpfile>From your computer…</button></div>' +
+        '<div class="rp-tabs"><span class="on">Assets</span><button type="button" data-rpfile>From your computer…</button><button type="button" data-rppaste>Paste from clipboard</button></div>' +
         (cats.length ? '<div class="rp-cats"><button type="button" data-rpc=""' + (cur ? "" : ' class="on"') + ">All</button>" + cats.map(function (c) {
           return '<button type="button" data-rpc="' + V.esc(c.name) + '"' + (cur === c.name ? ' class="on"' : "") + ">" + V.esc(c.name) + " <small>" + c.items.length + "</small></button>"; }).join("") + "</div>" +
           '<div class="rp-grid">' + items.slice(0, 60).map(function (i) { return '<button type="button" class="rp-pic" data-rpp="' + V.esc(i.path) + '" title="' + V.esc(i.name || "") + '"' + (i.thumb ? ' style="background-image:url(' + i.thumb + ')"' : "") + "></button>"; }).join("") + "</div>"
@@ -685,6 +685,7 @@
       if (e.target.closest("[data-rpx]")) { refPickClose(); return; }
       var c = e.target.closest("[data-rpc]"); if (c) { rp.cat = c.getAttribute("data-rpc"); paint(); return; }
       if (e.target.closest("[data-rpfile]")) { var nn = rp.n; refPickClose(); call("studio_pick_path").then(function (pa) { if (pa) call("studio_image", pa).then(function (info) { addRefTo(nn, info || { path: pa }); }); }); return; }
+      if (e.target.closest("[data-rppaste]")) { var np = rp.n; refPickClose(); call("studio_paste").then(function (info) { if (info) addRefTo(np, info); else V.toast("Nothing to paste: copy a picture first."); }); return; }
       var pp = e.target.closest("[data-rpp]");
       if (pp) {
         var pa = pp.getAttribute("data-rpp"), it = [].concat.apply([], ((S.assets && S.assets.cats) || []).map(function (c) { return c.items; })).filter(function (i) { return i.path === pa; })[0] || { path: pa };
