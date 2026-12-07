@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.9.8
+- Relight: each run gets a different sun direction and surroundings.
+- Relight: words you type lead and win over the preset (e.g. where the sun is).
+
 ## 0.9.7
 - Landing page: the Settings button moved into the Vistiq logo menu, with Account and Log in / Log out (greyed out until they're ready).
 - The logo menu is on every page; Settings has no extra text.
