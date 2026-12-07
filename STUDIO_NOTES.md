@@ -1,5 +1,8 @@
 # Vistiq Studio (test build)
 
+## 0.9.10
+- Relight (Standard / Pro): interiors get soft fill light, so the design stays clearly visible while the light and view outside set the mood.
+
 ## 0.9.9
 - Relight, 3D view, Upscale: a clear Back button and title; no "Working on" there, more room.
 - 3D view: pick angle, height and lens and make the view right in the panel.
