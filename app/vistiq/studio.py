@@ -2409,7 +2409,7 @@ LIGHT_PRESETS = {
                          "delicate soft shadows, high-key clean airy look, a bright open view outside the windows",
              "exterior": "bright and airy daylight, soft high sun, a pale bright open landscape around, light soft shadows, high-key clean airy look",
              "any": "bright and airy daylight, soft even light, delicate soft shadows, high-key clean airy look"},
-    "golden": {"interior": "golden hour: the low sun is visible through the windows, warm golden sunbeams stream into the cabin and cast long "
+    "golden": {"interior": "golden hour: a low sun, warm golden sunbeams stream into the cabin and cast long "
                            "warm patches of light and long shadows across the seats and panels, glowing golden sky and landscape outside, "
                            "a soft lens flare",
                "exterior": "golden hour, the low sun near the horizon, long soft shadows on the ground, warm golden highlights running along the body, "
@@ -2418,7 +2418,7 @@ LIGHT_PRESETS = {
     "overcast": {"interior": "soft overcast daylight through the windows, even diffuse light, gentle soft shadows in the cabin, a calm grey sky outside",
                  "exterior": "overcast sky, soft even diffuse light, gentle sky reflections in the paint, muted soft shadows",
                  "any": "soft overcast daylight, even diffuse light, gentle soft shadows"},
-    "sunset": {"interior": "sunset: the sun is sinking on the horizon outside, an orange, pink and purple sky through the windows, "
+    "sunset": {"interior": "sunset: the sun is low, an orange, pink and purple sky through the windows, "
                            "warm orange light washing across the cabin, ambient light strips glowing softly in warm orange along the doors and dashboard",
                "exterior": "sunset, an orange and pink sky, warm rim light along the silhouette, the sky reflected in the paint and glass",
                "any": "sunset, an orange and pink sky, warm orange light, warm rim light along the edges"},
@@ -2486,8 +2486,14 @@ def light_texts(key, kind, n, start=0, more=""):
             bits.append("%s, %s light and shadows" % (rnd.choice(LIGHT_DIRS), rnd.choice(LIGHT_MOODS)))
         if key in _SCENE_KEYS and not more:
             bits.append("the surroundings: " + scenes[i % len(scenes)])
-        out.append("Relight the picture: %s; %s.%s Change only the lighting and the view outside; keep the shapes, materials and "
-                   "camera exactly the same. %s" % (base, "; ".join(bits), (" " + more + ".") if more else "", KEEP_FINISH))
+        if more:
+            # Dec 2026: the person's own words lead; the preset only gives the mood, and loses wherever they disagree
+            out.append("Relight the picture. Most important, follow these words exactly: %s. Lighting mood: %s. Where the words and "
+                       "the mood disagree (where the sun or light is, what is outside), the words win. Change only the lighting and "
+                       "the view outside; keep the shapes, materials and camera exactly the same. %s" % (more, base, KEEP_FINISH))
+            continue
+        out.append("Relight the picture: %s; %s. Change only the lighting and the view outside; keep the shapes, materials and "
+                   "camera exactly the same. %s" % (base, "; ".join(bits), KEEP_FINISH))
     return out
 
 
