@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.9.11
+- New light preset: Make it juicy, a car designer's presentation render (glowing light, gradient sky, satin surfaces); the design stays as drawn.
+- Board references: Paste from clipboard.
+- Mac: closing the window quits Vistiq for good (no second Dock icon).
+
 ## 0.9.10
 - Relight (Standard / Pro): interiors get soft fill light, so the design stays clearly visible while the light and view outside set the mood.
 
