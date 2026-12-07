@@ -1213,8 +1213,7 @@ class Studio:
                 zoom_shot = True
                 texts = [online.ZOOM_TEXT % words.rstrip(".")]
             elif mask is not None and not zoom_shot:
-                # Nov 2026: the whole picture plus the marked area as a mask picture (a crop alone lost the context:
-                # a sunset painted into a window came back as a smudge). Only the marked area is pasted back.
+                # The whole picture plus the marked area as a mask picture; nothing is pasted back (Dec 2026).
                 whole = True
                 texts = [online.MASK_TEXT % (words.rstrip(".") or "Improve this area") + " " +
                          online.refs_text([r.get("use") or "describe" for r in (job.get("refs") or []) if r and r.get("path")][:8], first=3)]
@@ -1280,14 +1279,9 @@ class Studio:
                 u = online.add_usage(s, usd1, cr1, eng)
                 result = Image.open(io.BytesIO(data)).convert("RGB")
                 if mask is not None and whole:
+                    # Dec 2026: online models get the whole picture, the marked area and all the words, and their
+                    # whole answer is kept: a prompt can change the marked part and the rest at once.
                     result = result.resize(original.size, Image.LANCZOS)
-                    full = (0, 0) + original.size
-                    blend = int(float(job.get("blend", 0.35)) * 0.03 * max(box[2] - box[0], box[3] - box[1])) + 2
-                    cm = mask
-                    if job.get("mask") == "painted":
-                        k = max(3, int(max(box[2] - box[0], box[3] - box[1]) * 0.02) | 1)
-                        cm = mask.filter(ImageFilter.MinFilter(min(k, 41)))
-                    result = composite(original, result, cm, full, blend, grow=bool(ADD_WORDS.search(words)))
                 elif mask is not None and not zoom_shot:
                     result = result.resize(work.size, Image.LANCZOS)
                     blend = int(float(job.get("blend", 0.35)) * 0.06 * max(box[2] - box[0], box[3] - box[1])) + 2

@@ -281,9 +281,11 @@ ZOOM_TEXT = ("This picture is the part of a design that matters. %s. Make a new 
              "field. The second picture is the whole scene, for its light and surroundings only. Remove any green highlight paint.")
 
 
-MASK_TEXT = ("Picture 2 is a mask for picture 1. In picture 1, change only the area that is white in the mask: %s. "
-             "Make the change fit the whole scene: light, shadows, reflections and perspective consistent with the rest. "
-             "Keep everything outside the white area exactly as it is, the same camera and framing. Remove any marker paint.")
+MASK_TEXT = ("Picture 2 is a mask for picture 1: its white area marks a part of picture 1. Instructions: %s. "
+             "Do everything the instructions ask. What they say about the marked part, or that has no other place, goes "
+             "in the white area; what they say about other parts or the whole picture applies there. Fit every change to "
+             "the scene: light, shadows, reflections and perspective. Everything the instructions don't change stays as "
+             "it is: the same design, camera and framing. Leave no trace of the mask or of any marker paint.")
 
 ENHANCE_TEXT = ("Re-render this exact picture at higher quality. Keep the design, every shape, the camera, framing, colours, "
                 "materials and lighting exactly as they are. Only improve quality: crisp realistic material textures (leather "

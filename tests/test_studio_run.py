@@ -290,7 +290,7 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(sent[0][2], (800, 600)); self.assertEqual(sent[0][5], 2)      # the whole picture + the mask picture
         self.assertIn("mask", sent[0][4])
         out = Image.open(r[0]["path"]).convert("RGB")
-        self.assertEqual(out.getpixel((20, 20)), (40, 40, 40))                          # outside: untouched
+        self.assertEqual(out.getpixel((20, 20)), (200, 30, 30))                         # the whole answer is kept (Dec 2026)
         self.assertGreater(out.getpixel((400, 300))[0], 150)                           # inside: changed
         u = online.usage(self.settings)
         self.assertEqual(u["n"], 2); self.assertAlmostEqual(u["usd"], 0.268, places=3); self.assertEqual(u["credits"], 8)
