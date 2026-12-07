@@ -33,8 +33,9 @@
     document.body.appendChild(left);
     var vm = document.createElement("div"); vm.id = "vs-vmenu"; vm.hidden = true; document.body.appendChild(vm);
     var back = document.createElement("div"); back.id = "vs-back";
-    back.innerHTML = '<button type="button" class="vs-bk" id="vs-bk">← Back to Studio</button>' + LOGO + '<b class="vs-name">Vistiq Studio</b><b class="vs-bt" id="vs-bt"></b><button type="button" class="vs-set" data-go="settings">⚙ Settings</button><span class="vs-bl">' +
-      ["projects", "library", "assets", "settings"].map(function (p) { return '<button type="button" data-go="' + p + '">' + p.charAt(0).toUpperCase() + p.slice(1) + "</button>"; }).join("") + "</span>";
+    // the Vistiq mark opens the menu (Projects, Board, Library…); then Back (Dec 2026: no title or links on the right)
+    back.innerHTML = '<button type="button" class="vs-bv" id="vs-bv" title="Projects, Library, Assets, Settings"><img src="assets/mark.png" alt=""></button><button type="button" class="vs-bk" id="vs-bk">← Back to Studio</button>' +
+      '<b class="vs-name">Vistiq Studio</b><b class="vs-bt" id="vs-bt"></b><button type="button" class="vs-set" data-go="settings">⚙ Settings</button>';
     document.body.appendChild(back);
 
     top.addEventListener("click", function (e) {
@@ -42,6 +43,7 @@
       var m = e.target.closest("[data-menu]"); if (m) { openMenu(m); return; }
     });
     back.addEventListener("click", function (e) {
+      if (e.target.closest("#vs-bv")) { e.stopPropagation(); vmenu(!vmenuOpen); return; }
       if (e.target.closest("#vs-bk")) { var pg = document.body.getAttribute("data-page"); V().go(pg === "settings" ? (prevPage || "projects") : (V().S.lastStudio || "create")); return; }
       var g = e.target.closest("[data-go]"); if (g) V().go(g.getAttribute("data-go"));
     });

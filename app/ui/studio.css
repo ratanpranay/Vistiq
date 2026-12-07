@@ -2053,3 +2053,9 @@ select.vs-sel-open{border-color:#6d5df5!important;box-shadow:0 0 0 3px rgba(109,
 /* video player: always fits the window; the note readable (Dec 2026) */
 .bv-box video{max-width:calc(100vw - 120px);max-height:calc(100vh - 170px);width:auto;height:auto}
 .bv-bar span{background:rgba(20,22,32,.75);color:#fff;padding:8px 12px;border-radius:9px}
+
+#vs-back .vs-bt{display:none}
+#vs-back .vs-bv{border:0;background:none;padding:4px 6px;border-radius:9px;cursor:pointer;display:grid;place-items:center}
+#vs-back .vs-bv:hover{background:#f1f2f6}#vs-back .vs-bv img{height:22px;display:block}
+body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
+.bn-off select{opacity:.45;cursor:default;background-color:#f6f7fa}

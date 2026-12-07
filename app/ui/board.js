@@ -972,7 +972,8 @@
       var IM = [["nb", "Nano Banana", "Google key"], ["seedream", "Seedream 5.0 Pro", "MuAPI key"], ["flux", "FLUX Kontext · FLUX.2 Pro", "MuAPI key"]];
       if (!up && (oo.models || []).length) {
         var cur = (oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model;
-        body += '<div class="bn-col"><span class="bn-lab">Model <small>for Standard and Pro</small></span><select class="ba-sel" data-nimodel>' + IM.map(function (x) {
+        var loc = !nodeEngine(n);       // Local: the model choice doesn't apply (greyed until Standard or Pro)
+        body += '<div class="bn-col' + (loc ? " bn-off" : "") + '"><span class="bn-lab">Model <small>' + (loc ? "pick Standard or Pro to choose" : "for Standard and Pro") + '</small></span><select class="ba-sel" data-nimodel' + (loc ? " disabled" : "") + ">" + IM.map(function (x) {
           var ok = (oo.models || []).indexOf(x[0]) >= 0;
           return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + (ok ? "" : " disabled") + ">" + x[1] + (ok ? "" : " · add a " + x[2] + " in Settings") + "</option>"; }).join("") + "</select></div>";
       }
@@ -1142,11 +1143,7 @@
           if (!under) tags += '<button type="button" class="b-wtag" data-wdis="' + n.id + "|" + id + '" title="Disconnect @' + (i + 1) + '" style="left:' + tx.toFixed(1) + "px;top:" + ty.toFixed(1) + 'px"><b>@' + (i + 1) + "</b><i></i></button>";
         }
       });
-      var g0 = ghosts(n)[0];
-      if (g0 && !B.tiles.some(function (k) { return k.via === n.id; })) {
-        var a1 = n.x + NODE_W, b1 = n.y + 22, a2 = g0.x, b2 = g0.y + (g0.h + 30) / 2, am = (a1 + a2) / 2;
-        d += '<path class="on drag" d="M' + a1 + " " + b1 + " C" + am + " " + b1 + "," + am + " " + b2 + "," + a2 + " " + b2 + '"/>';
-      }
+      // no line out to results or to their places (Dec 2026: a dotted one showed while making, then vanished)
     });
     // The line you dragged out stays while you pick a tool.
     if (acts && acts.x != null) (acts.froms || [acts.from]).forEach(function (fid) {
