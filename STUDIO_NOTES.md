@@ -1,5 +1,15 @@
 # Vistiq Studio (test build)
 
+## 0.9.6
+- Standard / Pro with a marked area: the whole picture, the marked area and all your words go to the model, and its whole picture is kept, so one prompt can change the marked part and the rest at once. Local is unchanged.
+- MuAPI runs Nano Banana too; no "Pictures with" switch.
+- New pictures that land off screen: a note with Show me.
+- Mac: opens straight to Studio (no upscaler window first).
+- Up to 20 dropped pictures, placed where you drop them without overlapping.
+- Dropdowns no longer get stuck; models greyed on Local.
+- 3D views and other pages: V menu on the left and Back to Studio.
+- No line to results.
+
 ## 0.9.5
 - Each result shows its tool, engine and model (e.g. Relight · Night · Pro · Seedream 5.0 Pro).
 - Engine tiles just say Local / Standard / Pro.
