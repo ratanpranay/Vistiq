@@ -1778,7 +1778,7 @@ def _on_drop(app):
         app.emit("dropped", {})
         if app.studio and app.drop_target and app.drop_target != "upscale":
             from . import studio
-            src = list(imaging.expand(paths))[:2]
+            src = list(imaging.expand(paths))[:20 if app.drop_target == "board" else 2]     # the board takes many at once
             if src:
                 token = "d%d" % int(time.time() * 1000)
                 # Dec 2026: tell the window first (it already shows the picture), then copy and read.

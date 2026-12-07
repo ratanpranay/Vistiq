@@ -462,12 +462,21 @@
   // ---------------------------------------------------------------- adding, with a placeholder
   // A picture being added shows at once as an outlined tile with a bar, where it will land;
   // when it is read, the real tile takes that same spot (Nov 2026).
-  var ups = {}; var osDrop = null;
+  var ups = {}; var osDrop = null, dropAt = null;
+  // pictures dropped together: a row of 4 from the drop point, then the next row
+  function placeDrop(t) {
+    if (!dropAt || Date.now() - dropAt.at > 15000) { place(t, null); return; }
+    var i = dropAt.n++, w = tileW(t) || 360;
+    t.x = Math.round(dropAt.x - w / 2 + (i % 4) * (w + 30)); t.y = Math.round(dropAt.y - 60 + Math.floor(i / 4) * (tileH(t) + 30));
+  }
   // Pictures dropped from the computer: shown straight away from the browser's own copy.
   var early = [];
   document.addEventListener("drop", function (e) {
     if (!root || !VS() || VS().S.page !== "board" || !e.dataTransfer || !e.dataTransfer.files) return;
-    [].slice.call(e.dataTransfer.files, 0, 2).forEach(function (f) {
+    // where it was dropped (Dec 2026: pictures used to land on the right whatever the spot)
+    var v = B.view, rr = root.getBoundingClientRect();
+    dropAt = { x: (e.clientX - rr.left - v.x) / v.z, y: (e.clientY - rr.top - v.y) / v.z, at: Date.now(), n: 0 };
+    [].slice.call(e.dataTransfer.files, 0, 20).forEach(function (f) {
       if (!/^image\//.test(f.type) || /photoshop|psd/.test(f.type)) return;
       var t = { id: uid(), kind: "upload", name: f.name, made: Date.now(), early: true };
       early.push(t);
@@ -478,7 +487,7 @@
         c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
         c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
         t.thumb = c.toDataURL("image/jpeg", 0.85); t.w = im.naturalWidth; t.h = im.naturalHeight;
-        if (B.tiles.indexOf(t) < 0 && t.kind === "upload") { place(t, null); B.tiles.push(t); }
+        if (B.tiles.indexOf(t) < 0 && t.kind === "upload") { placeDrop(t); B.tiles.push(t); }
         render();
       };
       im.src = url;
@@ -488,12 +497,12 @@
     names = names && names.length ? names : [""];
     if (ups[token]) return;
     ups[token] = names.map(function (n) {
-      for (var j = 0; j < early.length; j++) if (early[j].name === n) { var e0 = early.splice(j, 1)[0]; if (B.tiles.indexOf(e0) < 0) { place(e0, null); B.tiles.push(e0); } return e0; }
+      for (var j = 0; j < early.length; j++) if (early[j].name === n) { var e0 = early.splice(j, 1)[0]; if (B.tiles.indexOf(e0) < 0) { placeDrop(e0); B.tiles.push(e0); } return e0; }
       var t = { id: uid(), kind: "upload", name: n, made: Date.now() };
-      place(t, null); B.tiles.push(t);
+      placeDrop(t); B.tiles.push(t);
       return t;
     });
-    render(); show(ups[token][0]);
+    render();
   }
   function upProgress(token, frac) {
     (ups[token] || []).forEach(function (t) { t.frac = Math.max(0, Math.min(1, frac)); });
