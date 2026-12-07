@@ -2451,22 +2451,43 @@ KEEP_FINISH = ("Every material keeps its own colour and finish: fabric stays mat
                "no added gloss, shine or wet look.")
 
 
+SUN_SIDES = ["the sun to the left, its light falling across the scene from the side", "the sun to the right, its light falling across the scene from the side",
+             "the sun behind the camera, lighting the scene from the front", "the sun ahead, back-lighting the scene",
+             "the sun high and to one side, crisp patterned light and shadows", "the sun low and partly hidden by clouds, soft broken light"]
+SCENES = ["a coastal road above the sea", "rolling green hills", "snowy mountains", "a pine forest", "a red-rock desert",
+          "a calm lake with distant mountains", "open golden fields", "a modern city skyline in the distance", "a quiet seaside promenade",
+          "a winding alpine pass", "a misty valley", "dunes and open sky", "a vineyard countryside", "a rocky shoreline"]
+# Dec 2026: each run picks its light direction and surroundings at random (from these lists), never two alike in one run,
+# so presets don't come back with the same sun and the same view every time.
+_SUN_KEYS = ("golden", "sunset", "airy")
+_SCENE_KEYS = ("golden", "sunset", "airy", "overcast")
+
+
 def light_texts(key, kind, n, start=0, more=""):
-    """One relight instruction per variation: the preset for this kind of picture, with what varies (the sun's
-    place, the view outside, the ambient colour, or the light's direction and strength) different each time."""
+    """One relight instruction per variation: the preset, plus a different light direction and surroundings each time."""
+    import random
+    rnd = random.Random()
     p = LIGHT_PRESETS.get(key) or LIGHT_PRESETS["golden"]
     k = kind if kind in ("interior", "exterior") else ("exterior" if kind == "product" else "any")
     base = p.get(k)
-    vary = LIGHT_VARY.get((key, "interior" if k in ("interior", "any") else k))
+    vary = LIGHT_VARY.get((key, "interior"))
     more = " ".join((more or "").split()).rstrip(".")
+    n = max(1, n)
+    suns, scenes = rnd.sample(SUN_SIDES, min(n, len(SUN_SIDES))), rnd.sample(SCENES, min(n, len(SCENES)))
+    vs = rnd.sample(vary, min(n, len(vary))) if vary else []
     out = []
-    for i in range(max(1, n)):
-        if vary and k != "exterior":
-            how = vary[(start + i) % len(vary)]
+    for i in range(n):
+        bits = []
+        if key in _SUN_KEYS:
+            bits.append(suns[i % len(suns)])
+        elif key == "night" and vs:
+            bits.append(vs[i % len(vs)])
         else:
-            how = "%s, %s light and shadows" % (LIGHT_DIRS[(start + i) % len(LIGHT_DIRS)], LIGHT_MOODS[(start + i * 3) % len(LIGHT_MOODS)])
+            bits.append("%s, %s light and shadows" % (rnd.choice(LIGHT_DIRS), rnd.choice(LIGHT_MOODS)))
+        if key in _SCENE_KEYS and not more:
+            bits.append("the surroundings: " + scenes[i % len(scenes)])
         out.append("Relight the picture: %s; %s.%s Change only the lighting and the view outside; keep the shapes, materials and "
-                   "camera exactly the same. %s" % (base, how, (" " + more + ".") if more else "", KEEP_FINISH))
+                   "camera exactly the same. %s" % (base, "; ".join(bits), (" " + more + ".") if more else "", KEEP_FINISH))
     return out
 
 
