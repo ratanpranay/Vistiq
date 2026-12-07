@@ -61,7 +61,7 @@
       '<button type="button" data-b="fit">Fit</button><span class="b-zoom" id="b-zoom">80%</span></div>' +
       '<div class="b-hint" id="b-hint">Click + for a blank canvas, an image or your phone · paste with Ctrl V or drop images here. Double-click a tile to work on it, or drag its + out for Refine, Relight, Variations, 3D views and Upscale. Drag to select · hold Space or the middle button to pan.</div>' +
       '<div class="b-menu" id="b-menu" hidden></div><div class="b-group" id="b-group" hidden></div>' +
-      '<div class="b-mix" id="b-mix" hidden></div><div class="b-marq" id="b-marq" hidden></div><div class="b-acts" id="b-acts" hidden></div>';
+      '<div class="b-marq" id="b-marq" hidden></div><div class="b-acts" id="b-acts" hidden></div>';
     world = root.querySelector("#b-world"); svgEl = root.querySelector("#b-links"); menu = root.querySelector("#b-menu");
     wire();
     load(P.id, P.name, true);
@@ -265,15 +265,13 @@
     if (!noSnap) snap();
     B.tiles.forEach(function (k) { if (ids.indexOf(k.from) >= 0) { var p = byId(k.from); k.from = p && p.from || null; } });
     B.tiles = B.tiles.filter(function (k) { return ids.indexOf(k.id) < 0; });
-    multi = []; if (ids.indexOf(B.sel) >= 0) B.sel = null; mixClose();
+    multi = []; if (ids.indexOf(B.sel) >= 0) B.sel = null;
     lastHTML = null; save(); render();
     VS().toast((ids.length > 1 ? "Removed " + ids.length : "Removed") + " · Ctrl Z brings it back");
   }
 
   // ---------------------------------------------------------------- mix
   // Up to 4 pictures: one is the main one (worked on), the others give one thing each.
-  var mix = null;
-  var MIX_USES = [["camera", "Camera view"], ["materials", "Materials & colours"], ["style", "Rendering style"], ["light", "Lighting"], ["describe", "As I describe"]];
   // Mix (Dec 2026): a Refine window on the board with every picked picture wired in (@1 is worked on,
   // the others give materials, light…), so the lines show and it sits on the board like the other tools.
   function mixNode(tiles, x, y) {
@@ -286,72 +284,6 @@
     multi = []; save(); lastHTML = null; render();
     return n;
   }
-  function mixOpen(tiles) {
-    tiles = tiles.filter(function (t) { return t.kind !== "live"; }).slice(0, 4);
-    if (tiles.length < 2) return;
-    var uses = ["materials", "light", "style", "camera"];
-    mix = { ids: tiles.map(function (t) { return t.id; }), main: tiles[0].id, use: {}, text: "", vars: 1, busy: false };
-    tiles.slice(1).forEach(function (t, i) { mix.use[t.id] = uses[i] || "describe"; });
-    mixRender();
-  }
-  function mixClose() { mix = null; var el = root && root.querySelector("#b-mix"); if (el) el.hidden = true; }
-  function mixRender() {
-    var el = root.querySelector("#b-mix");
-    if (!mix) { el.hidden = true; return; }
-    var tiles = mix.ids.map(byId).filter(Boolean), refs = tiles.filter(function (t) { return t.id !== mix.main; });
-    var V = VS(), p = V.S.create, run = mix.busy && p.job;
-    var thumb = function (t) { var th = thumbs[t.path]; return th && th !== "missing" ? '<img src="' + th + '" alt="">' : "<i></i>"; };
-    el.innerHTML = '<div class="bm-h"><b>✦ Mix</b><button type="button" class="bm-x" data-x="close" title="Close (Esc)">×</button></div>' +
-      '<div class="bm-sec">Main picture <small>what gets worked on · click another to swap</small></div><div class="bm-main">' +
-      tiles.map(function (t) { return '<button type="button" class="bm-t' + (t.id === mix.main ? " on" : "") + '" data-main="' + t.id + '">' + thumb(t) + "</button>"; }).join("") + "</div>" +
-      '<div class="bm-sec">From the others</div>' + refs.map(function (t, i) {
-        return '<div class="bm-ref"><span class="bm-n">' + (i + 1) + "</span>" + thumb(t) + '<select data-use="' + t.id + '">' +
-          MIX_USES.map(function (u) { return '<option value="' + u[0] + '"' + (mix.use[t.id] === u[0] ? " selected" : "") + ">" + u[1] + "</option>"; }).join("") + "</select></div>";
-      }).join("") +
-      '<textarea id="bm-text" rows="3" placeholder="Describe the result (optional). Say ref 1, ref 2… to point at a reference.">' + esc(mix.text) + "</textarea>" +
-      '<div class="bm-go"><span class="bm-v"><button type="button" data-v="-1">−</button><b>' + mix.vars + '</b><button type="button" data-v="1">+</button></span>' +
-      '<button type="button" class="bm-run" data-x="run"' + (run ? " disabled" : "") + ">" + (run ? esc(mix.status || "Working") : "Mix") + "</button></div>" +
-      '<div class="bm-note">' + (run ? "Results appear to the right of the main picture." : "Results appear to the right of the main picture.") + "</div>";
-    el.hidden = false;
-    // Next to the pictures, on screen.
-    var v = B.view, r = root.getBoundingClientRect(), x1 = -1e9, y0 = 1e9;
-    tiles.forEach(function (t) { x1 = Math.max(x1, t.x + tileW(t)); y0 = Math.min(y0, t.y); });
-    var sx = x1 * v.z + v.x + 24, sy = y0 * v.z + v.y;
-    el.style.left = Math.max(12, Math.min(sx, r.width - el.offsetWidth - 12)) + "px";
-    el.style.top = Math.max(60, Math.min(sy, r.height - el.offsetHeight - 12)) + "px";
-  }
-  function mixRun() {
-    var V = VS(), S = V.S, p = S.create;
-    var tiles = mix.ids.map(byId).filter(Boolean), main = byId(mix.main), refs = tiles.filter(function (t) { return t !== main; });
-    if (p.job) { V.toast("Studio is still working on something"); return; }
-    mix.busy = true; mix.status = "Reading references"; mixRender();
-    Promise.all([main].concat(refs).map(function (t) { return call("studio_image", t.path); })).then(function (infos) {
-      if (!infos[0]) { mix.busy = false; V.toast("The main picture was moved or deleted."); mixRender(); return; }
-      S.create.source = "image";
-      V.setImage(p, "src", infos[0]); S.boardFrom = main.id;
-      p.refs = [];
-      infos.slice(1).forEach(function (info, i) {
-        if (!info) return;
-        V.addRef(info);
-        var r = p.refs[p.refs.length - 1];
-        if (r && r.path === info.path && r.use !== mix.use[refs[i].id]) { r.use = mix.use[refs[i].id]; r.desc = ""; r.descFor = ""; V.readRef(r); }
-      });
-      p.text = mix.text; p.vars = mix.vars;
-      var tries = 0;
-      (function wait() {
-        if (!mix) return;
-        if ((p.refs || []).some(function (r) { return r.reading; }) && tries++ < 240) { setTimeout(wait, 500); return; }
-        mix.status = "Starting"; V.job("c"); mixWatch();
-      })();
-    });
-  }
-  function mixWatch() {
-    if (!mix || !mix.busy) return;
-    var p = VS().S.create;
-    if (p.job) { mix.status = (p.stage || "Working") + (p.frac ? " · " + Math.round(p.frac * 100) + "%" : ""); mixRender(); setTimeout(mixWatch, 700); }
-    else { mix.busy = false; mixRender(); }
-  }
-
   function compare(tiles) {
     var old = document.getElementById("b-compare"); if (old) old.remove();
     var el = document.createElement("div"); el.id = "b-compare"; el.className = "b-compare";
@@ -382,7 +314,7 @@
 
   // ---------------------------------------------------------------- tiles
 
-  function place(t, from) {
+  function place(t, from, at) {     // at: a spot on the board (a drop) to start from
     // Freeform: a new picture goes into free space to the right of what's there (a result
     // next to what it was made from), loosely scattered rather than in a line or a column.
     var p = from && byId(from);
@@ -390,7 +322,8 @@
     var vx0 = -v.x / v.z, vy0 = -v.y / v.z, vx1 = vx0 + r.width / v.z, vy1 = vy0 + r.height / v.z;
     var s = B.sel && byId(B.sel), lv = liveInWorld() && live(), minX = lv ? lv.x + W + GAP_X : -1e9;
     var tx, ty;
-    if (p) { tx = p.x + tileW(p) + GAP_X; ty = p.y; }
+    if (at) { tx = Math.round(at.x - tileW(t) / 2); ty = Math.round(at.y - tileH(t) / 2); }
+    else if (p) { tx = p.x + tileW(p) + GAP_X; ty = p.y; }
     else if (s && userSel && s !== t && s.kind !== "frame" && s.x < vx1 && s.x + tileW(s) > vx0 && s.y < vy1 && s.y + tileH(s) > vy0) { tx = s.x + tileW(s) + GAP_X; ty = s.y; }
     else { tx = Math.round((vx0 + vx1) / 2 - tileW(t) / 2); ty = Math.round((vy0 + vy1) / 2 - tileH(t) / 2); }   // where you look
     var sx = Math.max(W, tileW(t)) + GAP_X, sy = tileH(t) + GAP_Y, best = null;
@@ -407,7 +340,8 @@
         var x = tx + i * sx, y = ty + j * sy;
         if (!free(x, y)) continue;
         // nearest free spot, a bit to the right rather than the left, picked loosely: scattered, not a line
-        var d = (p && i < 0 ? 1e6 : 0) + Math.abs(i) * sx * (i < 0 ? 1.6 : 0.8) + Math.abs(j) * sy * 1.3 + Math.random() * sx * 0.9;
+        var d = at ? Math.hypot(i * sx, j * sy) + Math.random() * sx * 0.3      // a drop: simply the nearest free space
+          : (p && i < 0 ? 1e6 : 0) + Math.abs(i) * sx * (i < 0 ? 1.6 : 0.8) + Math.abs(j) * sy * 1.3 + Math.random() * sx * 0.9;
         if (!best || d < best[2]) best = [x, y, d];
       }
     }
@@ -463,11 +397,10 @@
   // A picture being added shows at once as an outlined tile with a bar, where it will land;
   // when it is read, the real tile takes that same spot (Nov 2026).
   var ups = {}; var osDrop = null, dropAt = null;
-  // pictures dropped together: a row of 4 from the drop point, then the next row
+  // dropped pictures: at the drop spot, or the nearest free space around it (no overlaps), loosely
   function placeDrop(t) {
     if (!dropAt || Date.now() - dropAt.at > 15000) { place(t, null); return; }
-    var i = dropAt.n++, w = tileW(t) || 360;
-    t.x = Math.round(dropAt.x - w / 2 + (i % 4) * (w + 30)); t.y = Math.round(dropAt.y - 60 + Math.floor(i / 4) * (tileH(t) + 30));
+    place(t, null, dropAt);
   }
   // Pictures dropped from the computer: shown straight away from the browser's own copy.
   var early = [];
@@ -1581,7 +1514,6 @@
         if (n3) { if (e.target.hasAttribute("data-n3p")) n3.pitch = +e.target.value; else n3.dist = +e.target.value; var em = e.target.parentNode.querySelector("em"); if (em) em.textContent = e.target.value + (e.target.hasAttribute("data-n3p") ? "°" : ""); save(); }
         return;
       }
-      if (e.target.id === "bm-text" && mix) mix.text = e.target.value;
       if (e.target.id === "ba-q") actsFilter(e.target.value);
       if (e.target.hasAttribute && e.target.hasAttribute("data-nt")) {
         var nn = nodeById(e.target.closest(".b-node").getAttribute("data-nid"));
@@ -1621,7 +1553,6 @@
         var n2 = nodeById(e.target.closest(".b-node").getAttribute("data-nid")); if (n2) nodeRun(n2); e.preventDefault();
       }
     });
-    root.addEventListener("change", function (e) { var u = e.target.getAttribute && e.target.getAttribute("data-use"); if (u && mix) mix.use[u] = e.target.value; });
     root.addEventListener("scroll", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-nt")) hlSync(e.target); }, true);
     var inDrag = null;
     // No native picture drags on the board (a dragged <img> came back as a "download" file: Dec 2026).
@@ -1734,19 +1665,6 @@
         else if (nb.hasAttribute("data-nas")) n.sound = nb.getAttribute("data-nas") === "1";
         else if (nb.hasAttribute("data-nkey")) { VS().go("settings"); return; }
         save(); renderNodes(); return;
-      }
-      var mx = e.target.closest("#b-mix");
-      if (mx) {
-        var b2 = e.target.closest("[data-main],[data-x],[data-v]");
-        if (!b2 || !mix) return;
-        if (b2.hasAttribute("data-main") && !mix.busy) {
-          var nm = b2.getAttribute("data-main"), old = mix.main;
-          if (nm !== old) { mix.use[old] = mix.use[nm] || "describe"; delete mix.use[nm]; mix.main = nm; }
-        }
-        else if (b2.getAttribute("data-x") === "close") { mixClose(); return; }
-        else if (b2.getAttribute("data-x") === "run") { mixRun(); return; }
-        else if (b2.hasAttribute("data-v")) mix.vars = Math.max(1, Math.min(4, mix.vars + +b2.getAttribute("data-v")));
-        mixRender(); return;
       }
       var m = e.target.closest("[data-m]");
       if (m) { var t = byId(menu.getAttribute("data-id")); if (t) menuAction(m.getAttribute("data-m"), t); return; }
@@ -1904,7 +1822,6 @@
         drag.over = ov ? ov.getAttribute("data-nid") : null;
         svgEl.innerHTML = linksSVG(); lastHTML = null;
       } else { B.view.x = drag.x + dx; B.view.y = drag.y + dy; applyView(); }
-      if (mix) mixRender();
       cv.classList.add("grab");
     });
     cv.addEventListener("pointerup", function (e) {
@@ -1956,12 +1873,12 @@
         var mx = e.clientX - r.left, my = e.clientY - r.top;
         v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z;
       } else { v.x -= e.deltaX; v.y -= e.deltaY; }        // trackpad: two fingers pan
-      applyView(); save(); if (mix) mixRender();
+      applyView(); save();
     }, { passive: false });
     document.addEventListener("keydown", function (e) {
       if (VS().S.page !== "board") return;
       if (e.key === "Escape" && acts) { actsClose(); return; }
-      if (e.key === "Escape") { menu.hidden = true; var cmp = document.getElementById("b-compare"); if (cmp) cmp.remove(); else if (mix && !mix.busy) mixClose(); else clearMulti(); return; }
+      if (e.key === "Escape") { menu.hidden = true; var cmp = document.getElementById("b-compare"); if (cmp) cmp.remove(); else clearMulti(); return; }
       var inText = /^(TEXTAREA|INPUT|SELECT)$/.test((document.activeElement || {}).tagName || "");
       if (inText) return;
       if (e.key === " " && !spaceDown) { spaceDown = true; cv.classList.add("pan"); e.preventDefault(); return; }
