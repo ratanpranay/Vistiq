@@ -35,7 +35,7 @@
     var back = document.createElement("div"); back.id = "vs-back";
     // the Vistiq mark opens the menu (Projects, Board, Library…); then Back (Dec 2026: no title or links on the right)
     back.innerHTML = '<button type="button" class="vs-bv" id="vs-bv" title="Projects, Library, Assets, Settings"><img src="assets/mark.png" alt=""></button><button type="button" class="vs-bk" id="vs-bk">← Back to Studio</button>' +
-      '<b class="vs-name">Vistiq Studio</b><b class="vs-bt" id="vs-bt"></b><button type="button" class="vs-set" data-go="settings">⚙ Settings</button>';
+      '<b class="vs-name">Vistiq Studio</b><b class="vs-bt" id="vs-bt"></b>';
     document.body.appendChild(back);
 
     top.addEventListener("click", function (e) {
@@ -75,11 +75,19 @@
   function vmenu(on) {
     vmenuOpen = on; var vm = $("vs-vmenu"); vm.hidden = !on; $("vs-v").classList.toggle("on", on); $("vs-mark").classList.toggle("on", on);
     if (!on) return;
+    if ((document.body.getAttribute("data-page") || V().S.page) === "projects") {
+      // the landing page: only the account things (Dec 2026; Account and Log in aren't ready yet)
+      vm.innerHTML = '<div class="vh"><img src="assets/mark.png" alt="" style="height:18px"><b>Vistiq Studio</b><small>' + (V().S.version || "") + "</small></div>" +
+        '<button type="button" class="vs-off" disabled><i>◯</i><span>Account</span><small>soon</small></button>' +
+        '<button type="button" data-go="settings"><i>⚙</i><span>Settings</span><small></small></button><i class="vs-sep"></i>' +
+        '<button type="button" class="vs-off" disabled><i>⇥</i><span>Log in / Log out</span><small>soon</small></button>';
+      return;
+    }
     var S = V().S, n = (S.projects && S.projects.list && S.projects.list.length) || 0;
     var it = function (go, icon, t, sub) { return '<button type="button" data-go="' + go + '"><i>' + icon + "</i><span>" + t + "</span><small>" + (sub || "") + "</small></button>"; };
     vm.innerHTML = '<div class="vh"><img src="assets/mark.png" alt="" style="height:18px">' + "<b>Vistiq Studio</b><small>" + (S.version || "") + "</small></div>" +
       it("projects", "▢", "Projects", n ? n + " projects" : "") + it("board", "▦", "Board", "") + it("library", "▦", "Library", "all your pictures") +
-      it("assets", "▣", "Assets", "folders and prompts") + it("trash", "🗑", "Trash", "") + '<i class="vs-sep"></i>' + it("settings", "⚙", "Settings", "key, models, folder");
+      it("assets", "▣", "Assets", "folders and prompts") + it("trash", "🗑", "Trash", "") + '<i class="vs-sep"></i>' + it("settings", "⚙", "Settings", "");
   }
   function openMenu(btn) {
     var name = btn.getAttribute("data-menu"), dd = $("vs-dd");

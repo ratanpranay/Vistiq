@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.9.7
+- Landing page: the Settings button moved into the Vistiq logo menu, with Account and Log in / Log out (greyed out until they're ready).
+- The logo menu is on every page; Settings has no extra text.
+
 ## 0.9.6
 - Standard / Pro with a marked area: the whole picture, the marked area and all your words go to the model, and its whole picture is kept, so one prompt can change the marked part and the rest at once. Local is unchanged.
 - MuAPI runs Nano Banana too; no "Pictures with" switch.

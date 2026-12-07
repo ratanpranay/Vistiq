@@ -250,7 +250,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.waitForTimeout(250);
     check("double-click opens Focus view with that image", await p.evaluate(() => document.body.getAttribute("data-page")) === "create" && /sketch/.test(await p.text("#c-ttl")), await p.text("#c-ttl"));
     if (process.env.WSHOT) { await p.setViewportSize({ width: 1600, height: 960 }); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/create.png" });
-      await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/projects.png" });
+      await p.evaluate(() => window.VS.go("projects")); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/projects.png" }); await p.click("#vs-bv"); await p.waitForTimeout(250); await p.screenshot({ path: process.env.WSHOT + "/projects_menu.png" }); await p.mouse.click(900, 700); await p.waitForTimeout(150);
       await p.board(); await p.waitForTimeout(300); await p.screenshot({ path: process.env.WSHOT + "/board.png" });
       await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(300); await p.evaluate(() => { const d = document.querySelector(".st-more"); if (d) d.open = true; }); await p.screenshot({ path: process.env.WSHOT + "/settings.png" });
       await p.evaluate(() => { const mk = (w, h, c) => { const k = document.createElement("canvas"); k.width = w / 8; k.height = h / 8; const g = k.getContext("2d"); const gr = g.createLinearGradient(0, 0, k.width, k.height); gr.addColorStop(0, c); gr.addColorStop(1, "#222"); g.fillStyle = gr; g.fillRect(0, 0, k.width, k.height); return k.toDataURL(); };

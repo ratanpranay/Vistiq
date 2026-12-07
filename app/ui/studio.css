@@ -2042,3 +2042,5 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 .b-offnote.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .b-offnote button{background:#5b5bf0;color:#fff;border:0;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .b-offnote i{font-style:normal;opacity:.6;cursor:pointer;padding:0 6px}
+
+#vs-vmenu button.vs-off{opacity:.4;cursor:default;pointer-events:none}
