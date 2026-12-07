@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.9.9
+- Relight, 3D view, Upscale: a clear Back button and title; no "Working on" there, more room.
+- 3D view: pick angle, height and lens and make the view right in the panel.
+- The ▾ menu: Render, Relight, 3D view, Upscale (empty words = Instant render; Remove object lives in the eraser).
+
 ## 0.9.8
 - Relight: each run gets a different sun direction and surroundings.
 - Relight: words you type lead and win over the preset (e.g. where the sun is).

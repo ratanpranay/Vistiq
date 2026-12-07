@@ -236,7 +236,7 @@
 
 
   // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
-  var MODES = [["words", "Render"], ["relight", "Relight"], ["3d", "3D view"], ["upscale", "Upscale"], ["remove", "Remove object"]];
+  var MODES = [["words", "Render"], ["relight", "Relight"], ["3d", "3D view"], ["upscale", "Upscale"]];
   var LIGHTS = ["Golden hour", "Soft overcast", "Night", "Studio key light", "Blue hour", "Harsh noon sun"];
   var mode = "", light = "Golden hour", upx = "2x", v3 = "front-left", h3 = "eye", l3 = "normal";
   var VIEWS3 = [["front-left", "Front ¾ L"], ["front", "Front"], ["front-right", "Front ¾ R"], ["left", "Side L"], ["right", "Side R"], ["rear-left", "Rear ¾ L"], ["rear", "Rear"], ["rear-right", "Rear ¾ R"]];
@@ -251,7 +251,7 @@
     var after = eng || md; after.parentNode.insertBefore(row, after.nextSibling);
     if (cancel) row.parentNode.insertBefore(cancel, row.nextSibling);
     if (meta) row.parentNode.insertBefore(meta, (cancel || row).nextSibling);
-    var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, 3D view, Upscale, Remove object"; c.textContent = "▾";
+    var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, 3D view, Upscale"; c.textContent = "▾";
     row.appendChild(c); row.classList.add("vs-split");
     var dd = document.createElement("div"); dd.id = "vs-modes"; dd.hidden = true; document.body.appendChild(dd);
     c.addEventListener("click", function (e) { e.stopPropagation(); if (!dd.hidden) { dd.hidden = true; return; }
