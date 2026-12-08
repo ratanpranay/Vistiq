@@ -410,9 +410,10 @@
     var v = B.view, rr = root.getBoundingClientRect();
     dropAt = { x: (e.clientX - rr.left - v.x) / v.z, y: (e.clientY - rr.top - v.y) / v.z, at: Date.now(), n: 0 };
     [].slice.call(e.dataTransfer.files, 0, 20).forEach(function (f) {
-      if (!/^image\//.test(f.type) || /photoshop|psd/.test(f.type)) return;
+      if (!(/^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|tiff?|bmp|gif)$/i.test(f.name)) || /photoshop|psd/.test(f.type)) return;
       var t = { id: uid(), kind: "upload", name: f.name, made: Date.now(), early: true };
       early.push(t);
+      placeDrop(t); B.tiles.push(t);           // Dec 2026: the loading tile shows at once, the picture fills in when read
       setTimeout(function () { var i = early.indexOf(t); if (i >= 0) { early.splice(i, 1); B.tiles = B.tiles.filter(function (k) { return k !== t; }); render(); } }, 30000);
       var url = URL.createObjectURL(f), im = new Image();
       im.onload = function () {
@@ -425,6 +426,7 @@
       };
       im.src = url;
     });
+    render();
   }, true);
   function upStart(token, names) {
     names = names && names.length ? names : [""];

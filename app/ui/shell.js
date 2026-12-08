@@ -251,7 +251,11 @@
     var after = eng || md; after.parentNode.insertBefore(row, after.nextSibling);
     if (cancel) row.parentNode.insertBefore(cancel, row.nextSibling);
     if (meta) row.parentNode.insertBefore(meta, (cancel || row).nextSibling);
-    var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, 3D view, Upscale"; c.textContent = "▾";
+    var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, 3D view, Upscale"; c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+    // Dec 2026: one split button for everything; in Relight / 3D view / Upscale its left part runs that tool
+    var mr = document.createElement("button"); mr.type = "button"; mr.id = "vs-mrun"; mr.className = "s-go"; mr.hidden = true;
+    mr.addEventListener("click", function () { runMode(); });
+    row.insertBefore(mr, row.firstChild);
     row.appendChild(c); row.classList.add("vs-split");
     var dd = document.createElement("div"); dd.id = "vs-modes"; dd.hidden = true; document.body.appendChild(dd);
     c.addEventListener("click", function (e) { e.stopPropagation(); if (!dd.hidden) { dd.hidden = true; return; }
@@ -281,6 +285,7 @@
   function setMode(m) {
     mode = m; var rail = document.querySelector("#p-create .s-rail"); if (rail) rail.setAttribute("data-mode", m);
     var md = $("vs-mode"); md.hidden = !m; paintMode();
+    var mr = $("vs-mrun"); if (mr) mr.hidden = !m;
     if (m) { var sc = md.closest(".s-rail-body"); if (sc) sc.scrollTop = 0; }
   }
   function paintMode() {
@@ -293,7 +298,8 @@
     else if (mode === "3d") h = '<div class="s-label">Camera</div>' + chips(VIEWS3, v3, "v3") + '<div class="s-label">Height</div>' + chips([["low", "Low"], ["eye", "Eye level"], ["high", "High"]], h3, "h3") +
       '<div class="s-label">Lens</div>' + chips([["wide", "Wide"], ["normal", "Normal"], ["tele", "Tele"]], l3, "l3") + '<p class="s-hint">For the full camera ring, use the 3D button below.</p>';
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
-    md.innerHTML = head + h + '<button type="button" class="vs-mgo">' + { relight: "Relight", "3d": "Make this view", upscale: "Upscale", remove: "Remove object" }[mode] + "</button>";
+    md.innerHTML = head + h;
+    var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", "3d": "Make this view", upscale: "Upscale" }[mode] || "";
   }
   function runMode() {
     var g = $("c-go");
