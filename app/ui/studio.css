@@ -2069,3 +2069,11 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 #vs-mode .vs-nav svg{position:absolute;inset:0;width:100%;height:100%}
 #vs-mode .vs-nav span{position:absolute;right:8px;top:8px;font-size:10px;color:#333;background:rgba(255,255,255,.9);border-radius:10px;padding:2px 7px}
 #vs-mode:not([hidden]){gap:14px;padding-top:4px}
+
+#vs-mode .vs-nav3{background:#fff;border-radius:14px;padding:10px 10px 8px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+#vs-mode .vs-nrow{display:flex;align-items:stretch;gap:4px}
+#vs-mode .vs-nsvg{flex:1;min-width:0;width:100%;height:auto;touch-action:none;user-select:none}
+#vs-mode .vs-nh{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;color:#888;width:28px}
+#vs-mode .vs-nh input{writing-mode:vertical-lr;direction:rtl;flex:1;width:18px;accent-color:#6d5df5}
+#vs-mode .vs-nl{display:flex;align-items:center;gap:8px;font-size:9px;color:#888;padding:4px 4px 0 32px}
+#vs-mode .vs-nl input{flex:1;accent-color:#6d5df5}

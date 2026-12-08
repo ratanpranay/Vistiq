@@ -296,31 +296,63 @@
     var head = "", h = "";
     if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips">' + LIGHTS.map(function (x) { return '<button type="button" data-light="' + x + '"' + (x === light ? ' class="on"' : "") + ">" + x + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
     else if (mode === "upscale") h = '<div class="s-label">Size</div><div class="vs-chips">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + '</div><p class="s-hint">Local upscales on your PC. Standard and Pro also enhance detail.</p>';
-    else if (mode === "3d") h = nav3() + '<div class="s-label">Camera</div>' + chips(VIEWS3, v3, "v3") + '<div class="s-label">Height</div>' + chips([["low", "Low"], ["eye", "Eye level"], ["high", "High"]], h3, "h3") +
-      '<div class="s-label">Lens</div>' + chips([["wide", "Wide"], ["normal", "Normal"], ["tele", "Tele"]], l3, "l3");
+    else if (mode === "3d") h = nav3();
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
     md.innerHTML = head + h;
     var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", "3d": "3D view", upscale: "Upscale" }[mode] || "";
   }
-  // the navigator from the board's 3D window: the picture, a ring round it and a dot to drag (Dec 2026)
-  var ANG3 = { front: 90, "front-left": 135, left: 180, "rear-left": 225, rear: 270, "rear-right": 315, right: 0, "front-right": 45 };
-  function nav3() {
-    var w = V().S.create, pic = (w.src && w.src.preview) || "", rd = ANG3[v3] * Math.PI / 180;
-    return '<div class="vs-nav" data-vnav="1"' + (pic ? ' style="background-image:url(' + pic + ')"' : "") + '><svg viewBox="0 0 200 110"><ellipse cx="100" cy="74" rx="70" ry="20" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>' +
-      '<circle cx="' + (100 + 70 * Math.cos(rd)).toFixed(1) + '" cy="' + (74 + 20 * Math.sin(rd)).toFixed(1) + '" r="7" fill="#6d5df5" stroke="#fff" stroke-width="2.5"/></svg><span>drag to turn</span></div>';
+  // Dec 2026: one navigator: a top-view car, the 8 outside views round it, 3 inside spots with their cones,
+  // height on the left, lens at the bottom.
+  var SANG = { front: 270, "front-right": 315, right: 0, "rear-right": 45, rear: 90, "rear-left": 135, left: 180, "front-left": 225 };
+  var SLAB = { front: "Front", "front-right": "F ¾ R", right: "Side R", "rear-right": "R ¾ R", rear: "Rear", "rear-left": "R ¾ L", left: "Side L", "front-left": "F ¾ L" };
+  var INSIDE = { driver: { x: -22, y: -6, tx: 30, ty: -84, u: -0.5, v: 0, look: 45, n: "Driver" },
+                 passenger: { x: 22, y: -6, tx: -22, ty: -70, u: 0.5, v: 0, look: 315, n: "Passenger" },
+                 rear: { x: 0, y: 40, tx: 0, ty: -84, u: 0, v: 0.8, look: 0, n: "Rear" } };
+  var iv = "", hp = 0, lv = 1;
+  function cone(x, y, tx, ty, sp, ln, op) {
+    var a = Math.atan2(ty - y, tx - x), d = Math.hypot(tx - x, ty - y) * ln;
+    return '<path d="M' + x + " " + y + " L" + (x + d * Math.cos(a - sp)).toFixed(1) + " " + (y + d * Math.sin(a - sp)).toFixed(1) + " L" + (x + d * Math.cos(a + sp)).toFixed(1) + " " + (y + d * Math.sin(a + sp)).toFixed(1) + ' Z" fill="#6d5df5" opacity="' + op + '"/>';
   }
-  function navPick(el, ev) {
-    var r = el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200 - 100, y = ((ev.clientY - r.top) / r.height * 110 - 74) * 3.5;
+  function nav3() {
+    var R = 116, c = 150, o = '<svg viewBox="0 0 300 300" class="vs-nsvg"><circle cx="150" cy="150" r="' + R + '" fill="none" stroke="#d6d3f5" stroke-width="2" stroke-dasharray="4 4" data-ring="1"/>';
+    var w = 96, h = 196, x0 = c - w / 2, y0 = c - h / 2;
+    o += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="38" fill="#fff" stroke="#2b2d3a" stroke-width="1.8"/>' +
+      '<path d="M' + (x0 + 8) + " " + (y0 + 58) + " Q150 " + (y0 + 42) + " " + (x0 + w - 8) + " " + (y0 + 58) + '" fill="none" stroke="#2b2d3a" stroke-width="1.3"/>' +
+      '<path d="M' + (x0 + 8) + " " + (y0 + h - 40) + " Q150 " + (y0 + h - 28) + " " + (x0 + w - 8) + " " + (y0 + h - 40) + '" fill="none" stroke="#2b2d3a" stroke-width="1.3"/>';
+    [x0 - 5, x0 + w].forEach(function (dx) { [y0 + 38, y0 + h - 66].forEach(function (dy) { o += '<rect x="' + dx + '" y="' + dy + '" width="5" height="28" rx="2" fill="#2b2d3a"/>'; }); });
+    o += '<path d="M' + (x0 + 10) + " " + (y0 + 66) + " L" + (x0 + w - 10) + " " + (y0 + 66) + '" stroke="#c9c6e4" stroke-width="5" stroke-linecap="round"/>' +
+      '<rect x="113" y="128" width="30" height="34" rx="7" fill="#eceef3" stroke="#a9a6c9"/><rect x="157" y="128" width="30" height="34" rx="7" fill="#eceef3" stroke="#a9a6c9"/>' +
+      '<rect x="112" y="180" width="76" height="30" rx="7" fill="#eceef3" stroke="#a9a6c9"/><circle cx="128" cy="' + (y0 + 80) + '" r="11" fill="none" stroke="#a9a6c9" stroke-width="1.5"/>';
+    Object.keys(INSIDE).forEach(function (k) { var p = INSIDE[k]; o += cone(c + p.x, c + p.y, c + p.tx, c + p.ty, 0.36, 1, iv === k ? 0.26 : 0.08); });
+    Object.keys(SANG).forEach(function (k) { var a = SANG[k] * Math.PI / 180, x = c + R * Math.cos(a), y = c + R * Math.sin(a); o += cone(x, y, c, c, 0.22, iv || v3 !== k ? 0.42 : 0.55, iv || v3 !== k ? 0.08 : 0.24); });
+    Object.keys(INSIDE).forEach(function (k) { var p = INSIDE[k], on = iv === k, lx = k === "driver" ? -26 : k === "passenger" ? 32 : 0, ly = k === "rear" ? 24 : 4;
+      o += '<g data-iv="' + k + '" style="cursor:pointer"><circle cx="' + (c + p.x) + '" cy="' + (c + p.y) + '" r="12" fill="transparent" stroke="none"/><circle cx="' + (c + p.x) + '" cy="' + (c + p.y) + '" r="' + (on ? 8 : 6) + '" fill="' + (on ? "#6d5df5" : "#fff") + '" stroke="#6d5df5" stroke-width="2"/>' +
+        '<text x="' + (c + p.x + lx) + '" y="' + (c + p.y + ly) + '" font-size="9" text-anchor="middle" fill="' + (on ? "#5b4fe0" : "#555") + '" font-weight="' + (on ? 700 : 500) + '" paint-order="stroke" stroke="#fff" stroke-width="3">' + p.n + "</text></g>"; });
+    Object.keys(SANG).forEach(function (k) { var a = SANG[k] * Math.PI / 180, x = c + R * Math.cos(a), y = c + R * Math.sin(a), t = SLAB[k], wd = t.length * 5 + 12, on = !iv && v3 === k;
+      o += '<g data-sv="' + k + '" style="cursor:pointer"><rect x="' + (x - wd / 2) + '" y="' + (y - 9) + '" width="' + wd + '" height="18" rx="9" fill="' + (on ? "#6d5df5" : "#fff") + '" stroke="' + (on ? "#6d5df5" : "#d8d6e8") + '"/><text x="' + x + '" y="' + (y + 3.3) + '" font-size="9" text-anchor="middle" fill="' + (on ? "#fff" : "#333") + '" font-weight="' + (on ? 700 : 400) + '" stroke="none">' + t + "</text></g>"; });
+    o += "</svg>";
+    return '<div class="vs-nav3"><div class="vs-nrow"><div class="vs-nh"><span>High</span><input type="range" min="-20" max="55" step="1" value="' + hp + '" data-hp orient="vertical"><span>Low</span></div>' + o + "</div>" +
+      '<div class="vs-nl"><span>Wide</span><input type="range" min="0" max="2" step="1" value="' + lv + '" data-lv><span>Tele</span></div></div>';
+  }
+  function navPick(svg, ev) {
+    var r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 300 - 150, y = (ev.clientY - r.top) / r.height * 300 - 150;
+    if (Math.hypot(x, y) < 70) return;
     var a = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, best = v3, bd = 999;
-    Object.keys(ANG3).forEach(function (k) { var d = Math.abs(((a - ANG3[k]) + 540) % 360 - 180); if (d < bd) { bd = d; best = k; } });
-    if (best !== v3) { v3 = best; paintMode(); }
+    Object.keys(SANG).forEach(function (k) { var d = Math.abs(((a - SANG[k]) + 540) % 360 - 180); if (d < bd) { bd = d; best = k; } });
+    if (best !== v3 || iv) { v3 = best; iv = ""; paintMode(); }
   }
   document.addEventListener("pointerdown", function (e) {
-    var nv = e.button === 0 && e.target.closest && e.target.closest("[data-vnav]"); if (!nv) return;
-    e.preventDefault(); navPick(nv, e);
-    var mv = function (ev) { var cur = document.querySelector("[data-vnav]"); if (cur) navPick(cur, ev); };
+    if (!e.target.closest || !e.target.closest(".vs-nsvg") || e.button !== 0) return;
+    var g = e.target.closest("[data-iv]"); if (g) { iv = g.getAttribute("data-iv"); paintMode(); return; }
+    var sv = e.target.closest("[data-sv]"); if (sv) { v3 = sv.getAttribute("data-sv"); iv = ""; paintMode(); return; }
+    e.preventDefault(); navPick(e.target.closest(".vs-nsvg"), e);
+    var mv = function (ev) { var cur = document.querySelector(".vs-nsvg"); if (cur) navPick(cur, ev); };
     var up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); };
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.hasAttribute && e.target.hasAttribute("data-hp")) hp = +e.target.value;
+    if (e.target.hasAttribute && e.target.hasAttribute("data-lv")) lv = +e.target.value;
   });
   function runMode() {
     var g = $("c-go");
@@ -328,7 +360,8 @@
     if (mode === "relight") { var more = ($("vs-more") || {}).value || ""; txt("Relight the scene: " + light.toLowerCase() + (more ? ", " + more : "") + ". Keep the design, materials and camera exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "remove") { txt("Remove the selected object and fill the area naturally so it matches its surroundings. Keep everything else exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "upscale") { var u = $("c-up"); if (u && !u.disabled) u.click(); }
-    else if (mode === "3d") { V().job("c", { view: { yaw: 0, pitch: { eye: 0, high: 25, low: -20 }[h3], dist: 0, lens: l3, target: v3, cabin: null }, text: "", preset: "", instant: false }); }
+    else if (mode === "3d") { var ins = iv && INSIDE[iv];
+      V().job("c", { view: { yaw: 0, pitch: hp, dist: 0, lens: ["wide", "normal", "tele"][lv], target: ins ? null : v3, cabin: ins ? { u: ins.u, v: ins.v, look: ins.look } : null }, text: "", preset: "", instant: false }); }
   }
 
   // Layers | Paths below the AI part, with a splitter; the whole right panel resizes from its left edge.
