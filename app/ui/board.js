@@ -884,17 +884,10 @@
       label = "Make variations";
     } else if (n.kind === "3d") {
       // Nov 2026: a small navigator: drag the dot round the ring (or pick an angle), Advanced folded.
-      var srcT = byId(n.from), th3 = srcT && thumbs[srcT.path], a3 = ANG3[n.view || "front-left"] || 135, rd = a3 * Math.PI / 180;
-      body = '<div class="bn-nav" data-nnav="1"' + (th3 && th3 !== "missing" ? ' style="background-image:url(' + th3 + ')"' : "") + '><svg viewBox="0 0 200 110"><ellipse cx="100" cy="74" rx="70" ry="20" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>' +
-        '<circle cx="' + (100 + 70 * Math.cos(rd)).toFixed(1) + '" cy="' + (74 + 20 * Math.sin(rd)).toFixed(1) + '" r="7" fill="#6d5df5" stroke="#fff" stroke-width="2.5"/></svg><span>drag to turn</span></div>' +
-        '<div class="bn-ang">' + VIEWS3.map(function (v) { return '<button type="button" data-n3="' + v[0] + '"' + ((n.view || "front-left") === v[0] ? ' class="on"' : "") + ">" + v[1] + "</button>"; }).join("") + "</div>" +
-        '<div class="bn-col"><span class="bn-lab">Height</span>' + seg("nh", [["eye", "Eye"], ["high", "Above"], ["low", "Low"]], n.height || "eye") + "</div>" +
-        '<div class="bn-col"><span class="bn-lab">Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars || 1) + "</div>" +
-        '<button type="button" class="bn-adv" data-nadv="1">Advanced<span>' + (n.adv ? "▴" : "▾") + "</span></button>" +
-        (n.adv ? '<div class="bn-advb"><label class="bn-sl"><span>Height</span><input type="range" min="-30" max="75" step="1" data-n3p value="' + (n.pitch != null ? n.pitch : ({ eye: 0, high: 25, low: -20 }[n.height || "eye"])) + '"><em>' + (n.pitch != null ? n.pitch : ({ eye: 0, high: 25, low: -20 }[n.height || "eye"])) + "°</em></label>" +
-          '<label class="bn-sl"><span>Distance</span><input type="range" min="-1" max="1" step="0.1" data-n3d value="' + (n.dist || 0) + '"><em>' + (n.dist || 0) + "</em></label>" +
-          '<div class="bn-col"><span class="bn-lab">Lens</span>' + seg("nlens", [["wide", "Wide"], ["normal", "Normal"], ["tele", "Tele"]], n.lens || "normal") + "</div></div>" : "");
-      label = "Make view";
+      // Dec 2026: the same navigator as in Create: outside views round a top-view car, Driver / Passenger / Rear inside
+      body = window.VSNav.html({ v3: n.view || "front-left", iv: n.iview || "", hp: n.pitch != null ? n.pitch : ({ eye: 0, high: 25, low: -20 }[n.height || "eye"]), lv: n.lensv != null ? n.lensv : 1 }) +
+        '<div class="bn-col"><span class="bn-lab">Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars || 1) + "</div>";
+      label = "3D View (beta)";
     } else if (n.kind === "animate") {
       body = animHTML(n); label = "Animate";
     } else if (n.kind === "upscale") {
@@ -1238,7 +1231,8 @@
       var extra = { refs: r.more, engine: r.eng, model: r.n.imodel || "" };
       if (r.n.kind === "3d") {
         var hgt = m.pitch != null ? +m.pitch : ({ eye: 0, high: 25, low: -20 }[m.height] || 0);
-        extra = Object.assign(extra, { view: { yaw: 0, pitch: hgt, dist: +(m.dist || 0), lens: m.lens || "normal", target: m.view || "front-left", cabin: null }, text: "", preset: "", variations: r.want,
+        extra = Object.assign(extra, { view: (function () { var ins = m.iview && window.VSNav.inside[m.iview];
+          return { yaw: 0, pitch: hgt, dist: +(m.dist || 0), lens: m.lensv != null ? ["wide", "normal", "tele"][m.lensv] : (m.lens || "normal"), target: ins ? null : (m.view || "front-left"), cabin: ins ? { u: ins.u, v: ins.v, look: ins.look } : null }; })(), text: "", preset: "", variations: r.want,
                                        res: p.res === "512" ? "1k" : (p.res || "2k") });
       } else {
         // @1–@4: the pictures joined by lines (picture 1 is the one worked on); @5–@8: the references after them
@@ -1533,6 +1527,11 @@
     var cv = root.querySelector("#b-cv"), drag = null;
     document.addEventListener("keyup", function (e) { if (e.key === " ") { spaceDown = false; cv.classList.remove("pan"); } });
     root.addEventListener("input", function (e) {
+      if (e.target.hasAttribute && (e.target.hasAttribute("data-hp") || e.target.hasAttribute("data-lv")) && e.target.closest(".b-node")) {
+        var nn = nodeById(e.target.closest(".b-node").getAttribute("data-nid"));
+        if (nn) { if (e.target.hasAttribute("data-hp")) nn.pitch = +e.target.value; else nn.lensv = +e.target.value; save(); }
+        return;
+      }
       if (e.target.hasAttribute && (e.target.hasAttribute("data-n3p") || e.target.hasAttribute("data-n3d"))) {
         var n3 = nodeById(e.target.closest(".b-node").getAttribute("data-nid"));
         if (n3) { if (e.target.hasAttribute("data-n3p")) n3.pitch = +e.target.value; else n3.dist = +e.target.value; var em = e.target.parentNode.querySelector("em"); if (em) em.textContent = e.target.value + (e.target.hasAttribute("data-n3p") ? "°" : ""); save(); }
@@ -1731,6 +1730,19 @@
         if (grr && grr.slots[gi]) { drag = { ghost: grr.slots[gi], node: null, sx: e.clientX, sy: e.clientY, x: grr.slots[gi].x, y: grr.slots[gi].y, moved: false }; cv.setPointerCapture(e.pointerId); }
         else if (gn && gn.slots && gn.slots[gi]) { drag = { ghost: gn.slots[gi], node: null, sx: e.clientX, sy: e.clientY, x: gn.slots[gi].x, y: gn.slots[gi].y, moved: false }; cv.setPointerCapture(e.pointerId); }
         return;
+      }
+      var ns = e.button === 0 && e.target.closest(".b-node .vs-nsvg");
+      if (ns) {
+        var nid = ns.closest(".b-node").getAttribute("data-nid"), nd3 = nodeById(nid); e.stopPropagation(); e.preventDefault();
+        if (!nd3) return;
+        var gi = e.target.closest("[data-iv]"), gs = e.target.closest("[data-sv]");
+        if (gi) { nd3.iview = gi.getAttribute("data-iv"); save(); renderNodes(); return; }
+        if (gs) { nd3.view = gs.getAttribute("data-sv"); nd3.iview = ""; save(); renderNodes(); return; }
+        var pk = function (ev) { var cur = document.querySelector('.b-node[data-nid="' + nid + '"] .vs-nsvg'), k = cur && window.VSNav.angle(cur, ev);
+          if (k && (k !== nd3.view || nd3.iview)) { nd3.view = k; nd3.iview = ""; save(); renderNodes(); } };
+        pk(e);
+        var mv3 = function (ev) { pk(ev); }, up3 = function () { document.removeEventListener("pointermove", mv3); document.removeEventListener("pointerup", up3); };
+        document.addEventListener("pointermove", mv3); document.addEventListener("pointerup", up3); return;
       }
       var nv = e.button === 0 && e.target.closest("[data-nnav]");
       if (nv) { navPick(nv, e); var mv = function (ev) { var cur = document.querySelector('.b-node[data-nid="' + nv.closest(".b-node").getAttribute("data-nid") + '"] [data-nnav]'); if (cur) navPick(cur, ev); };

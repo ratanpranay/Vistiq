@@ -313,7 +313,9 @@
     var a = Math.atan2(ty - y, tx - x), d = Math.hypot(tx - x, ty - y) * ln;
     return '<path d="M' + x + " " + y + " L" + (x + d * Math.cos(a - sp)).toFixed(1) + " " + (y + d * Math.sin(a - sp)).toFixed(1) + " L" + (x + d * Math.cos(a + sp)).toFixed(1) + " " + (y + d * Math.sin(a + sp)).toFixed(1) + ' Z" fill="#6d5df5" opacity="' + op + '"/>';
   }
-  function nav3() {
+  function nav3() { return navHTML({ v3: v3, iv: iv, hp: hp, lv: lv }); }
+  function navHTML(st) {
+    var v3 = st.v3 || "front-left", iv = st.iv || "", hp = st.hp || 0, lv = st.lv != null ? st.lv : 1;
     var R = 116, c = 150, o = '<svg viewBox="0 0 300 300" class="vs-nsvg"><circle cx="150" cy="150" r="' + R + '" fill="none" stroke="#d6d3f5" stroke-width="2" stroke-dasharray="4 4" data-ring="1"/>';
     var w = 96, h = 196, x0 = c - w / 2, y0 = c - h / 2;
     o += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="38" fill="#fff" stroke="#2b2d3a" stroke-width="1.8"/>' +
@@ -334,23 +336,26 @@
     return '<div class="vs-nav3"><div class="vs-nrow"><div class="vs-nh"><span>High</span><input type="range" min="-20" max="55" step="1" value="' + hp + '" data-hp orient="vertical"><span>Low</span></div>' + o + "</div>" +
       '<div class="vs-nl"><span>Wide</span><input type="range" min="0" max="2" step="1" value="' + lv + '" data-lv><span>Tele</span></div></div>';
   }
-  function navPick(svg, ev) {
+  function navAngle(svg, ev) {
     var r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 300 - 150, y = (ev.clientY - r.top) / r.height * 300 - 150;
-    if (Math.hypot(x, y) < 70) return;
-    var a = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, best = v3, bd = 999;
+    if (!r.width || Math.hypot(x, y) < 70) return null;
+    var a = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, best = null, bd = 999;
     Object.keys(SANG).forEach(function (k) { var d = Math.abs(((a - SANG[k]) + 540) % 360 - 180); if (d < bd) { bd = d; best = k; } });
-    if (best !== v3 || iv) { v3 = best; iv = ""; paintMode(); }
+    return best;
   }
+  function navPick(svg, ev) { var b = navAngle(svg, ev); if (b && (b !== v3 || iv)) { v3 = b; iv = ""; paintMode(); } }
+  window.VSNav = { html: navHTML, angle: navAngle, inside: INSIDE };
   document.addEventListener("pointerdown", function (e) {
-    if (!e.target.closest || !e.target.closest(".vs-nsvg") || e.button !== 0) return;
+    if (!e.target.closest || !e.target.closest("#vs-mode .vs-nsvg") || e.button !== 0) return;
     var g = e.target.closest("[data-iv]"); if (g) { iv = g.getAttribute("data-iv"); paintMode(); return; }
     var sv = e.target.closest("[data-sv]"); if (sv) { v3 = sv.getAttribute("data-sv"); iv = ""; paintMode(); return; }
     e.preventDefault(); navPick(e.target.closest(".vs-nsvg"), e);
-    var mv = function (ev) { var cur = document.querySelector(".vs-nsvg"); if (cur) navPick(cur, ev); };
+    var mv = function (ev) { var cur = document.querySelector("#vs-mode .vs-nsvg"); if (cur) navPick(cur, ev); };
     var up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); };
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
   });
   document.addEventListener("input", function (e) {
+    if (!e.target.closest || !e.target.closest("#vs-mode")) return;
     if (e.target.hasAttribute && e.target.hasAttribute("data-hp")) hp = +e.target.value;
     if (e.target.hasAttribute && e.target.hasAttribute("data-lv")) lv = +e.target.value;
   });

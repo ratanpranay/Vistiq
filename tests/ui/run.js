@@ -485,10 +485,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("right-click → 3D views opens a window next to that result", await p.evaluate((id) => window.VSBoard._state().nodes.some((n) => n.kind === "3d" && n.from === id), rid), "");
     await p.evaluate(() => { window.__lastJob = null; });
     const n3 = '.b-node[data-nid="' + await p.evaluate(() => window.VSBoard._state().nodes.find((n) => n.kind === "3d").id) + '"]';
-    await p.evaluate((sel) => document.querySelector(sel + " [data-nadv]").click(), n3); await p.waitForTimeout(80);
-    check("3D window: navigator, 8 angles, Advanced opens", await p.evaluate((sel) => !!document.querySelector(sel + " [data-nnav]") && document.querySelectorAll(sel + " .bn-ang button").length === 8 && !!document.querySelector(sel + " [data-n3p]"), n3), "");
+    check("3D window: one navigator, 8 outside views, 3 inside, height and lens", await p.evaluate((sel) => !!document.querySelector(sel + " .vs-nsvg") && document.querySelectorAll(sel + " [data-sv]").length === 8 && document.querySelectorAll(sel + " [data-iv]").length === 3 && !!document.querySelector(sel + " [data-hp]") && !!document.querySelector(sel + " [data-lv]"), n3), "");
     if (process.env.WSHOT) await p.locator(n3).screenshot({ path: process.env.WSHOT + "/node3d.png" });
-    await p.evaluate((sel) => { document.querySelector(sel + ' [data-n3="rear"]').click(); document.querySelector(sel + " [data-nr]").click(); }, n3); await p.waitForTimeout(300);
+    await p.evaluate((sel) => { document.querySelector(sel + ' [data-sv="rear"] rect').dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })); }, n3); await p.waitForTimeout(150);
+    await p.evaluate((sel) => { document.querySelector(sel + " [data-nr]").click(); }, n3); await p.waitForTimeout(300);
     const j3 = await p.evaluate(() => window.__lastJob);
     check("3D views runs that result to the view picked", !!j3 && j3.image === "C:/o/g2.png" && j3.view && j3.view.target === "rear", JSON.stringify(j3));
     await p.ev("studio-job", { id: "j1", state: "done" }); await p.waitForTimeout(700);
