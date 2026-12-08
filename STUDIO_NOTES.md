@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.9.12
+- Make it juicy: an exterior stays an exterior (local models no longer turn it into an interior).
+- Board: rows of 4 have room for taller pictures, so new rows line up.
+- Mac: a trackpad pinch zooms where your fingers are (board and canvas).
+
 ## 0.9.11
 - New light preset: Make it juicy, a car designer's presentation render (glowing light, gradient sky, satin surfaces); the design stays as drawn.
 - Board references: Paste from clipboard.
