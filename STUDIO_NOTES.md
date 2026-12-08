@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.9.13
+- Create: one split button for every tool (Relight, 3D View (beta), Upscale) with a clearer ▾; no header or Working on card.
+- 3D View (beta): one navigator: outside views round a top-view car, Driver / Passenger / Rear inside, height and lens sliders.
+- Pictures dropped on the board show a loading tile at once.
+
 ## 0.9.12
 - Make it juicy: an exterior stays an exterior (local models no longer turn it into an interior).
 - Board: rows of 4 have room for taller pictures, so new rows line up.

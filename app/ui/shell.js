@@ -299,7 +299,7 @@
     else if (mode === "3d") h = nav3();
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
     md.innerHTML = head + h;
-    var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", "3d": "3D view", upscale: "Upscale" }[mode] || "";
+    var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", "3d": "3D View (beta)", upscale: "Upscale" }[mode] || "";
   }
   // Dec 2026: one navigator: a top-view car, the 8 outside views round it, 3 inside spots with their cones,
   // height on the left, lens at the bottom.
