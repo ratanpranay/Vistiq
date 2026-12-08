@@ -963,7 +963,7 @@
   // A window's pictures sit in rows of 4 to its right (1 2 3 4, then 5 6 7 8 below), Nov 2026.
   function slot(n, i) {
     var src = byId(n.from), w = src ? tileW(src) : W, h = src ? tileH(src) : PH + 30;
-    return { x: n.x + NODE_W + 70 + (i % 4) * (w + 30), y: n.y + Math.floor(i / 4) * (h + 30), w: w, h: h - 30 };
+    return { x: n.x + NODE_W + 70 + (i % 4) * (w + 30), y: n.y + Math.floor(i / 4) * (Math.max(h, Math.round(w * 0.62) + 60) + 30), w: w, h: h - 30 };
   }
   // Where a run's pictures go (Nov 2026): a new run starts on a new row below the window's earlier pictures, and the
   // whole block moves down until it is clear of every tile and window (also ones you moved into the way).
@@ -980,10 +980,13 @@
       .concat([].concat.apply([], nodes().filter(function (m) { return m !== n && m.busy && m.slots; }).map(function (m) {
         return m.slots.slice(m.got || 0).map(function (g) { return [g.x, g.y, g.w, g.h + 30]; }); })))
       .concat([].concat.apply([], pend.map(function (r) { return r.slots.slice(r.got).map(function (g) { return [g.x, g.y, g.w, g.h + 30]; }); })));
+    var rowH = Math.max(h, Math.round(w * 0.62) + 60);
     var hit = function (x, y) { return rects.some(function (r) { return r[0] < x + w + 15 && r[0] + r[2] + 15 > x && r[1] < y + h + 15 && r[1] + r[3] + 15 > y; }); };
     var out = [];
     for (var idx = 0; out.length < want && idx < 400; idx++) {
-      var cx = x0 + (idx % 4) * (w + 30), cy = y0 + Math.floor(idx / 4) * (h + 30);
+      // rows are tall enough for a taller picture than the source (Dec 2026): a bigger result doesn't block the
+      // next row's cells, so 5, 6, 7, 8 line up under 1, 2, 3, 4
+      var cx = x0 + (idx % 4) * (w + 30), cy = y0 + Math.floor(idx / 4) * (rowH + 30);
       if (!hit(cx, cy)) { out.push({ x: cx, y: cy, w: w, h: h - 30 }); rects.push([cx, cy, w, h]); }
     }
     (run || n).slots = out;
@@ -1894,6 +1897,16 @@
       } else { v.x -= e.deltaX; v.y -= e.deltaY; }        // trackpad: two fingers pan
       applyView(); save();
     }, { passive: false });
+    // Mac (Dec 2026): a trackpad pinch arrives as Safari gesture events, not Ctrl+wheel: zoom where the fingers are.
+    var gz = 1;
+    cv.addEventListener("gesturestart", function (e) { e.preventDefault(); gz = 1; });
+    cv.addEventListener("gesturechange", function (e) {
+      e.preventDefault();
+      var r = cv.getBoundingClientRect(), v = B.view, f = e.scale / gz; gz = e.scale;
+      var z = Math.max(0.1, Math.min(10, v.z * f)), mx = e.clientX - r.left, my = e.clientY - r.top;
+      v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z; applyView(); save();
+    });
+    cv.addEventListener("gestureend", function (e) { e.preventDefault(); });
     document.addEventListener("keydown", function (e) {
       if (VS().S.page !== "board") return;
       if (e.key === "Escape" && acts) { actsClose(); return; }

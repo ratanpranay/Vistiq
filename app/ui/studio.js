@@ -2672,6 +2672,14 @@
         var step = e.ctrlKey ? Math.exp(-e.deltaY * 0.01) : (e.deltaY < 0 ? 1.15 : 1 / 1.15);   // pinch arrives as Ctrl+wheel
         self.by(v, step, e.clientX - r.left, e.clientY - r.top);
       }, { passive: false });
+      // Mac: a trackpad pinch comes as gesture events; zoom around the fingers (Dec 2026).
+      var g0 = 1;
+      v.addEventListener("gesturestart", function (e) { if (!v.querySelector(".s-fit")) return; e.preventDefault(); g0 = 1; });
+      v.addEventListener("gesturechange", function (e) {
+        if (!v.querySelector(".s-fit")) return; e.preventDefault();
+        var r = v.getBoundingClientRect(), f = e.scale / g0; g0 = e.scale; self.by(v, f, e.clientX - r.left, e.clientY - r.top);
+      });
+      v.addEventListener("gestureend", function (e) { e.preventDefault(); });
       v.addEventListener("pointerdown", function (e) {
         if (self.rot && e.button === 0 && v.querySelector(".s-fit")) {
           e.preventDefault(); e.stopPropagation();

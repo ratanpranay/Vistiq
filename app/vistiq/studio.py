@@ -2436,15 +2436,17 @@ LIGHT_PRESETS = {
 JUICY = ("Turn this into a juicy car-designer presentation render, the kind a design studio shows on its boards: "
          "one strong, glowing light source %s, its light flowing across the surfaces with a soft bloom where it hits; "
          "a soft painterly gradient sky and background in %s instead of a real landscape, fading out softly toward the "
-         "edges of the picture; the hero area (dashboard, screens, seats, the main forms) bright, crisp and in focus, "
+         "edges of the picture; the hero area (the main forms of the design) bright, crisp and in focus, "
          "the rest falling off into soft light and gentle blur; smooth satin surfaces with soft tonal gradients and bright "
-         "glossy highlights running along the edges and creases, no fine grain or texture noise; screens, light lines and "
-         "trim edges glow and their light spills onto nearby surfaces; high-key, airy, optimistic mood, never dark. "
+         "glossy highlights running along the edges and creases, no fine grain or texture noise; any lamps, screens, light lines and "
+         "trim edges glow and their light spills onto nearby surfaces; high-key, airy, optimistic mood, never dark. %s "
          "Keep the design exactly as drawn: every shape, line, part, proportion and the camera stay the same; only "
          "light, colour mood and atmosphere change.")
-JUICY_LIGHT = ["from the front left, through the windscreen", "from the front right, through the windscreen",
-               "from high above through the roof", "from the left side window", "from the right side window",
-               "from straight ahead, a bright glow on the horizon"]
+JUICY_LIGHT = ["from the upper left", "from the upper right", "from high above", "from behind, a bright rim of light along "
+               "the outline", "from the left, low and glowing", "from the right, low and glowing"]
+JUICY_KIND = {"interior": "It is the same interior as in the picture.",
+              "exterior": "It is the same exterior as in the picture: the whole object seen from outside, never an interior.",
+              "any": "It shows exactly what the picture shows (an exterior stays an exterior, an interior stays an interior)."}
 JUICY_COLOURS = ["warm sunlight gold fading to soft lilac and violet", "cool sky blue fading to clean white",
                  "peach and apricot fading to soft violet", "pale pink and lavender fading to deep blue",
                  "warm white fading to soft periwinkle blue", "amber orange fading to cool steel blue"]
@@ -2502,7 +2504,7 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
     vs = rnd.sample(vary, min(n, len(vary))) if vary else []
     if key == "juicy":
         ls, cs = rnd.sample(JUICY_LIGHT, min(n, len(JUICY_LIGHT))), rnd.sample(JUICY_COLOURS, min(n, len(JUICY_COLOURS)))
-        return [JUICY % (ls[i % len(ls)], cs[i % len(cs)]) + ((" Most important, also follow these words: " + more + ".") if more else "")
+        return [JUICY % (ls[i % len(ls)], cs[i % len(cs)], JUICY_KIND[k]) + ((" Most important, also follow these words: " + more + ".") if more else "")
                 for i in range(n)]
     fill = (INTERIOR_FILL_NIGHT if key in ("night", "city") else INTERIOR_FILL) if fill else ""
     out = []
