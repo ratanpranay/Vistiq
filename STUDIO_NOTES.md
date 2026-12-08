@@ -1,5 +1,8 @@
 # Vistiq Studio (test build)
 
+## 0.9.14
+- Board: the 3D View (beta) window uses the same navigator as Create (outside views, Driver / Passenger / Rear, height and lens sliders).
+
 ## 0.9.13
 - Create: one split button for every tool (Relight, 3D View (beta), Upscale) with a clearer ▾; no header or Working on card.
 - 3D View (beta): one navigator: outside views round a top-view car, Driver / Passenger / Rear inside, height and lens sliders.
