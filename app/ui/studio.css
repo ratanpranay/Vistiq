@@ -2063,3 +2063,9 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 #p-create .vs-split #vs-caret{width:46px;display:flex;align-items:center;justify-content:center}
 #p-create .vs-split #vs-caret svg{width:22px;height:22px;padding:3px;border-radius:50%;background:rgba(255,255,255,.22);fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #p-create .vs-split #vs-caret:hover svg{background:rgba(255,255,255,.35)}
+
+#vs-mode .vs-nav{position:relative;height:150px;border-radius:10px;background:#d9d3cb center/cover;overflow:hidden;cursor:grab;touch-action:none}
+#vs-mode .vs-nav:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.35))}
+#vs-mode .vs-nav svg{position:absolute;inset:0;width:100%;height:100%}
+#vs-mode .vs-nav span{position:absolute;right:8px;top:8px;font-size:10px;color:#333;background:rgba(255,255,255,.9);border-radius:10px;padding:2px 7px}
+#vs-mode:not([hidden]){gap:14px;padding-top:4px}

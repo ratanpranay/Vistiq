@@ -292,15 +292,36 @@
     var md = $("vs-mode"); if (!md || !mode) return;
     var chips = function (list, cur, attr) { return '<div class="vs-chips">' + list.map(function (x) { return '<button type="button" data-' + attr + '="' + x[0] + '"' + (x[0] === cur ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>"; };
     // Dec 2026: a clear header with a Back button (the old small ‹ was easy to miss)
-    var head = '<div class="vs-mhead"><button type="button" class="vs-mback" title="Back to Render"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button><b>' + { relight: "Relight", "3d": "3D view", upscale: "Upscale", remove: "Remove object" }[mode] + "</b></div>", h = "";
+    // Dec 2026: no header: the split button below says which tool it is, and its ▾ switches (Render goes back)
+    var head = "", h = "";
     if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips">' + LIGHTS.map(function (x) { return '<button type="button" data-light="' + x + '"' + (x === light ? ' class="on"' : "") + ">" + x + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
     else if (mode === "upscale") h = '<div class="s-label">Size</div><div class="vs-chips">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + '</div><p class="s-hint">Local upscales on your PC. Standard and Pro also enhance detail.</p>';
-    else if (mode === "3d") h = '<div class="s-label">Camera</div>' + chips(VIEWS3, v3, "v3") + '<div class="s-label">Height</div>' + chips([["low", "Low"], ["eye", "Eye level"], ["high", "High"]], h3, "h3") +
-      '<div class="s-label">Lens</div>' + chips([["wide", "Wide"], ["normal", "Normal"], ["tele", "Tele"]], l3, "l3") + '<p class="s-hint">For the full camera ring, use the 3D button below.</p>';
+    else if (mode === "3d") h = nav3() + '<div class="s-label">Camera</div>' + chips(VIEWS3, v3, "v3") + '<div class="s-label">Height</div>' + chips([["low", "Low"], ["eye", "Eye level"], ["high", "High"]], h3, "h3") +
+      '<div class="s-label">Lens</div>' + chips([["wide", "Wide"], ["normal", "Normal"], ["tele", "Tele"]], l3, "l3");
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
     md.innerHTML = head + h;
-    var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", "3d": "Make this view", upscale: "Upscale" }[mode] || "";
+    var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", "3d": "3D view", upscale: "Upscale" }[mode] || "";
   }
+  // the navigator from the board's 3D window: the picture, a ring round it and a dot to drag (Dec 2026)
+  var ANG3 = { front: 90, "front-left": 135, left: 180, "rear-left": 225, rear: 270, "rear-right": 315, right: 0, "front-right": 45 };
+  function nav3() {
+    var w = V().S.create, pic = (w.src && w.src.preview) || "", rd = ANG3[v3] * Math.PI / 180;
+    return '<div class="vs-nav" data-vnav="1"' + (pic ? ' style="background-image:url(' + pic + ')"' : "") + '><svg viewBox="0 0 200 110"><ellipse cx="100" cy="74" rx="70" ry="20" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>' +
+      '<circle cx="' + (100 + 70 * Math.cos(rd)).toFixed(1) + '" cy="' + (74 + 20 * Math.sin(rd)).toFixed(1) + '" r="7" fill="#6d5df5" stroke="#fff" stroke-width="2.5"/></svg><span>drag to turn</span></div>';
+  }
+  function navPick(el, ev) {
+    var r = el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200 - 100, y = ((ev.clientY - r.top) / r.height * 110 - 74) * 3.5;
+    var a = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, best = v3, bd = 999;
+    Object.keys(ANG3).forEach(function (k) { var d = Math.abs(((a - ANG3[k]) + 540) % 360 - 180); if (d < bd) { bd = d; best = k; } });
+    if (best !== v3) { v3 = best; paintMode(); }
+  }
+  document.addEventListener("pointerdown", function (e) {
+    var nv = e.button === 0 && e.target.closest && e.target.closest("[data-vnav]"); if (!nv) return;
+    e.preventDefault(); navPick(nv, e);
+    var mv = function (ev) { var cur = document.querySelector("[data-vnav]"); if (cur) navPick(cur, ev); };
+    var up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); };
+    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+  });
   function runMode() {
     var g = $("c-go");
     if (mode === "relight" && light === "Make it juicy") { V().job("c", { light: "juicy", light_more: (($("vs-more") || {}).value || "").trim(), text: "", preset: "", instant: false }); return; }
