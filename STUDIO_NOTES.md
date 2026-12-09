@@ -1,5 +1,8 @@
 # Vistiq Studio (test build)
 
+## 0.9.18
+- Refine (Standard / Pro): a close-up asked for in words ("zoomed in", "close-up", "detail shot") becomes a real new close-up shot.
+
 ## 0.9.17
 - Refine: asking for a new shot, close-up or focus lets the camera move.
 - Make it juicy: the design stays crisp and readable; the light only shapes it (softer glow).
