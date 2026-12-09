@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.9.16
+- Mac: dropped pictures show loading tiles at once, where you drop them.
+- Unstack puts the pictures back where they were (rows of 4).
+- Mac: only one copy of Vistiq runs (no second Dock icon); download the Mac zip once for the full fix.
+
 ## 0.9.15
 - Board: stack pictures (select, right-click, Stack); click a stack to flip through it nearly full screen (← → flip, double-click for Focus, Esc closes).
 - Every tile: star and download in its top bar; starred tiles get a golden border; Download several at once into a folder.
