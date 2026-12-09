@@ -1874,12 +1874,43 @@ def _free_port():
         return sock.getsockname()[1]
 
 
+def _one_copy():
+    """Mac (Dec 2026): an older copy of Vistiq left running in the background (a second Dock icon
+    with a grey dot) is closed when Vistiq starts, so only one copy ever runs."""
+    import signal
+    lock = os.path.join(data_dir(), "running.pid")
+    try:
+        old = int(open(lock).read().strip() or 0)
+    except Exception:
+        old = 0
+    if old and old != os.getpid():
+        try:
+            out = subprocess.run(["ps", "-p", str(old), "-o", "comm="], capture_output=True, text=True, timeout=3).stdout
+            if out.strip() and os.path.basename(out.strip()) == os.path.basename(sys.executable):
+                log.info("closing an older copy left running (pid %s)", old)
+                os.kill(old, signal.SIGTERM)
+                time.sleep(0.8)
+                try:
+                    os.kill(old, signal.SIGKILL)
+                except Exception:
+                    pass
+        except Exception:
+            log.exception("checking for an older copy")
+    try:
+        with open(lock, "w") as f:
+            f.write(str(os.getpid()))
+    except Exception:
+        pass
+
+
 def run(app_dir, version, notice=""):
     logs = os.path.join(data_dir(), "logs")
     os.makedirs(logs, exist_ok=True)
     logging.basicConfig(filename=os.path.join(logs, "vistiq.log"), level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     log.info("%s %s starting from %s", flavor.NAME, version, app_dir)
+    if sys.platform == "darwin":
+        _one_copy()
     app = App(app_dir, version, notice)
     index = os.path.join(app_dir, "ui", "index.html")
     win_args = dict(url=index, js_api=Api(app), width=1280 if flavor.STUDIO else 1200, height=800 if flavor.STUDIO else 780,
