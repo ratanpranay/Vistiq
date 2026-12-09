@@ -88,7 +88,12 @@
       }
       if (!B.view) B.view = { x: 60, y: 90, z: 0.8 };
       (B.nodes || []).forEach(function (n) { n.busy = false; n.status = ""; n.job = null; });
-      ensureLive(); loaded = true; lastHTML = null; render(); checkMissing();
+      // Dec 2026: runs still going for this project find their (reloaded) tool windows again, so their
+      // placeholders and progress show; results that came while the board was closed are put in place.
+      RUNS.forEach(function (r) { if (r.pid === P.id) { r.n = nodeById(r.n.id) || r.n; if (r.t) r.t = byId(r.t.id) || r.t; } });
+      ensureLive(); loaded = true; lastHTML = null;
+      (LATE[P.id] || []).splice(0).forEach(function (x) { var nn = nodeById(x[0]); if (nn) { x[2].n = nn; nodeResult(nn, x[1], x[2]); } });
+      render(); checkMissing();
     });
   }
   // Dec 2026: pictures whose file was deleted or moved: marked on the board, with Find it / Remove.
@@ -1270,6 +1275,7 @@
   // Runs of the words tools (Refine, Relight, Variations, 3D), Nov 30 2026: Standard and Pro start at once,
   // side by side; Local runs one at a time and the rest wait. Each run shows its placeholders straight away.
   var RUNS = [];
+  var LATE = {};
   function runsOf(n) { return RUNS.filter(function (r) { return r.n === n; }); }
   function localBusy() {
     var p = VS().S.create;
@@ -1289,7 +1295,7 @@
     var more = MULTI[n0.kind] ? insOf(n0).slice(1).map(function (id) { var k = byId(id); return k && k.path ? { path: k.path, use: "describe", desc: "" } : null; }).filter(Boolean) : [];
     var nIns = MULTI[n0.kind] ? insOf(n0).length : 1;
     if (MULTI[n0.kind]) more = more.concat(refsOf(n0).map(function (r) { return { path: r.path, use: "describe", desc: "" }; }));
-    var r = { id: uid(), n: n0, m: m, text: text, nIns: nIns, eng: eng, local: !eng, state: "wait", want: m.vars || 1, got: 0, frac: 0, status: "", t: t, more: more, at: Date.now() };
+    var r = { id: uid(), pid: P.id, n: n0, m: m, text: text, nIns: nIns, eng: eng, local: !eng, state: "wait", want: m.vars || 1, got: 0, frac: 0, status: "", t: t, more: more, at: Date.now() };
     n0.err = ""; planRun(n0, r.want, r); RUNS.push(r); B.selNode = n0.id; hook(); render(); pump();
   }
   function pump() {
@@ -1354,7 +1360,11 @@
     if (kind === "studio-job") {
       if (data.state === "running") { r.status = data.stage || "Working"; if (data.fraction != null) r.frac = data.fraction; renderNodes(); }
       else runEnd(r, data.state === "error" ? (data.message || "Something went wrong.") : "");
-    } else if (kind === "studio-result" && data.result) nodeResult(r.n, data.result, r);
+    } else if (kind === "studio-result" && data.result) {
+      // Dec 2026: the result of a run started on another project (or before this board was reloaded)
+      if (r.pid && r.pid !== P.id) { (LATE[r.pid] = LATE[r.pid] || []).push([r.n.id, data.result, r]); return; }
+      nodeResult(r.n, data.result, r);
+    }
     return true;
   }
   function nodeRun(n0, qs) {

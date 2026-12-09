@@ -282,7 +282,9 @@ CLOSE = _re.compile(r"\b(zoom(ed)?[- ]?in|zoomed|close[- ]?up|closeup|macro|deta
 # Spell out that this is a new, much closer shot.
 CLOSEUP_TEXT = ("This is a new photograph, not an edit of the framing: move the camera much closer, like a macro or "
                 "detail shot, so what the words name fills most of the frame; crop away the rest of the scene. Shallow "
-                "depth of field, cinematic light. Keep the same design, materials, colours and finish of that part.")
+                "depth of field, cinematic light. The picture is the design to show: it must be exactly this design's part as it "
+                "appears in the picture (same shape, outline, graphics, light signature, details, materials, colours and "
+                "finish), only seen from closer; do not invent, simplify or swap in a different or generic design.")
 ZOOM_TEXT = ("This picture is the part of a design that matters. %s. Make a new cinematic close-up photograph of exactly "
              "this part: same design, shapes, materials and colours, only the camera moves closer with shallow depth of "
              "field. The second picture is the whole scene, for its light and surroundings only. Remove any green highlight paint.")
