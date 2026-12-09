@@ -85,13 +85,13 @@ def juicy_finish(im):
     w, h = im.size
     hi = im.convert("L").point(lambda v: 0 if v < 170 else int((v - 170) * 255 / 85))
     glow = Image.composite(im, Image.new("RGB", im.size, (0, 0, 0)), hi).filter(ImageFilter.GaussianBlur(max(w, h) / 60))
-    im = ImageChops.screen(im, glow.point(lambda v: int(v * 0.55)))
+    im = ImageChops.screen(im, glow.point(lambda v: int(v * 0.28)))
     edge = Image.new("L", (64, 64), 0)
     px = edge.load()
     for y in range(64):
         for x in range(64):
             d = max(abs(x - 31.5) / 31.5, abs(y - 31.5) / 31.5)
-            px[x, y] = int(max(0.0, d - 0.72) / 0.28 * 70) if d > 0.72 else 0
+            px[x, y] = int(max(0.0, d - 0.80) / 0.20 * 45) if d > 0.80 else 0
     edge = edge.resize(im.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(max(w, h) / 40))
     return Image.composite(Image.new("RGB", im.size, (250, 249, 252)), im, edge)
 

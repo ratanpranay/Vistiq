@@ -269,8 +269,9 @@ _MATERIAL = _re.compile(r"\b(material|leather|fabric|alcantara|suede|wood|metal|
                         r"glass|matte|gloss|glossy|satin|knit|textile|velvet|stone|marble|finish|texture)\b", _re.I)
 _LIGHT = _re.compile(r"\b(light|lighting|lit|sun|sunset|sunrise|golden|night|dusk|dawn|shadow|glow|ambient|bright|"
                      r"dark|moody|studio|overcast|neon)\b", _re.I)
-_CAMERA = _re.compile(r"\b(camera|view|angle|side view|top view|rear|front view|zoom|close-up|closeup|wide|"
-                      r"perspective|rotate|turn)\b", _re.I)
+_CAMERA = _re.compile(r"\b(camera|view|angle|side view|top view|rear|front view|zoom|zoom in|close-up|closeup|close up|wide|"
+                      r"perspective|rotate|turn|shot|crop|cropped|frame|framing|focus(?:ing|ed)? on|macro|detail(?:ed)? shot|"
+                      r"cinematic|portrait|hero shot|composition|reframe)\b", _re.I)
 _NEW = _re.compile(r"\b(new|redesign|re-design|imagine|idea|ideas|concept|explore|variation|different|futuristic|"
                    r"reinvent|rethink|sketch)\b", _re.I)
 

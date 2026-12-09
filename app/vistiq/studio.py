@@ -2433,15 +2433,17 @@ LIGHT_PRESETS = {
               "any": "night, dark surroundings, glowing light lines clearly visible, their light bouncing softly off the nearby surfaces, deep soft shadows"},
 }
 # "Make it juicy" (Dec 2026): a car designer's presentation render (BMW / VW design-studio boards), not a photo.
-JUICY = ("Turn this into a juicy car-designer presentation render, the kind a design studio shows on its boards: "
-         "one strong, glowing light source %s, its light flowing across the surfaces with a soft bloom where it hits; "
-         "a soft painterly gradient sky and background in %s instead of a real landscape, fading out softly toward the "
-         "edges of the picture; the hero area (the main forms of the design) bright, crisp and in focus, "
-         "the rest falling off into soft light and gentle blur; smooth satin surfaces with soft tonal gradients and bright "
-         "glossy highlights running along the edges and creases, no fine grain or texture noise; any lamps, screens, light lines and "
-         "trim edges glow and their light spills onto nearby surfaces; high-key, airy, optimistic mood, never dark. %s "
-         "Keep the design exactly as drawn: every shape, line, part, proportion and the camera stay the same; only "
-         "light, colour mood and atmosphere change.")
+# Dec 2026: the first version put too much weight on light and the design got lost; now the design
+# is the hero and the light only shapes it (studied from BMW / VW design-studio presentation renders).
+JUICY = ("Turn this into a juicy car-designer presentation render, the kind a design studio shows on its boards. "
+         "The design is the hero: every shape, surface, panel line, screen and detail stays crisp, clearly readable and "
+         "fully modelled, with real mid-tones and soft shading that show the form; nothing is washed out or lost in glow. "
+         "Light: one warm key light %s that rakes across the surfaces and shows their curvature, cool soft shadows for "
+         "contrast, bright clean highlights only along edges and creases, a gentle bloom only where the light enters. "
+         "Background: a soft painterly gradient in %s, kept quiet behind the design and fading softly at the far edges. "
+         "Materials: smooth satin surfaces with soft tonal gradients; screens and light lines glow softly. Mood: fresh, "
+         "airy, optimistic, never dark and never overexposed. %s Keep the design exactly as drawn: every shape, line, "
+         "part, proportion and the camera stay the same; only light, colour mood and atmosphere change.")
 JUICY_LIGHT = ["from the upper left", "from the upper right", "from high above", "from behind, a bright rim of light along "
                "the outline", "from the left, low and glowing", "from the right, low and glowing"]
 JUICY_KIND = {"interior": "It is the same interior as in the picture.",
