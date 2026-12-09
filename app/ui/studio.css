@@ -2085,3 +2085,30 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 .b-node .vs-nh input{writing-mode:vertical-lr;direction:rtl;flex:1;width:18px;accent-color:#6d5df5}
 .b-node .vs-nl{display:flex;align-items:center;gap:8px;font-size:9px;color:#888;padding:4px 4px 0 32px}
 .b-node .vs-nl input{flex:1;accent-color:#6d5df5}
+
+/* Dec 2026: stars, downloads, stacks and the deck */
+.b-tile .b-h{align-items:center}.b-tile .b-h .b-ic{display:flex;gap:2px;flex:none;margin:-3px -2px -3px 6px}
+.b-tile .b-ic button{width:24px;height:24px;border-radius:6px;border:0;background:transparent;color:#8a8ea0;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.b-tile .b-ic button:hover{background:#f0f1f5;color:#333}
+.b-tile .b-ic button.on{color:#e0a200}
+.b-tile.star:not(.b-dragging){box-shadow:0 0 0 3px #e8b923,0 4px 14px rgba(232,185,35,.3)}
+.b-tile.stack{overflow:visible}
+.b-tile.stack:before,.b-tile.stack:after{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.1);z-index:-1}
+.b-tile.stack:before{transform:translate(10px,8px) rotate(2deg)}
+.b-tile.stack:after{transform:translate(18px,14px) rotate(4deg);opacity:.8}
+.b-tile .b-stc{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(20,22,31,.85);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px}
+.b-tile .b-pic{position:relative}
+.b-deck{position:fixed;inset:0;z-index:300;background:rgba(14,15,22,.72);backdrop-filter:blur(3px)}
+.b-deck .bd-card{position:absolute;left:50%;top:calc(50% - 26px);background:#fff;border-radius:16px;padding:8px;box-sizing:border-box;box-shadow:0 24px 60px rgba(0,0,0,.45);transform-origin:20% 110%;transition:transform .35s cubic-bezier(.3,.8,.3,1),opacity .3s;cursor:pointer}
+.b-deck .bd-card img{width:100%;height:100%;object-fit:contain;border-radius:10px;background:#f2f2f4;display:block}
+.b-deck .bd-card.star{box-shadow:0 0 0 4px #e8b923,0 24px 60px rgba(0,0,0,.45)}
+.b-deck .bd-card.front.in-r{animation:bdIn .38s cubic-bezier(.3,.8,.3,1)}
+.b-deck .bd-card.front.in-l{animation:bdInL .38s cubic-bezier(.3,.8,.3,1)}
+@keyframes bdIn{from{transform:translate(-50%,-50%) translate(-34px,-14px) rotate(-4deg) scale(.97)}}
+@keyframes bdInL{from{transform:translate(-50%,-50%) translate(60%,-4%) rotate(10deg);opacity:.2}}
+.b-deck .bd-ic{position:absolute;right:calc(11vw + 14px);top:calc(50% - 26px - (min(78vw,(100vh - 150px)*1.6)*.28) + 14px);display:flex;gap:6px;z-index:60}
+.b-deck .bd-ic{right:24px;top:24px}
+.b-deck .bd-ic button{width:38px;height:38px;border-radius:10px;border:0;background:rgba(255,255,255,.95);font-size:18px;color:#333;cursor:pointer}
+.b-deck .bd-ic button.on{color:#e0a200}
+.b-deck .bd-cap{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:#fff;font-size:13px;font-weight:600;z-index:60}
+.b-deck .bd-cap small{display:block;font-weight:400;font-size:11px;color:rgba(255,255,255,.65);margin-top:3px}

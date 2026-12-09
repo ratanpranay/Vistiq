@@ -162,6 +162,7 @@
   // Several tiles picked together (Ctrl or Shift click, up to 4): numbered in the order picked.
   var multi = [];
   function tileHTML(t) {
+    if (t.inStack) return "";                  // Dec 2026: a picture inside a stack shows only through the stack
     if (t.kind === "frame") {
       var fb = frameBox(t);
       return '<div class="b-frame" data-fid="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + fb.w + "px;height:" + fb.h + 'px">' +
@@ -194,17 +195,20 @@
     var miss = t.path && missing[t.path] ? '<div class="b-miss"><b>File missing</b><small>It was moved or deleted</small><span><button type="button" data-miss="find" data-mid="' + t.id + '">Find it</button><button type="button" data-miss="rm" data-mid="' + t.id + '">Remove</button></span></div>' : "";
     var pic = th && th !== "missing" ? '<div class="b-pic"><img data-p="' + esc(t.path) + '" src="' + th + '" alt=""></div>' : '<div class="b-empty">' + (th === "missing" ? "File moved or deleted" : "") + "</div>";
     pic = pic.replace('class="b-pic"', 'class="b-pic" style="height:' + shape(t)[1] + 'px"').replace('class="b-empty"', 'class="b-empty" style="height:' + shape(t)[1] + 'px"');
-    var inf = t.info ? '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" + (t.info.model ? '<i class="e-m">' + esc(t.info.model) + "</i>" : "") +
-      (t.info.text ? "<span>" + esc(t.info.text.length > 140 ? t.info.text.slice(0, 140) + "…" : t.info.text) + "</span>" : "") + "</div>" : "";
-    return '<div class="b-tile' + sel + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
-      '<div class="b-h"><span>' + esc(VS().short(t.name || "")) + "</span><small>" + (t.video ? "video" : t.w ? t.w + " × " + t.h : "") + "</small></div>" + pic + (t.video ? '<span class="b-play" title="Double-click to play">▶</span>' : "") + miss + badge + inf +
+    var dim = t.w ? '<i class="e-m">' + t.w + " × " + t.h + "</i>" : "";   // Dec 2026: the size shows when the tile is picked
+    var inf = !t.info ? (dim ? '<div class="b-info">' + dim + "</div>" : "") : '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" + (t.info.model ? '<i class="e-m">' + esc(t.info.model) + "</i>" : "") + dim +
+      (t.info.text ? "<span>" + esc(t.info.text.length > 140 ? t.info.text.slice(0, 140) + "…" : t.info.text) + "</span>" : "") + "</div>";
+    var stk = stackOf(t), ic = t.path && !t.video ? '<span class="b-ic"><button type="button" data-star="' + t.id + '" class="' + (t.star ? "on" : "") + '" title="Star">' + (t.star ? "★" : "☆") + '</button><button type="button" data-dl="' + t.id + '" title="Download">⤓</button></span>' : "";
+    if (stk.length) pic = pic.replace('<img ', '<span class="b-stc">⧉ ' + (stk.length + 1) + "</span><img ");
+    return '<div class="b-tile' + sel + (t.star ? " star" : "") + (stk.length ? " stack" : "") + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
+      '<div class="b-h"><span>' + esc(stk.length ? (t.info && t.info.what ? t.info.what : VS().short(t.name || "")) + " · " + (stk.length + 1) + " pictures" : VS().short(t.name || "")) + "</span>" + (ic || "<small>" + (t.video ? "video" : "") + "</small>") + "</div>" + pic + (t.video ? '<span class="b-play" title="Double-click to play">▶</span>' : "") + miss + badge + inf +
       (t.path && !t.video ? '<button type="button" class="b-port" data-port="' + t.id + '" title="Drag out for Refine, Relight, Variations, 3D views, Upscale"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>' : "") + "</div>";
   }
 
   function linksSVG() {
     var d = "";
     B.tiles.forEach(function (t) {
-      if (t.via) return;      // pictures a tool window made: no line out of the window (Nov 30 2026: confusing once its inputs change)
+      if (t.via || t.inStack) return;      // pictures a tool window made: no line out of the window (Nov 30 2026: confusing once its inputs change)
       var p = t.from && byId(t.from); if (!p || (p.kind === "live" && !liveInWorld())) return;
       var x1 = p.x + tileW(p), y1 = p.y + tileH(p) / 2, x2 = t.x, y2 = t.y + tileH(t) / 2, mx = (x1 + x2) / 2;
       d += '<path d="M' + x1 + " " + y1 + " C" + mx + " " + y1 + "," + mx + " " + y2 + "," + x2 + " " + y2 + '"/>';
@@ -248,10 +252,73 @@
     var tiles = multi.map(byId).filter(Boolean);
     if (a === "clear") { clearMulti(); return; }
     if (a === "remove") { removeTiles(tiles); return; }
+    if (a === "stack") { makeStack(tiles); return; }
+    if (a === "star") { var all = tiles.every(function (k) { return k.star; }); tiles.forEach(function (k) { k.star = !all; }); save(); lastHTML = null; render(); return; }
+    if (a === "dl") { download(tiles); return; }
     if (tiles.length > 4) { VS().toast("Up to 4 pictures for this"); return; }
     if (a === "compare") { compare(tiles); return; }
     if (a === "mix" || a === "create") mixNode(tiles);
   }
+  // ---------------------------------------------------------------- stacks, stars, downloads (Dec 2026)
+  function stackOf(t) { return (t.stack || []).map(byId).filter(Boolean); }
+  function makeStack(tiles) {
+    tiles = tiles.filter(function (k) { return k.path && !k.video && k.kind !== "live"; });
+    if (tiles.length < 2) { VS().toast("Pick 2 or more pictures to stack"); return; }
+    snap();
+    var top = tiles[0], rest = [];
+    tiles.forEach(function (k) { if (k === top) return; rest.push(k.id); stackOf(k).forEach(function (m) { rest.push(m.id); }); k.stack = null; });
+    top.stack = stackOf(top).map(function (m) { return m.id; }).concat(rest);
+    top.stack.forEach(function (id) { var m = byId(id); if (m) m.inStack = top.id; });
+    multi = []; B.sel = top.id; save(); lastHTML = null; render();
+  }
+  function unstack(t) {
+    var ms = stackOf(t); if (!ms.length) return; snap();
+    ms.forEach(function (m, i) { m.inStack = null; m.x = t.x + (i + 1) * (tileW(t) + 30); m.y = t.y; });
+    t.stack = null; save(); lastHTML = null; render();
+  }
+  function download(tiles) {
+    var ps = tiles.map(function (k) { return k.path; }).filter(Boolean); if (!ps.length) return;
+    if (ps.length === 1) call("studio_save_copy", ps[0]).then(function (r) { if (r) VS().toast("Saved " + r); });
+    else call("studio_save_copies", ps).then(function (r) { if (r) VS().toast("Saved " + r.n + " pictures in " + r.dir); });
+  }
+  // The stack opens as a big deck: pictures fill the screen, → / ← flip, double-click opens Focus, Esc or a click outside closes.
+  var deck = null;
+  function deckOpen(t) {
+    var list = [t].concat(stackOf(t)); deck = { top: t, list: list, i: 0 };
+    var el = document.createElement("div"); el.className = "b-deck"; el.id = "b-deck";
+    document.body.appendChild(el); deckDraw();
+    el.addEventListener("pointerdown", function (e) {
+      if (!e.target.closest(".bd-card,.bd-ic")) { deckClose(); return; }
+      var st = e.target.closest("[data-dstar]"); if (st) { var k = deck.list[deck.i]; k.star = !k.star; save(); lastHTML = null; render(); deckDraw(); return; }
+      if (e.target.closest("[data-ddl]")) { download([deck.list[deck.i]]); return; }
+      if (e.target.closest(".bd-card.front")) deckGo(1);
+    });
+    el.addEventListener("dblclick", function (e) { if (e.target.closest(".bd-card")) { var k = deck.list[deck.i]; deckClose(); open(k); } });
+  }
+  function deckClose() { var el = document.getElementById("b-deck"); if (el) el.remove(); deck = null; }
+  function deckGo(d) { if (!deck) return; deck.dir = d; deck.i = (deck.i + d + deck.list.length) % deck.list.length; deckDraw(); }
+  function deckDraw() {
+    var el = document.getElementById("b-deck"); if (!el || !deck) return;
+    var n = deck.list.length, cw = Math.min(window.innerWidth * 0.78, (window.innerHeight - 150) * 1.6), h = "";
+    for (var j = n - 1; j >= 0; j--) {
+      var k = deck.list[(deck.i + j) % n], th = thumbs[k.path], ar = k.w && k.h ? k.h / k.w : 0.56, d = Math.min(j, 4);
+      h += '<div class="bd-card' + (j === 0 ? " front" : "") + (k.star ? " star" : "") + '" style="width:' + cw + "px;height:" + Math.min(cw * ar, window.innerHeight - 150) + "px;transform:translate(-50%,-50%) translate(" + (-d * 34) + "px," + (-d * 14) + "px) rotate(" + (-d * 4) + "deg) scale(" + (1 - d * 0.03) + ");z-index:" + (50 - j) + ";opacity:" + (j > 4 ? 0 : 1) + '">' +
+        (th && th !== "missing" ? '<img src="' + th + '" alt="" draggable="false" data-dp="' + esc(k.path) + '">' : "") + "</div>";
+    }
+    var c = deck.list[deck.i];
+    h += '<div class="bd-ic"><button type="button" data-dstar class="' + (c.star ? "on" : "") + '" title="Star">' + (c.star ? "★" : "☆") + '</button><button type="button" data-ddl title="Download">⤓</button></div>' +
+      '<div class="bd-cap">' + esc((c.info && c.info.what) || VS().short(c.name || "")) + " · " + (deck.i + 1) + " of " + n + '<small>← → to flip · double-click for Focus · Esc to close</small></div>';
+    el.innerHTML = h;
+    var f = el.querySelector(".bd-card.front img");      // the full picture for the front card
+    if (f) call("studio_image", c.path).then(function (info) { if (info && info.preview && deck && deck.list[deck.i] === c) { var g = el.querySelector(".bd-card.front img"); if (g) g.src = info.preview; } });
+    var fr = el.querySelector(".bd-card.front"); if (fr && deck.dir) { fr.classList.add(deck.dir > 0 ? "in-r" : "in-l"); deck.dir = 0; }
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!deck) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); deckClose(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); deckGo(1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); deckGo(-1); }
+  }, true);
   // Undo for removals (Ctrl/Cmd Z): the board as it was just before.
   var undoStack = [];
   function snap() { undoStack.push(JSON.stringify({ tiles: B.tiles, nodes: B.nodes || [] })); if (undoStack.length > 30) undoStack.shift(); }
@@ -1358,6 +1425,8 @@
     var items = [["open", "Open in Focus view"]];
     if (!isLive) items.push(["refine", "Refine…"], ["relight", "Relight…"], ["variations", "Variations…"], ["3d", "3D views…"], ["upscale", "Upscale…"]);
     if (!isLive && ps) items.push(["ps", "Send to Photoshop"]);
+    if (!isLive && stackOf(t).length) items.push(["unstack", "Unstack"]);
+    if (!isLive) items.push(["star", t.star ? "Unstar" : "Star"], ["dl", "Download"]);
     if (!isLive) items.push(["ref", "Use as reference"], ["folder", "Show in folder"], ["export", "Save a copy…"], ["-"],
                             ["copy", "Copy<k>Ctrl C</k>"], ["move", "Move to project…"], ["cover", "Use as project cover"], ["-"], ["remove", "Remove from board"]);
     menu.onclick = null;
@@ -1372,6 +1441,7 @@
   function showGroupMenu(x, y) {
     var few = multi.length <= 4;
     menu.innerHTML = (few ? '<button type="button" data-g="mix">✦ Mix…<kbd>Q</kbd></button><button type="button" data-g="compare">⇆ Compare side by side</button><hr>' : "") +
+      '<button type="button" data-g="stack">⧉ Stack ' + multi.length + ' pictures</button><button type="button" data-g="star">☆ Star all</button><button type="button" data-g="dl">⤓ Download ' + multi.length + '</button><hr>' +
       '<button type="button" data-g="remove">Remove ' + multi.length + " from board<kbd>Del</kbd></button>";
     menu.hidden = false; menu.vx = B.view.x; menu.vy = B.view.y; menu.vz = B.view.z;
     var r = root.getBoundingClientRect();
@@ -1393,6 +1463,9 @@
     else if (a === "cover") call("studio_project_cover", P.id, t.path).then(function () { V.toast("Cover of “" + P.name + "”"); });
     else if (a === "move") moveMenu(chosen(t));
     else if (a === "remove") { removeTiles([t]); }
+    else if (a === "unstack") unstack(t);
+    else if (a === "star") { t.star = !t.star; save(); lastHTML = null; render(); }
+    else if (a === "dl") download([t]);
   }
 
   // ---------------------------------------------------------------- copy, paste, move between projects
@@ -1748,6 +1821,12 @@
       if (nv) { navPick(nv, e); var mv = function (ev) { var cur = document.querySelector('.b-node[data-nid="' + nv.closest(".b-node").getAttribute("data-nid") + '"] [data-nnav]'); if (cur) navPick(cur, ev); };
         var up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); };
         document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); e.stopPropagation(); return; }
+      var sb = e.button === 0 && e.target.closest("[data-star],[data-dl]");
+      if (sb && sb.closest(".b-tile")) {
+        e.stopPropagation(); var tk = byId(sb.getAttribute("data-star") || sb.getAttribute("data-dl")); if (!tk) return;
+        if (sb.hasAttribute("data-star")) { tk.star = !tk.star; save(); lastHTML = null; render(); } else download([tk]);
+        return;
+      }
       var tn = e.target.closest(".b-node");
       if (tn) { menu.hidden = true; B.nodeLast = true; if (B.selNode !== tn.getAttribute("data-nid")) { B.selNode = tn.getAttribute("data-nid"); svgEl.innerHTML = linksSVG(); markNodeSel(); } return; }      // typing and buttons in a tool window
       if (e.target.closest("button")) return;
@@ -1893,6 +1972,7 @@
           else if (!addRefTo(unn, drag.t)) render();
         } else save();
       } else if (drag && drag.moved) save();
+      else if (drag && drag.t && !drag.moved && !drag.group && stackOf(drag.t).length && !(e.ctrlKey || e.shiftKey || e.metaKey)) { var dt = drag.t; setTimeout(function () { deckOpen(dt); }, 0); }
       guidesOff();
       world.querySelectorAll(".b-tile.b-dragging").forEach(function (el) { el.classList.remove("b-dragging"); });
       drag = null; cv.classList.remove("grab");

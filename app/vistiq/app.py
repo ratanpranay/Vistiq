@@ -937,6 +937,26 @@ class Api:
         shutil.copyfile(path, dest)
         return os.path.basename(dest)
 
+    def studio_save_copies(self, paths):
+        """Save copies of several pictures into a folder the user picks (board → Download)."""
+        picked = self._app.window.create_file_dialog(webview.FOLDER_DIALOG)
+        if not picked:
+            return None
+        folder = picked if isinstance(picked, str) else picked[0]
+        n = 0
+        for p in (paths or [])[:200]:
+            try:
+                src = self._app.studio.real_path(p)
+                base, ext = os.path.splitext(os.path.basename(src))
+                dest, i = os.path.join(folder, base + ext), 1
+                while os.path.exists(dest):
+                    dest, i = os.path.join(folder, "%s (%d)%s" % (base, i, ext)), i + 1
+                shutil.copyfile(src, dest)
+                n += 1
+            except Exception:
+                pass
+        return {"n": n, "dir": os.path.basename(folder.rstrip("/\\")) or folder}
+
     def studio_export(self, path, fmt="png"):
         """Save a picture as PNG or JPEG where the user picks."""
         from PIL import Image
