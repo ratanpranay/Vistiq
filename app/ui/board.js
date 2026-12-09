@@ -266,6 +266,7 @@
     if (tiles.length < 2) { VS().toast("Pick 2 or more pictures to stack"); return; }
     snap();
     var top = tiles[0], rest = [];
+    tiles.forEach(function (k) { k.pre = { x: k.x, y: k.y }; });     // where each was, for Unstack
     tiles.forEach(function (k) { if (k === top) return; rest.push(k.id); stackOf(k).forEach(function (m) { rest.push(m.id); }); k.stack = null; });
     top.stack = stackOf(top).map(function (m) { return m.id; }).concat(rest);
     top.stack.forEach(function (id) { var m = byId(id); if (m) m.inStack = top.id; });
@@ -273,7 +274,16 @@
   }
   function unstack(t) {
     var ms = stackOf(t); if (!ms.length) return; snap();
-    ms.forEach(function (m, i) { m.inStack = null; m.x = t.x + (i + 1) * (tileW(t) + 30); m.y = t.y; });
+    // Back where they were (rows of 4 as they came); if a spot is taken now, rows of 4 from the stack
+    var all = [t].concat(ms), others = B.tiles.filter(function (k) { return !k.inStack && all.indexOf(k) < 0 && k.kind !== "frame" && k.kind !== "live"; });
+    var free = function (x, y, k) { return !others.some(function (o) { return o.x < x + tileW(k) && x < o.x + tileW(o) && o.y < y + tileH(k) && y < o.y + tileH(o); }); };
+    var ok = all.every(function (k) { return k.pre && free(k.pre.x, k.pre.y, k); });
+    var w = tileW(t) + 30, h = Math.max.apply(null, all.map(function (k) { return tileH(k); })) + 60;
+    all.forEach(function (m, i) {
+      m.inStack = null;
+      if (ok) { m.x = m.pre.x; m.y = m.pre.y; } else { m.x = t.x + (i % 4) * w; m.y = t.y + Math.floor(i / 4) * h; }
+      m.pre = null;
+    });
     t.stack = null; save(); lastHTML = null; render();
   }
   function download(tiles) {
