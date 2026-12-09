@@ -482,11 +482,21 @@
   // Pictures dropped from the computer: shown straight away from the browser's own copy.
   var early = [];
   document.addEventListener("drop", function (e) {
-    if (!root || !VS() || VS().S.page !== "board" || !e.dataTransfer || !e.dataTransfer.files) return;
+    if (!root || !VS() || VS().S.page !== "board" || !e.dataTransfer) return;
     // where it was dropped (Dec 2026: pictures used to land on the right whatever the spot)
     var v = B.view, rr = root.getBoundingClientRect();
     dropAt = { x: (e.clientX - rr.left - v.x) / v.z, y: (e.clientY - rr.top - v.y) / v.z, at: Date.now(), n: 0 };
-    [].slice.call(e.dataTransfer.files, 0, 20).forEach(function (f) {
+    var fl = [].slice.call(e.dataTransfer.files || [], 0, 20);
+    if (!fl.length) {        // Mac (Dec 2026): the app's window can hide the files from the page; show one loading tile per item anyway
+      var nItems = Math.max(1, Math.min(20, (e.dataTransfer.items && e.dataTransfer.items.length) || 1));
+      for (var q = 0; q < nItems; q++) (function () {
+        var ta = { id: uid(), kind: "upload", name: "", made: Date.now(), early: true, anon: true };
+        early.push(ta); placeDrop(ta); B.tiles.push(ta);
+        setTimeout(function () { var i = early.indexOf(ta); if (i >= 0) { early.splice(i, 1); B.tiles = B.tiles.filter(function (k) { return k !== ta; }); render(); } }, 30000);
+      })();
+      render(); return;
+    }
+    fl.forEach(function (f) {
       if (!(/^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|tiff?|bmp|gif)$/i.test(f.name)) || /photoshop|psd/.test(f.type)) return;
       var t = { id: uid(), kind: "upload", name: f.name, made: Date.now(), early: true };
       early.push(t);
@@ -510,6 +520,7 @@
     if (ups[token]) return;
     ups[token] = names.map(function (n) {
       for (var j = 0; j < early.length; j++) if (early[j].name === n) { var e0 = early.splice(j, 1)[0]; if (B.tiles.indexOf(e0) < 0) { placeDrop(e0); B.tiles.push(e0); } return e0; }
+      for (var j2 = 0; j2 < early.length; j2++) if (early[j2].anon || (n && early[j2].name && n.split(/[\\/]/).pop() === early[j2].name)) { var e1 = early.splice(j2, 1)[0]; e1.name = n; e1.anon = false; if (B.tiles.indexOf(e1) < 0) { placeDrop(e1); B.tiles.push(e1); } return e1; }
       var t = { id: uid(), kind: "upload", name: n, made: Date.now() };
       placeDrop(t); B.tiles.push(t);
       return t;
@@ -522,6 +533,7 @@
   }
   function upDone(token, infos) {
     var hold = ups[token] || []; delete ups[token];
+    early.filter(function (k) { return k.anon; }).forEach(function (k) { early.splice(early.indexOf(k), 1); B.tiles = B.tiles.filter(function (x) { return x !== k; }); });
     infos = (infos || []).filter(Boolean);
     var dn = osDrop && Date.now() - osDrop.at < 8000 && nodeById(osDrop.nid); osDrop = null;
     if (dn && MULTI[dn.kind] && infos.length) {       // dropped on a tool window: references there, not new tiles
