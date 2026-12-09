@@ -277,6 +277,12 @@ _NEW = _re.compile(r"\b(new|redesign|re-design|imagine|idea|ideas|concept|explor
 
 
 ZOOM = _re.compile(r"\b(zoom(ed)?[- ]?in|close[- ]?up|closeup|macro|detail(ed)? shot|cinematic shot)\b", _re.I)
+CLOSE = _re.compile(r"\b(zoom(ed)?[- ]?in|zoomed|close[- ]?up|closeup|macro|detail(ed)? shot|cinematic shot|in shot of)\b", _re.I)
+# Dec 2026: a close-up asked for in words (no painted area): Nano Banana kept the framing and only nudged it.
+# Spell out that this is a new, much closer shot.
+CLOSEUP_TEXT = ("This is a new photograph, not an edit of the framing: move the camera much closer, like a macro or "
+                "detail shot, so what the words name fills most of the frame; crop away the rest of the scene. Shallow "
+                "depth of field, cinematic light. Keep the same design, materials, colours and finish of that part.")
 ZOOM_TEXT = ("This picture is the part of a design that matters. %s. Make a new cinematic close-up photograph of exactly "
              "this part: same design, shapes, materials and colours, only the camera moves closer with shallow depth of "
              "field. The second picture is the whole scene, for its light and surroundings only. Remove any green highlight paint.")
@@ -325,7 +331,8 @@ def context_text_words(words, uses=()):
     if not w:
         return "Make this a finished, photorealistic render. Keep the design and camera as they are."
     out = [w + "."]
-    if _COLOUR.search(w) or _MATERIAL.search(w):
+    close = bool(CLOSE.search(w))
+    if (_COLOUR.search(w) or _MATERIAL.search(w)) and not close:
         out.append("Apply it to every part that matches, not just the most obvious one.")
     keep = []
     if not _CAMERA.search(w) and "camera" not in uses:
@@ -334,6 +341,9 @@ def context_text_words(words, uses=()):
         keep.append("lighting")
     if not _NEW.search(w) and "design" not in uses:
         keep.append("overall design and shapes")
+    if close:
+        out.append(CLOSEUP_TEXT)
+        keep = []
     if keep:
         out.append("Keep the " + ", ".join(keep[:-1]) + (" and " if len(keep) > 1 else "") + keep[-1] + " as they are.")
     return " ".join(out)
