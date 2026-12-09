@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.9.17
+- Refine: asking for a new shot, close-up or focus lets the camera move.
+- Make it juicy: the design stays crisp and readable; the light only shapes it (softer glow).
+
 ## 0.9.16
 - Mac: dropped pictures show loading tiles at once, where you drop them.
 - Unstack puts the pictures back where they were (rows of 4).
