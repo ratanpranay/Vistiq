@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.9.15
+- Board: stack pictures (select, right-click, Stack); click a stack to flip through it nearly full screen (← → flip, double-click for Focus, Esc closes).
+- Every tile: star and download in its top bar; starred tiles get a golden border; Download several at once into a folder.
+- Picture size, tool, engine, model and prompt show when you pick a tile.
+
 ## 0.9.14
 - Board: the 3D View (beta) window uses the same navigator as Create (outside views, Driver / Passenger / Rear, height and lens sliders).
 
