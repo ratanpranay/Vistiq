@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.9.19
+- Board: generations keep their placeholders and progress after you leave and reopen a project; results that finish meanwhile land in the right project.
+- Close-ups keep the exact design of the part (no generic parts).
+
 ## 0.9.18
 - Refine (Standard / Pro): a close-up asked for in words ("zoomed in", "close-up", "detail shot") becomes a real new close-up shot.
 
