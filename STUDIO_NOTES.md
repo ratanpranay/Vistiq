@@ -1,5 +1,8 @@
 # Vistiq Studio (test build)
 
+## 0.9.23
+- Board (Mac): pictures no longer show over ← Projects, the board name, the Photoshop bar or the tool bar.
+
 ## 0.9.22
 - Focus view: live 3D layer. Drop a GLB / glTF / OBJ / FBX / STL on the board (or the 3D button under Layers): middle-drag or Alt+drag turns it, Shift+middle-drag pans, scroll zooms; Height on the left, Lens / Clay-Material-Wireframe / Reset view at the bottom; + Add puts the view on a new layer.
 - Board: dropping a picture on a window picks Pictures or References by where you point (no more mostly-orange).
