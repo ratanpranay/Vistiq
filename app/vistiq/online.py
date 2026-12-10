@@ -380,6 +380,41 @@ def add_usage(settings, usd, credits, engine=None):
     return u
 
 
+_BAL = {"key": None, "t": 0.0, "v": None, "busy": False}
+
+
+def mu_balance(settings, wait=False):
+    """The real MuAPI account balance in USD (None if unknown). Cached; refreshed in the background."""
+    import threading
+    key = settings.get("mu_key") or ""
+    if not key:
+        return None
+    if _BAL["key"] != key:
+        _BAL.update(key=key, t=0.0, v=None)
+
+    def fetch():
+        try:
+            r = requests.get("https://api.muapi.ai/api/v1/account/balance", headers={"x-api-key": key}, timeout=15)
+            if r.ok:
+                _BAL["v"] = float(r.json().get("balance"))
+        except Exception as exc:
+            log.info("MuAPI balance: %s", exc)
+        finally:
+            _BAL["t"] = time.time(); _BAL["busy"] = False
+
+    if time.time() - _BAL["t"] > 60 and not _BAL["busy"]:
+        _BAL["busy"] = True
+        if wait:
+            fetch()
+        else:
+            threading.Thread(target=fetch, daemon=True).start()
+    return _BAL["v"]
+
+
+def mu_balance_refresh():
+    _BAL["t"] = 0.0
+
+
 def status(settings):
     prov = provider(settings)
     key = settings.get("nb_key") or settings.get("mu_key") or ""
@@ -392,6 +427,6 @@ def status(settings):
                               for f, v in FAMILIES.items() if f != "nb_mu"},
                              **({"nb": {e: {"name": FAMILIES["nb_mu"][e][0], "usd": FAMILIES["nb_mu"][e][4], "credits": round(FAMILIES["nb_mu"][e][4] / 0.0336, 1)} for e in ("standard", "pro")}}
                                 if not settings.get("nb_key") and settings.get("mu_key") else {})), "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 10 else "",
-            "on": bool(settings.get("nb_on", True)) and bool(key), "limit": float(settings.get("nb_limit") or 0),
+            "on": bool(settings.get("nb_on", True)) and bool(key), "limit": 0, "balance": mu_balance(settings),
             "usage": usage(settings), "ok": bool(settings.get("nb_ok", False)),
             "engines": {k: {"label": v["label"], "usd": v["usd"], "credits": v["credits"]} for k, v in ENGINES.items()}}

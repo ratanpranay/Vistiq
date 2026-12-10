@@ -1404,9 +1404,13 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.ev("studio-job", { id: "j1", state: "done" });
     await p.evaluate(() => { window.pywebview.api.studio_stats = () => Promise.resolve({ ram: { used: 20, total: 64 } }); });
     await p.ev("studio-online", { usage: { month: "2026-11", n: 5, usd: 0.37, credits: 11 } }); await p.waitForTimeout(1500);
-    check("usage pill: the month's online spend", /Own key · \$0\.37 of \$10 this month/.test(await p.evaluate(() => document.querySelector("#s-usage").textContent)), await p.evaluate(() => document.querySelector("#s-usage").textContent));
+    check("usage pill: the month's online spend", /Own key · \$0\.37 this month/.test(await p.evaluate(() => document.querySelector("#s-usage").textContent)), await p.evaluate(() => document.querySelector("#s-usage").textContent));
+    await p.evaluate(() => { window.VS.S.status.online.has_mu = true; });
+    await p.ev("studio-online", { usage: { month: "2026-11", n: 5, usd: 0.37, credits: 11 }, balance: 42.5 }); await p.waitForTimeout(300);
+    check("usage pill: real MuAPI balance", /MuAPI balance · \$42\.50/.test(await p.evaluate(() => document.querySelector("#s-usage").textContent)), await p.evaluate(() => document.querySelector("#s-usage").textContent));
     await p.evaluate(() => document.querySelector("#s-usage .su-pill").click()); await p.waitForTimeout(150);
-    check("usage panel: limit, Add balance, Plus greyed", await p.evaluate(() => !!document.querySelector("#s-usage [data-us=lim]") && /Add balance/.test(document.querySelector("#s-usage").textContent) && !!document.querySelector("#s-usage .su-plus.off button:disabled")), "");
+    if (process.env.BSHOT) await p.screenshot({ path: process.env.BSHOT });
+    check("usage panel: no limit box, Add balance, Plus greyed", await p.evaluate(() => !document.querySelector("#s-usage [data-us=lim]") && /Add balance/.test(document.querySelector("#s-usage").textContent) && !!document.querySelector("#s-usage .su-plus.off button:disabled")), "");
     await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/usage.png" : "/tmp/usage.png" });
     await p.evaluate(() => document.querySelector("#s-usage .su-pill").click());
     await p.evaluate(() => window.VS.go("settings")); await p.waitForTimeout(250); await p.evaluate(() => { const d = document.querySelector(".st-more"); if (d) d.open = true; });

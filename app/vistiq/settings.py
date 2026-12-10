@@ -61,7 +61,7 @@ DEFAULTS = {
     "mu_key": "",                 # MuAPI key: Animate (video) and, if picked, Seedream pictures (Dec 2026)
     "img_provider": "google",     # whose key makes online pictures: google (Nano Banana) or muapi (Seedream)
     "nb_on": True,                # online pictures with that key allowed
-    "nb_limit": 10.0,             # stop online pictures at this many USD a month (Vistiq counts, Google bills)
+    "nb_limit": 0.0,              # stop online pictures at this many USD a month (Vistiq counts, Google bills)
     "nb_usage": {},               # this month's online pictures: {month, n, usd, credits}
     "nb_avg": {},                 # seconds each online engine usually takes (for the progress bar)
     "nb_ok": False,               # the key worked when it was added

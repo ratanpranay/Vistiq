@@ -1132,8 +1132,8 @@ class Studio:
             if not ost["on"]:
                 self.emit("studio-job", {"state": "error", "message": "Add a Google or MuAPI key in Settings to use Standard / Pro."})
                 return False
-            if ost["limit"] and ost["usage"]["usd"] >= ost["limit"]:
-                self.emit("studio-job", {"state": "error", "message": "This month's online limit ($%.0f) is reached. Raise it in Settings." % ost["limit"]})
+            if (online.provider(self.settings) == "muapi" or not self.settings.get("nb_key")) and ost.get("balance") is not None and ost["balance"] <= 0:
+                self.emit("studio-job", {"state": "error", "message": "Your MuAPI balance is $0. Top it up at muapi.ai."})
                 return False
             if not self._online and not (self._job and self._job.is_alive()):
                 self._cancel.clear()
@@ -1264,9 +1264,6 @@ class Studio:
             for v in range(n):
                 if self._cancel.is_set():
                     raise RuntimeError("Cancelled")
-                ost = online.status(s)
-                if ost["limit"] and ost["usage"]["usd"] + usd1 > ost["limit"] + 1e-9:
-                    raise RuntimeError("This month's online limit ($%.0f) is reached. Raise it in Settings." % ost["limit"])
                 label = ("Variation %d of %d" % (v + 1, n) if n > 1 else "Creating") + " · " + label_e
                 say(label, v / n)
                 text = texts[v % len(texts)]
@@ -1291,6 +1288,9 @@ class Studio:
                         data = online.generate(s.get("nb_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
                 finally:
                     done_evt.set()
+                    if fam in online.FAMILIES:
+                        online.mu_balance_refresh()
+                        online.mu_balance(s, wait=True)
                 av = dict(s.get("nb_avg") or {})
                 av[eng] = round(0.6 * avg + 0.4 * (time.time() - t0), 1)
                 s.set("nb_avg", av)
@@ -1321,7 +1321,7 @@ class Studio:
                 _write_meta(path, meta)
                 item = {"path": path, "w": w, "h": h, "name": os.path.basename(path), "preview": imaging.preview(path), "meta": meta}
                 results.append(item)
-                self.emit("studio-online", {"usage": u})
+                self.emit("studio-online", {"usage": u, "balance": online.mu_balance(s)})
                 self.emit("studio-result", {"id": job_id, "result": item, "index": v, "of": n})
             log.info("online %s %s: %d pictures in %.1f s", job_id, eng, len(results), time.time() - t_job)
             self.emit("studio-job", {"id": job_id, "state": "done", "count": len(results)})

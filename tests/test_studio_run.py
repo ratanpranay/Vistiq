@@ -301,11 +301,13 @@ class WholeRun(unittest.TestCase):
             r2 = self.go({"mode": "create", "image": src, "text": "", "variations": 1, "engine": "standard", "res": "2k", "enhance": True})
         self.assertEqual(len(r2), 1); self.assertEqual(sent[0][2], (800, 600)); self.assertEqual(sent[0][3], "2K")
         self.assertIn("Keep the design", sent[0][4])
-        # the limit stops the next run before it costs anything
+        # no monthly limit any more: only an empty MuAPI balance stops a run
         self.settings.set("nb_limit", 0.2)
-        jid = self.st.run({"mode": "create", "image": src, "text": "x", "variations": 1, "engine": "standard"})
+        self.settings.set("nb_key", ""); self.settings.set("mu_key", "MUTEST")
+        with mock.patch.object(online, "mu_balance", lambda st, wait=False: 0.0):
+            jid = self.st.run({"mode": "create", "image": src, "text": "x", "variations": 1, "engine": "standard"})
         self.assertFalse(jid)
-        self.assertIn("limit", [d for k, d in self.events if k == "studio-job"][-1]["message"])
+        self.assertIn("balance", [d for k, d in self.events if k == "studio-job"][-1]["message"])
 
     @unittest.skipIf(sys.platform == "darwin", "the Mac has its own image engine")
     def test_relight_preset_varies(self):

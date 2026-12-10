@@ -2925,22 +2925,22 @@
     var o = (S.status && S.status.online) || {}, u = o.usage || {}, own = !!o.on, loc = !!(S.status && S.status.local_ready);
     if (!own && !loc) { el.innerHTML = ""; return; }
     var pill = own
-      ? '<button type="button" class="su-pill" data-us="t"><i class="d on"></i>Own key · <b>' + money(u.usd) + "</b>" + (o.limit ? " of $" + o.limit : "") + " this month" + svg("chev") + "</button>"
+      ? '<button type="button" class="su-pill" data-us="t"><i class="d on"></i>' + (o.balance != null ? "MuAPI balance · <b>" + money(o.balance) + "</b>" : "Own key · <b>" + money(u.usd) + "</b> this month") + svg("chev") + "</button>"
       : '<button type="button" class="su-pill" data-us="t"><i class="d"></i>Local · <b>' + (S.month ? S.month.local : "–") + "</b> pictures this month" + svg("chev") + "</button>";
     var h = pill;
     if (S.usageOpen) {
       var E = o.engines || {}, st = E.standard || { usd: { "1K": 0.0336, "2K": 0.0504 } }, pr = E.pro || { usd: { "1K": 0.134 } };
       h += '<div class="su-pan" role="dialog" aria-label="Making images">';
       if (own) {
-        var left = Math.max(0, (o.limit || 0) - (u.usd || 0)), pct = o.limit ? Math.min(100, 100 * (u.usd || 0) / o.limit) : 0, by = u.by || {};
+        var bal = o.balance, left = bal != null ? bal : 0, by = u.by || {};
         var row = function (k, lab) { var b = by[k] || { n: 0, usd: 0 }; return "<tr><td>" + lab + "</td><td>" + b.n + "</td><td>" + money(b.usd) + "</td></tr>"; };
-        h += '<div class="su-hd"><b>Making images</b><span class="su-tag">Own key</span><small>resets 1st of the month</small></div>' +
-          '<div class="su-row"><span><b>' + money(left) + "</b> left of your $" + (o.limit || 0) + ' limit</span><span>' + money(u.usd) + " used</span></div>" +
-          '<div class="su-bar"><i style="width:' + pct + '%"></i></div>' +
-          '<div class="su-tiles"><div><small>≈ Standard 1K</small><b>' + Math.floor(left / st.usd["1K"]) + '</b></div><div><small>≈ Standard 2K</small><b>' + Math.floor(left / st.usd["2K"]) +
-          '</b></div><div><small>≈ Pro</small><b>' + Math.floor(left / pr.usd["1K"]) + "</b></div></div>" +
+        h += '<div class="su-hd"><b>Making images</b><span class="su-tag">Own key</span><small>this month</small></div>' +
+          (bal != null
+            ? '<div class="su-row"><span><b>' + money(bal) + '</b> left on your MuAPI account</span><span>' + money(u.usd) + " used this month</span></div>" +
+              '<div class="su-tiles"><div><small>≈ Standard 1K</small><b>' + Math.floor(left / st.usd["1K"]) + '</b></div><div><small>≈ Standard 2K</small><b>' + Math.floor(left / st.usd["2K"]) +
+              '</b></div><div><small>≈ Pro</small><b>' + Math.floor(left / pr.usd["1K"]) + "</b></div></div>"
+            : '<div class="su-row"><span><b>' + money(u.usd) + "</b> used this month</span><span>Google bills your key</span></div>") +
           '<table class="su-t"><tr><th>This month</th><th>Pictures</th><th>Cost</th></tr>' + row("standard", "Standard") + row("pro", "Pro") + "</table>" +
-          '<div class="su-lim"><span>Monthly limit</span><span class="su-in">$<input type="number" min="1" step="1" value="' + (o.limit || 10) + '" data-us="lim"></span><small>Online pictures stop here. Vistiq counts; Google bills your key.</small></div>' +
           '<div class="su-btns"><button type="button" class="su-p" data-us="bill">Add balance</button><button type="button" class="su-g" data-us="settings">Key settings</button></div>' +
           '<div class="su-plus off"><div><b>Vistiq Plus</b><small>from €10/month · 150 credits · coming soon</small></div><button type="button" class="su-p" disabled>Subscribe</button></div>';
       } else {
@@ -2962,7 +2962,7 @@
       if (S.usageOpen && api() && api().studio_month) api().studio_month().then(function (m) { S.month = m; usageRender(); });
       usageRender(); return;
     }
-    if (a === "bill") { var u = "https://aistudio.google.com/usage"; if (api() && api().open_url) api().open_url(u); else window.open(u); return; }
+    if (a === "bill") { var u = (S.status && S.status.online && S.status.online.balance != null) ? "https://muapi.ai" : "https://aistudio.google.com/usage"; if (api() && api().open_url) api().open_url(u); else window.open(u); return; }
     if (a === "settings") { S.usageOpen = false; usageRender(); go("settings"); return; }
   }
   document.addEventListener("change", function (e) {
@@ -2993,8 +2993,8 @@
         '<small class="s-ocg">No key yet? muapi.ai › sign in › Access keys.</small>';
     }
     if (o.has_key) {
-      h += '<div class="s-ocr"><span>This month</span><i class="s-ocbar"><u style="width:' + Math.min(100, o.limit ? 100 * (u.usd || 0) / o.limit : 0) + '%"></u></i><small>' + (u.n || 0) + " pictures · about " + money(u.usd) + "</small></div>" +
-        '<div class="s-ocr"><span>Limit</span><input type="number" min="0" step="1" data-nblimit value="' + (o.limit || 0) + '"><small>USD a month: online pictures stop there</small></div>';
+      h += (o.has_mu && o.balance != null ? '<div class="s-ocr"><span>MuAPI balance</span><b>' + money(o.balance) + "</b><small>live from your MuAPI account</small></div>" : "") +
+        '<div class="s-ocr"><span>This month</span><small>' + (u.n || 0) + " pictures · about " + money(u.usd) + "</small></div>";
     }
     if (S.nbMsg) h += '<div class="s-err">' + esc(S.nbMsg) + "</div>";
     return h + "</div>";
@@ -3366,7 +3366,7 @@
         render(); return;
       }
       if (kind === "studio-sent") { toast(data.message); return; }
-      if (kind === "studio-online") { if (S.status && S.status.online) S.status.online.usage = data.usage; statsLoop(); render(); return; }
+      if (kind === "studio-online") { if (S.status && S.status.online) { S.status.online.usage = data.usage; if ("balance" in data) S.status.online.balance = data.balance; } statsLoop(); render(); return; }
       if (kind === "studio-anim") { if (window.VSBoard && window.VSBoard.animEvent) window.VSBoard.animEvent(data); return; }
       if (kind === "studio-sel") { S.psSel = data.on ? data : null; render(); return; }
       if (kind === "studio-note") { S.create.note = data.message; render(); return; }

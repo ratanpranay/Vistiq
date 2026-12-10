@@ -1351,7 +1351,7 @@
         // Dec 2026: online gives up after about 30 s (it isn't charged until a picture comes back)
         if ((r.local ? r.tries < 240 : Date.now() - r.at < 30000) && S.status && (S.status.create_ready || !r.local)) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
         runEnd(r, r.local && !(S.status && S.status.create_ready) ? "Image making isn't set up yet: open Create once." :
-          "Didn't start within 30 s, so it was cancelled (nothing charged). Check Settings: the monthly limit may be reached.");
+          "Didn't start within 30 s, so it was cancelled (nothing charged). Check your key and balance in Settings.");
       });
     });
   }
