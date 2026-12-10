@@ -1027,7 +1027,7 @@
       '<div class="bn-h" data-nh="' + n.id + '"><button type="button" class="bn-back" data-nback title="Back to the tools (pick another)"' + (n.busy ? " disabled" : "") + '>‹</button><span class="bn-ic">' + tl[1] + "</span><b>" + tl[2] +
       '</b><button type="button" class="bn-x" data-nx title="Close">×</button></div>' +
       '<div class="bn-b">' + body + '<button type="button" class="bn-run" data-nr' + ((n.busy && n.kind === "upscale") || !can ? " disabled" : "") + ">" +
-        (n.kind === "upscale" ? (n.busy || n.queued ? "Working…" : done ? label + " again" : label) : (n.busy || n.waiting) ? label + " another" : done ? label + " again" : label) + "</button>" + st + "</div></div>";
+        (/^3D View/.test(label) ? label : n.kind === "upscale" ? (n.busy || n.queued ? "Working…" : done ? label + " again" : label) : (n.busy || n.waiting) ? label + " another" : done ? label + " again" : label) + "</button>" + st + "</div></div>";
   }
   // How long a run takes, from earlier runs on this computer (as Create shows it).
   function mmss(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2); }
@@ -2010,8 +2010,15 @@
           if (!ov && nn && (MULTI[nn.kind] || nn.kind === "animate") && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) ov = el;
         });
         // Dec 2026: the row under the pointer decides: Pictures (purple) or References (orange)
-        var hit = ov && document.elementFromPoint(e.clientX, e.clientY), onv = ov && nodeById(ov.getAttribute("data-nid"));
-        var zone = !ov ? null : hit && hit.closest(".bn-ins") ? "ins" : hit && hit.closest(".bn-refs") ? "refs" : (onv && onv.mix ? "ins" : "refs");
+        // by row position, not by what's under the pointer (the dragged picture itself sits there)
+        var onv = ov && nodeById(ov.getAttribute("data-nid")), zone = null;
+        if (ov) {
+          var ri = ov.querySelector(".bn-ins"), rr = ov.querySelector(".bn-refs");
+          var bi = ri && ri.getBoundingClientRect(), br = rr && rr.getBoundingClientRect();
+          if (bi && br) zone = e.clientY < (bi.bottom + br.top) / 2 ? "ins" : "refs";
+          else if (bi) zone = e.clientY < bi.bottom + 30 ? "ins" : "refs";
+          else zone = onv && onv.mix ? "ins" : "refs";
+        }
         if (onv && !MULTI[onv.kind]) zone = "refs";
         root.querySelectorAll(".b-node.dropref,.b-node.dropins").forEach(function (el) { if (el !== ov) el.classList.remove("dropref", "dropins"); });
         if (ov) { ov.classList.toggle("dropins", zone === "ins"); ov.classList.toggle("dropref", zone !== "ins"); }
