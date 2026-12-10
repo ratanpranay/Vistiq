@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.9.22
+- Focus view: live 3D layer. Drop a GLB / glTF / OBJ / FBX / STL on the board (or the 3D button under Layers): middle-drag or Alt+drag turns it, Shift+middle-drag pans, scroll zooms; Height on the left, Lens / Clay-Material-Wireframe / Reset view at the bottom; + Add puts the view on a new layer.
+- Board: dropping a picture on a window picks Pictures or References by where you point (no more mostly-orange).
+- 3D View (beta) keeps its name on the button; online 3D views from inside points (driver / passenger / rear) now ask for cabin views.
+- Board top bar stays above the pictures.
+
 ## 0.9.21
 - Board: dragging a picture onto a window goes where you point: Pictures row (purple) or References (orange).
 - Online: shows your real MuAPI balance; the monthly limit is gone (runs stop only at a $0 MuAPI balance).

@@ -8,7 +8,7 @@ let failed = 0;
 function check(name, ok, detail) { console.log((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  -> " + detail)); if (!ok) failed++; }
 
 async function focus(browser, file) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: +(process.env.VW || 1440), height: +(process.env.VH || 900) } });
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(mock(true));
   await page.goto(PAGE); await page.waitForTimeout(400);
@@ -81,6 +81,41 @@ const S = (p, f) => p.evaluate(f);
     check(file + ": the 3D layer is kept with its model and camera", await S(p, () => { const L = (window.__saved || { layers: [] }).layers.find((x) => x.three); return !!L && /C:\/m\//.test(L.three.model) && !!L.three.cam; }), JSON.stringify(await S(p, () => (window.__saved || {}).layers)));
     if (file === "car.obj") await p.screenshot({ path: process.env.SHOT3B || "/tmp/v3_2.png" });
     check(file + ": no page errors", p.errors.length === 0, p.errors.join(" | "));
+    await p.close();
+  }
+  // A 3D file dropped on the board comes back as a picture whose layers file has the 3D layer: it opens by itself.
+  {
+    const p = await focus(browser, "car.obj");
+    await p.evaluate(() => {
+      window.pywebview.api.studio_doc_get = (path) => Promise.resolve(/car · 3D/.test(path) ? { w: 1600, h: 900, active: "L3d1",
+        layers: [{ id: "base", kind: "base", name: "Background", visible: true, opacity: 1, blend: "normal" },
+                 { id: "L3d1", kind: "paint", name: "3D · car.obj", visible: true, opacity: 1, blend: "normal", three: { model: "C:/m/car.obj", name: "car.obj", cam: { yaw: 120, pitch: 20, lens: 35, zoom: 1, px: 0, py: 0, pz: 0, look: "clay" } } }] } : null);
+    });
+    const bg = await p.evaluate(() => document.querySelector("#c-view .sk-base").getAttribute("src"));
+    await p.evaluate((bg) => window.vistiq.event("studio-dropped", { target: "create", images: [{ path: "C:/s/car · 3D.png", name: "car · 3D.png", w: 1600, h: 900, preview: bg }] }), bg);
+    await p.waitForTimeout(3000);
+    const st = await S(p, () => { const d = window.VSSketch._state().doc, L = d.layers.find((x) => x.three), m = L && window.VS3L._m[L.id];
+      return L ? { active: d.active === L.id, ready: !!(m && m.ready), yaw: m && m.st.yaw, lens: m && m.st.lens, ui: !document.querySelector("#c-view .v3").hidden } : null; });
+    check("a saved 3D picture reopens with its model, camera and controls", st && st.active && st.ready && st.yaw === 120 && st.lens === 35 && st.ui, JSON.stringify(st) + " " + p.errors.join(" | "));
+    // turning the model doesn't move the canvas
+    const z0 = await p.evaluate(() => document.querySelector("#c-view .s-fit").getBoundingClientRect().left);
+    const box = await p.evaluate(() => { const r = document.querySelector("#c-view .s-fit").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await p.mouse.move(box[0], box[1]); await p.mouse.down({ button: "middle" }); await p.mouse.move(box[0] + 150, box[1] + 60, { steps: 6 }); await p.mouse.up({ button: "middle" });
+    await p.keyboard.down("Alt"); await p.mouse.move(box[0], box[1]); await p.mouse.down(); await p.mouse.move(box[0] - 120, box[1], { steps: 5 }); await p.mouse.up(); await p.keyboard.up("Alt");
+    await p.mouse.wheel(0, 300); await p.waitForTimeout(200);
+    const z1 = await p.evaluate(() => document.querySelector("#c-view .s-fit").getBoundingClientRect().left);
+    check("rotating / zooming the model leaves the canvas where it is", Math.abs(z1 - z0) < 1, z0 + " -> " + z1);
+    check("Alt + drag also turns it (Mac trackpad)", await S(p, () => { const L = window.VSSketch._state().doc.layers.find((x) => x.three); return Math.abs(window.VS3L._m[L.id].st.yaw - 120) > 5; }), "");
+    // another picture without 3D: the controls go away
+    await p.evaluate((bg) => window.vistiq.event("studio-dropped", { target: "create", images: [{ path: "C:/a/plain.png", name: "plain.png", w: 1600, h: 900, preview: bg }] }), bg);
+    await p.waitForTimeout(600);
+    check("a picture without 3D shows no 3D controls", await S(p, () => { const u = document.querySelector("#c-view .v3"); return !u || u.hidden; }), "");
+    // the canvas pans with the middle button again there
+    const zb = await p.evaluate(() => document.querySelector("#c-view .s-fit").getBoundingClientRect().left);
+    await p.mouse.move(box[0], box[1]); await p.mouse.down({ button: "middle" }); await p.mouse.move(box[0] + 80, box[1], { steps: 4 }); await p.mouse.up({ button: "middle" }); await p.waitForTimeout(100);
+    const z2 = await p.evaluate(() => document.querySelector("#c-view .s-fit").getBoundingClientRect().left);
+    check("without 3D, middle-drag pans the canvas as before", Math.abs(z2 - zb - 80) < 3, zb + " -> " + z2);
+    check("no page errors (reopen / switch)", p.errors.length === 0, p.errors.join(" | "));
     await p.close();
   }
   await browser.close();
