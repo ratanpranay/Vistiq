@@ -10,7 +10,7 @@ import json
 import os
 import time
 
-EXTS = (".glb", ".gltf", ".obj", ".fbx", ".stl")
+EXTS = (".glb", ".gltf", ".obj", ".fbx", ".stl", ".blend")
 BG = (236, 238, 242)
 SIZE = (1920, 1080)
 
@@ -23,7 +23,64 @@ def models_dir(home):
     return os.path.join(home, "3D models")
 
 
-def keep(path, home):
+def find_blender():
+    """Blender on this computer (to turn .blend files into GLB), or None."""
+    import glob
+    import shutil
+    import sys
+    hit = shutil.which("blender")
+    if hit:
+        return hit
+    if sys.platform == "darwin":
+        cands = ["/Applications/Blender.app/Contents/MacOS/Blender"] + glob.glob("/Applications/Blender*.app/Contents/MacOS/Blender") + \
+                glob.glob(os.path.expanduser("~/Applications/Blender*.app/Contents/MacOS/Blender"))
+    elif sys.platform == "win32":
+        pf = [os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("ProgramFiles(x86)", "")]
+        cands = sorted(sum([glob.glob(os.path.join(p, "Blender Foundation", "*", "blender.exe")) for p in pf if p], []), reverse=True) + \
+                glob.glob(os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Steam", "steamapps", "common", "Blender", "blender.exe"))
+    else:
+        cands = ["/usr/bin/blender", "/snap/bin/blender"]
+    for c in cands:
+        if c and os.path.isfile(c):
+            return c
+    return None
+
+
+class NeedsBlender(Exception):
+    pass
+
+
+def from_blend(path, home, progress=None):
+    """A .blend file as GLB, made by Blender itself in the background."""
+    import subprocess
+    exe = find_blender()
+    if not exe:
+        raise NeedsBlender("Opening .blend files needs Blender on this computer. Install Blender, or export your model as GLB / FBX / OBJ.")
+    d = models_dir(home)
+    os.makedirs(d, exist_ok=True)
+    out = os.path.join(d, os.path.splitext(os.path.basename(path))[0] + ".glb")
+    if os.path.isfile(out) and os.path.getmtime(out) >= os.path.getmtime(path):
+        return out
+    script = "import bpy; bpy.ops.export_scene.gltf(filepath=%r, export_format='GLB', export_apply=True)" % out
+    if progress:
+        progress(0.3)
+    kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
+    r = subprocess.run([exe, "-b", path, "--python-expr", script], capture_output=True, timeout=600, **kw)
+    if r.returncode != 0 or not os.path.isfile(out):
+        raise RuntimeError("Blender couldn't export this file as GLB.")
+    if progress:
+        progress(1.0)
+    return out
+
+
+def prepare(path, home, progress=None):
+    """Studio's model for a file brought in: a copy, or (for .blend) a GLB made from it."""
+    if path.lower().endswith(".blend"):
+        return from_blend(path, home, progress)
+    return keep(path, home, progress)
+
+
+def keep(path, home, progress=None):
     """Studio's own copy of the model (once), so moving the original never breaks it."""
     import shutil
     d = models_dir(home)
@@ -36,7 +93,18 @@ def keep(path, home):
     for i in range(500):
         dst = os.path.join(d, base + ext if i == 0 else "%s_%d%s" % (base, i, ext))
         if not os.path.exists(dst):
-            shutil.copy2(src, dst)
+            done, step = 0, 4 << 20
+            with open(src, "rb") as a, open(dst + ".part", "wb") as b:
+                while True:
+                    chunk = a.read(step)
+                    if not chunk:
+                        break
+                    b.write(chunk)
+                    done += len(chunk)
+                    if progress:
+                        progress(done / max(1, size))
+            os.replace(dst + ".part", dst)
+            shutil.copystat(src, dst)
             return dst
         if os.path.getsize(dst) == size:
             return dst
@@ -54,10 +122,10 @@ def layer_for(model, name=None):
             "three": {"model": model, "name": name or os.path.basename(model)}}
 
 
-def new_scene(path, home, data_dir):
+def new_scene(path, home, data_dir, progress=None):
     """A plain picture with the model as its live 3D layer. Returns the picture's path."""
     from PIL import Image
-    model = keep(path, home)
+    model = prepare(path, home, progress)
     name = os.path.basename(model)
     folder = os.path.join(home, "3D models")
     os.makedirs(folder, exist_ok=True)
@@ -82,3 +150,12 @@ def read(path):
     """The model file for the window, as base64 (three.js reads it there)."""
     with open(path, "rb") as fh:
         return base64.b64encode(fh.read()).decode("ascii")
+
+
+def read_part(path, offset, size):
+    """A piece of the model file (base64) and the file's full size: big models come in pieces, with progress."""
+    total = os.path.getsize(path)
+    with open(path, "rb") as fh:
+        fh.seek(max(0, int(offset)))
+        data = fh.read(max(0, int(size)))
+    return {"b64": base64.b64encode(data).decode("ascii"), "total": total}

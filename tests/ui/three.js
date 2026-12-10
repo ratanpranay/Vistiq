@@ -20,7 +20,11 @@ async function focus(browser, file) {
     api.studio_thumb = () => Promise.resolve(bg);
     api.studio_image = (p) => Promise.resolve({ path: p, name: "scene.png", w: 1600, h: 900, preview: bg });
     api.studio_model_pick = () => Promise.resolve({ path: "C:/m/" + file, name: file });
-    api.studio_model_read = () => Promise.resolve(b64);
+    const bin = atob(b64);       // in pieces, like the app (offset, size) → { b64, total }
+    window.__reads = 0;
+    api.studio_model_read = (q, off, size) => { window.__reads++; if (off == null) return Promise.resolve(b64);
+      return new Promise((ok) => setTimeout(() => ok({ b64: btoa(bin.slice(off, off + size)), total: bin.length }), 5)); };
+    window.__l3 = []; const lb = () => { if (window.VSBoard && !window.VSBoard.__w) { const o = window.VSBoard.loading3d; window.VSBoard.loading3d = (p, f) => { window.__l3.push(f); o(p, f); }; window.VSBoard.__w = 1; } }; lb(); setTimeout(lb, 300);
     api.studio_doc_save = (p, d) => { window.__saved = d; return Promise.resolve(true); };
     api.studio_doc_get = () => Promise.resolve(null);
   }, [b64, file, bg]);
@@ -43,6 +47,7 @@ const S = (p, f) => p.evaluate(f);
       return { id: L.id, active: d.active === L.id, painted: n, m: !!(window.VS3L._m[L.id] || {}).ready, err: (window.VS3L._m[L.id] || {}).err || "" }; });
     check(file + ": a 3D layer is added and picked", st && st.active, JSON.stringify(st));
     check(file + ": the model is drawn into the layer", st && st.m && st.painted > 20, JSON.stringify(st) + " " + p.errors.join(" | "));
+    check(file + ": the board hears how far loading is, then that it's done", await S(p, () => window.__l3.length > 1 && window.__l3[window.__l3.length - 1] === null), JSON.stringify(await S(p, () => window.__l3)));
     check(file + ": the 3D controls show (hint, height, lens bar, Add)", await S(p, () => { const u = document.querySelector("#c-view .v3"); return !!u && !u.hidden && !!u.querySelector(".v3-hint") && !!u.querySelector('[data-v3="h"]') && !!u.querySelector('[data-v3="lens"]') && !!u.querySelector(".v3-add"); }), "");
     if (file === "car.obj") await p.screenshot({ path: process.env.SHOT3 || "/tmp/v3_1.png" });
     // middle-drag turns it
@@ -52,6 +57,12 @@ const S = (p, f) => p.evaluate(f);
     const yaw1 = await S(p, () => { const L = window.VSSketch._state().doc.layers.find((x) => x.three); return window.VS3L._m[L.id].st.yaw; });
     check(file + ": middle-drag turns the model", Math.abs(yaw1 - yaw0) > 30, yaw0 + " -> " + yaw1);
     const z0 = await S(p, () => window.VS.Zoom ? 0 : 0);
+    // trackpad: two-finger swipe turns it, pinch (Ctrl + wheel) zooms it, the canvas stays
+    const yawT = await S(p, () => { const L = window.VSSketch._state().doc.layers.find((x) => x.three); return window.VS3L._m[L.id].st; });
+    await p.mouse.move(box[0], box[1]); await p.mouse.wheel(40, 0); await p.waitForTimeout(80);
+    await p.keyboard.down("Control"); await p.mouse.wheel(0, -30); await p.keyboard.up("Control"); await p.waitForTimeout(80);
+    const yawT2 = await S(p, () => { const L = window.VSSketch._state().doc.layers.find((x) => x.three); return window.VS3L._m[L.id].st; });
+    check(file + ": trackpad swipe turns the model, pinch zooms it", yawT2.yaw !== yawT.yaw && yawT2.zoom < yawT.zoom, JSON.stringify([yawT, yawT2]));
     // height slider
     await S(p, () => { const h = document.querySelector('#c-view [data-v3="h"]'); h.value = 50; h.dispatchEvent(new Event("input", { bubbles: true })); });
     check(file + ": the Height slider moves the camera up", await S(p, () => { const L = window.VSSketch._state().doc.layers.find((x) => x.three); return window.VS3L._m[L.id].st.pitch === 50; }), "");
@@ -81,6 +92,20 @@ const S = (p, f) => p.evaluate(f);
     check(file + ": the 3D layer is kept with its model and camera", await S(p, () => { const L = (window.__saved || { layers: [] }).layers.find((x) => x.three); return !!L && /C:\/m\//.test(L.three.model) && !!L.three.cam; }), JSON.stringify(await S(p, () => (window.__saved || {}).layers)));
     if (file === "car.obj") await p.screenshot({ path: process.env.SHOT3B || "/tmp/v3_2.png" });
     check(file + ": no page errors", p.errors.length === 0, p.errors.join(" | "));
+    await p.close();
+  }
+  // A 3D file dropped in Focus view: a new 3D layer there. A .blend without Blender: a clear message.
+  {
+    const p = await focus(browser, "cube.glb");
+    await p.evaluate(() => window.vistiq.event("studio-model", { path: "C:/m/cube.glb", name: "cube.glb" })); await p.waitForTimeout(2000);
+    check("a 3D file dropped in Focus view becomes a 3D layer", await S(p, () => { const L = window.VSSketch._state().doc.layers.find((x) => x.three); return !!L && !!(window.VS3L._m[L.id] || {}).ready; }), p.errors.join(" | "));
+    await p.evaluate(() => window.vistiq.event("studio-model", { error: "Opening .blend files needs Blender on this computer.", name: "x.blend" })); await p.waitForTimeout(100);
+    check("a .blend without Blender says what to do", await S(p, () => /needs Blender/.test((document.querySelector(".s-toast") || {}).textContent || "")), "");
+    await p.evaluate(() => { window.__picked = 0; window.pywebview.api.studio_model_pick = () => { window.__picked++; return Promise.resolve(null); }; });
+    await p.evaluate(() => { const b = [...document.querySelectorAll("#vs-top [data-menu]")].find((x) => /File/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(100);
+    await p.evaluate(() => { const it = [...document.querySelectorAll("#vs-dd [data-a], #vs-dd button")].find((x) => /Import 3D model/.test(x.textContent)); if (it) it.click(); }); await p.waitForTimeout(100);
+    check("File > Import 3D model… in Focus view picks a model for a 3D layer", await S(p, () => window.__picked === 1), "");
+    check("no page errors (drop in Focus / File menu)", p.errors.length === 0, p.errors.join(" | "));
     await p.close();
   }
   // A 3D file dropped on the board comes back as a picture whose layers file has the 3D layer: it opens by itself.

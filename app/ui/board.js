@@ -193,6 +193,11 @@
         '<div class="b-h"><span>' + esc(VS().short(t.name || "Picture")) + "</span><small>" + (t.failed ? "Couldn't add" : "Adding…") + "</small></div>" +
         '<div class="b-upbox"><div class="b-upbar' + (known ? "" : " creep") + (t.failed ? " bad" : "") + '"><i style="' + (known ? "width:" + Math.round(t.frac * 100) + "%" : "") + '"></i></div></div></div>';
     }
+    var l3 = t.path && LOAD3D[t.path];
+    if (l3 != null && t.kind !== "upload" && !t.video) {      // a 3D model still loading (also after you leave Focus view)
+      var base3 = '<div class="b-l3d"><small>Loading 3D · ' + Math.round(l3 * 100) + '%</small><div class="b-upbar"><i style="width:' + Math.round(l3 * 100) + '%"></i></div></div>';
+      t._l3 = base3;
+    } else if (t._l3) delete t._l3;
     if (t.kind === "live") return liveInWorld() ? liveCard(t, sel, false) : "";   // or below the bar, or folded away
     var th = thumbs[t.path];
     if (th === undefined) { thumbs[t.path] = null; call("studio_thumb", t.path).then(function (d) { thumbs[t.path] = d || "missing"; render(); }); }
@@ -206,7 +211,7 @@
     var stk = stackOf(t), ic = t.path && !t.video ? '<span class="b-ic"><button type="button" data-star="' + t.id + '" class="' + (t.star ? "on" : "") + '" title="Star">' + (t.star ? "★" : "☆") + '</button><button type="button" data-dl="' + t.id + '" title="Download">⤓</button></span>' : "";
     if (stk.length) pic = pic.replace('<img ', '<span class="b-stc">⧉ ' + (stk.length + 1) + "</span><img ");
     return '<div class="b-tile' + sel + (t.star ? " star" : "") + (stk.length ? " stack" : "") + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
-      '<div class="b-h"><span>' + esc(stk.length ? (t.info && t.info.what ? t.info.what : VS().short(t.name || "")) + " · " + (stk.length + 1) + " pictures" : VS().short(t.name || "")) + "</span>" + (ic || "<small>" + (t.video ? "video" : "") + "</small>") + "</div>" + pic + (t.video ? '<span class="b-play" title="Double-click to play">▶</span>' : "") + miss + badge + inf +
+      '<div class="b-h"><span>' + esc(stk.length ? (t.info && t.info.what ? t.info.what : VS().short(t.name || "")) + " · " + (stk.length + 1) + " pictures" : VS().short(t.name || "")) + "</span>" + (ic || "<small>" + (t.video ? "video" : "") + "</small>") + "</div>" + pic + (t._l3 || "") + (t.video ? '<span class="b-play" title="Double-click to play">▶</span>' : "") + miss + badge + inf +
       (t.path && !t.video ? '<button type="button" class="b-port" data-port="' + t.id + '" title="Drag out for Refine, Relight, Variations, 3D views, Upscale"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>' : "") + "</div>";
   }
 
@@ -502,6 +507,12 @@
       render(); return;
     }
     fl.forEach(function (f) {
+      if (/\.(glb|gltf|obj|fbx|stl|blend)$/i.test(f.name)) {      // Dec 2026: a 3D file: the loading tile shows at once, its bar follows the copy
+        var t3 = { id: uid(), kind: "upload", name: f.name, made: Date.now(), early: true, frac: 0 };
+        early.push(t3); placeDrop(t3); B.tiles.push(t3);
+        setTimeout(function () { var i = early.indexOf(t3); if (i >= 0) { early.splice(i, 1); B.tiles = B.tiles.filter(function (k) { return k !== t3; }); render(); } }, 600000);
+        return;
+      }
       if (!(/^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|tiff?|bmp|gif)$/i.test(f.name)) || /photoshop|psd/.test(f.type)) return;
       var t = { id: uid(), kind: "upload", name: f.name, made: Date.now(), early: true };
       early.push(t);
@@ -2129,7 +2140,9 @@
   function addFrom(info, fromId) { return add(info, byId(fromId) ? fromId : null); }
   function addAndOpen(info) { var t = add(info, null); if (t) open(t); return t; }
 
-  window.VSBoard = { load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
+  var LOAD3D = {}, l3T = 0;
+  function loading3d(path, f) { if (f == null) delete LOAD3D[path]; else LOAD3D[path] = f; clearTimeout(l3T); l3T = setTimeout(render, f == null ? 0 : 120); }
+  window.VSBoard = { loading3d: loading3d, load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
                      _state: function () { return B; }, _runs: function () { return RUNS; },
     isBoardUp: function (it) { return !!(it && (boardUps[upNorm(it.path)])); },
     unmarkUp: function (pa) { delete boardUps[upNorm(pa)]; },

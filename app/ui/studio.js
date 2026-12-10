@@ -3426,7 +3426,10 @@
             if (data.fraction != null) window.VSBoard.upProgress(data.token, data.fraction);
           }
         }
+      } else if (kind === "studio-model") {        // Dec 2026: a 3D file dropped in Focus view
+        if (data.error) toast(data.error); else if (window.VSSketch) window.VSSketch.add3dFrom(data);
       } else if (kind === "studio-dropped") {
+        if (data.errors && data.errors.length) toast(data.errors[0]);
         var imgs = (data.images || []).filter(Boolean);
         if (data.token && data.target === "board" && window.VSBoard) {
           window.VSBoard.upDone(data.token, imgs);

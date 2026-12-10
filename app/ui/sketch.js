@@ -69,7 +69,7 @@
   function mount(viewEl, fitEl, src) {
     view = viewEl; fit = fitEl; doc = get(src);
     fit.classList.add("sk-fit");
-    var base = fit.querySelector("img"); base.classList.add("sk-base");
+    var base = fit.querySelector("img"); base.classList.add("sk-base"); doc.baseEl = base; fit._doc = doc;
     doc.layers.forEach(function (L) { if (L.canvas) { L.canvas.className = "sk-layer"; fit.appendChild(L.canvas); } });
     buf = buf || document.createElement("canvas"); buf.className = "sk-buf";
     magicBuf = magicBuf || document.createElement("canvas"); magicBuf.className = "sk-magic";
@@ -586,10 +586,14 @@
   }
 
   // The flattened visible picture at paint size (for the magic eraser).
-  function flatten() {
+  function flatten(d0) {
+    var doc0 = doc; if (d0) doc = d0;
+    try { return flat0(); } finally { doc = doc0; }
+  }
+  function flat0() {
     var c = document.createElement("canvas"); c.width = doc.w; c.height = doc.h;
     var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, doc.w, doc.h);
-    var base = fit.querySelector(".sk-base");
+    var base = fit && fit._doc === doc ? fit.querySelector(".sk-base") : doc.baseEl;
     doc.layers.forEach(function (L) {
       if (!shown(doc, L)) return;
       if (L.adj) { var t0 = document.createElement("canvas"); t0.width = doc.w; t0.height = doc.h; t0.getContext("2d").drawImage(c, 0, 0); ctx.save(); ctx.globalAlpha = L.opacity; ctx.filter = adjCss(L); ctx.drawImage(t0, 0, 0); ctx.restore(); return; }
@@ -1161,12 +1165,15 @@
   // Dec 2026: a 3D model as a live layer (drawn by layer3d.js)
   function add3d() {
     var api = V().api(); if (!api || !api.studio_model_pick) return;
-    api.studio_model_pick().then(function (r) {
-      if (!r) return;
-      var L = addLayer(doc, "3D · " + r.name); L.three = { model: r.path, name: r.name };
-      L.canvas.className = "sk-layer"; fit.appendChild(L.canvas); order(); panel();
-      if (window.VS3L) window.VS3L.attach(L);
-    });
+    api.studio_model_pick().then(add3dFrom);
+  }
+  function add3dFrom(r) {
+    if (!r) return;
+    if (r.error) { V().toast(r.error); return; }
+    if (!doc || !fit) { V().toast("Open a picture in Focus view first, then add the 3D model."); return; }
+    var L = addLayer(doc, "3D · " + r.name); L.three = { model: r.path, name: r.name };
+    L.canvas.className = "sk-layer"; fit.appendChild(L.canvas); order(); panel();
+    if (window.VS3L) window.VS3L.attach(L);
   }
   function groupActive() {
     var L = active(); if (!L || L.kind === "base") { V().toast("Pick a paint layer to group"); return; }
@@ -1269,19 +1276,19 @@
   // Each picture's layers are saved next to Studio's data, so they come back after a
   // restart, and the board shows the picture as you left it (all visible layers).
   var saveT = 0;
-  function scheduleSave() {
-    if (!doc || doc.key === "live" || doc.restoring) return;
+  function scheduleSave(dd) {
+    var d = dd || doc;
+    if (!d || d.key === "live" || d.restoring) return;
     clearTimeout(saveT);
-    var d = doc;
     saveT = setTimeout(function () { save(d); }, 1200);
   }
   function save(d) {
-    var a = V().api(); if (!a || !a.studio_doc_save || d !== doc || !fit) return;
+    var a = V().api(); if (!a || !a.studio_doc_save || ((d !== doc || !fit) && !d.baseEl)) return;   // Dec 2026: a 3D model that finished loading after you left is still kept
     var flat = "", ed = edited(d);
     if (!ed && !d.saved) return;                 // nothing to keep, nothing kept before
     d.saved = ed;
     if (ed) {
-      var full = flatten(), t = document.createElement("canvas"), w = Math.min(2048, d.w), h = Math.round(w * d.h / d.w);
+      var full = flatten(d), t = document.createElement("canvas"), w = Math.min(2048, d.w), h = Math.round(w * d.h / d.w);
       t.width = w; t.height = h; t.getContext("2d").drawImage(full, 0, 0, w, h); flat = t.toDataURL("image/jpeg", 0.88);
     }
     var data = { w: d.w, h: d.h, active: d.active, flat: flat, groups: d.groups || {},
@@ -1380,7 +1387,8 @@
     importedBrushes: function () { return Object.keys(TIPS).map(function (k) { return TIPS[k]; }); }, addTip: addTip, tipFromSelection: tipFromSelection,
     tipInfo: function (k) { return TIPS[k] || null; }, saveTips: saveTips, delTip: function (k) { delete TIPS[k]; saveTips(); if (T.brush === k) { T.brush = "sketch"; keep("brush", "sketch"); } },
     setBrush: function (k) { if (TIPS[k] && T.brush !== k) { T.sizes.brush = Math.max(2, Math.min(300, Math.round(TIPS[k].size))); keep("sizes", T.sizes); } T.brush = k; try { localStorage.setItem("sk.brush", JSON.stringify(k)); } catch (e) {} setTool("brush"); },
-    layerChanged: function () { thumbs(); },
+    layerChanged: function (L) { if (doc && doc.layers.indexOf(L) >= 0) thumbs(); else Object.keys(docs).forEach(function (k) { if (docs[k].layers.indexOf(L) >= 0) scheduleSave(docs[k]); }); },
+    add3d: add3d, add3dFrom: add3dFrom, docOf: function (L) { var r = null; Object.keys(docs).forEach(function (k) { if (docs[k].layers.indexOf(L) >= 0) r = docs[k]; }); return r; },
     undo: undo, redo: redo, sample: function (x, y) { return sample(x, y); }
   };
 })();

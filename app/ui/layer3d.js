@@ -93,17 +93,45 @@
     if (m.floor) m.floor.visible = m.st.look !== "wire";
     m.orig.forEach(function (p) { p[0].material = m.st.look === "clay" ? m.clay : m.st.look === "wire" ? m.wire : p[1]; });
   }
+  // Dec 2026: the file comes in pieces, so a big model shows how far it is (here and on its board tile),
+  // and keeps loading if you go back to the board.
+  var CHUNK = 3 << 20;
+  function readAll(path, prog) {
+    var api = V().api(), parts = [], got = 0;
+    if (!api.studio_model_read) return Promise.reject(new Error("can't read the file"));
+    function next(total) {
+      return api.studio_model_read(path, got, CHUNK).then(function (r) {
+        if (!r || typeof r !== "object") throw new Error("The 3D file couldn't be read.");
+        if (r.error) throw new Error(r.error);
+        var b = new Uint8Array(b64buf(r.b64 || "")); parts.push(b); got += b.length; total = r.total || 0;
+        prog(total ? Math.min(1, got / total) : 1);
+        if (!b.length || got >= total) {
+          var out = new Uint8Array(got), o = 0; parts.forEach(function (x) { out.set(x, o); o += x.length; }); return out.buffer;
+        }
+        return next(total);
+      });
+    }
+    return next(0);
+  }
+  function pathOf(L) { var d = SK() && SK().docOf && SK().docOf(L); return d && d.src && d.src.path; }
+  function prog(L, f) {
+    busy[L.id] = f; show();
+    var p = pathOf(L); if (p && window.VSBoard && window.VSBoard.loading3d) window.VSBoard.loading3d(p, f);
+  }
   function load(L) {
-    if (M[L.id] || busy[L.id]) return;
-    busy[L.id] = true; show();
-    var api = V().api();
-    lib().then(function () { return api.studio_model_read(L.three.model); }).then(function (b64) {
-      if (!b64) throw new Error("The 3D file isn't there any more: " + (L.three.name || ""));
-      return parse(L.three.name || L.three.model, b64buf(b64));
+    if (M[L.id] || busy[L.id] != null) return;
+    prog(L, 0);
+    var name = L.three.name || L.three.model;
+    lib().then(function () { prog(L, 0.02); return readAll(L.three.model, function (f) { prog(L, 0.02 + f * 0.83); }); }).then(function (buf) {
+      prog(L, 0.88);
+      return new Promise(function (ok) { setTimeout(ok, 30); }).then(function () { return parse(name, buf); });
     }).then(function (obj) {
-      renderer(); build(L, obj); delete busy[L.id]; draw(L, true); show(); if (SK() && SK().layerChanged) SK().layerChanged(L);
+      renderer(); build(L, obj); delete busy[L.id]; draw(L, true); show();
+      var p = pathOf(L); if (p && window.VSBoard && window.VSBoard.loading3d) window.VSBoard.loading3d(p, null);
+      if (SK() && SK().layerChanged) SK().layerChanged(L);
     }).catch(function (e) {
       delete busy[L.id]; M[L.id] = { err: String(e && e.message || e) }; show();
+      var p = pathOf(L); if (p && window.VSBoard && window.VSBoard.loading3d) window.VSBoard.loading3d(p, null);
       V().toast("Couldn't open the 3D model: " + (e && e.message || e));
     });
   }
@@ -148,8 +176,8 @@
     if (ui && ui.parentNode === v) return ui;
     if (ui) ui.remove();
     ui = document.createElement("div"); ui.className = "v3"; ui.hidden = true;
-    ui.innerHTML = '<div class="v3-hint">Middle-drag: rotate · Shift + middle-drag: pan · Scroll: zoom</div>' +
-      '<div class="v3-load" hidden><i></i>Loading 3D model…</div>' +
+    ui.innerHTML = '<div class="v3-hint">Rotate: middle-drag, Alt + drag or two-finger swipe · Pan: add Shift · Zoom: scroll wheel or pinch</div>' +
+      '<div class="v3-load" hidden><i></i>Loading 3D model… <b>0%</b></div>' +
       '<div class="v3-h"><small>High</small><input type="range" min="-10" max="70" step="1" data-v3="h" aria-label="Camera height" orient="vertical"><small>Low</small></div>' +
       '<div class="v3-bar"><label>Lens<input type="range" min="0" max="1" step="0.005" data-v3="lens" aria-label="Lens"></label><b data-v3="mm">50 mm</b>' +
       '<button type="button" class="v3-look" data-v3="look"><span>Clay</span><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 9l6 6 6-6"/></svg></button>' +
@@ -191,7 +219,8 @@
     u.hidden = !L || !L.visible;
     if (!L) return;
     var m = M[L.id];
-    u.querySelector(".v3-load").hidden = !busy[L.id];
+    var ld = u.querySelector(".v3-load"); ld.hidden = busy[L.id] == null;
+    if (busy[L.id] != null) ld.querySelector("b").textContent = Math.round(busy[L.id] * 100) + "%";
     u.classList.toggle("off", !m || !m.ready);
     if (m && m.ready) sync(m);
   }
@@ -230,13 +259,36 @@
     sync(m); changed(drag.L);
   }, true);
   document.addEventListener("pointerup", function () { drag = null; }, true);
+  // Mouse wheel: zoom. Trackpad (Mac, laptops): two-finger swipe turns the model (with Shift: pans), pinch zooms.
+  var padUntil = 0;
   document.addEventListener("wheel", function (e) {
-    if (!wants(e) || e.ctrlKey) return;          // a pinch still zooms the canvas
+    if (!wants(e)) return;
     e.preventDefault(); e.stopPropagation();
-    var L = act(), m = M[L.id];
-    m.st.zoom = Math.max(0.15, Math.min(6, m.st.zoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08)));
+    var L = act(), m = M[L.id], now = Date.now();
+    var pad = !e.ctrlKey && (now < padUntil || e.deltaX !== 0 || (e.wheelDeltaY !== undefined && e.wheelDeltaY % 120 !== 0) || (e.deltaMode === 0 && Math.abs(e.deltaY) < 40 && e.deltaY % 1 !== 0));
+    if (pad) {
+      padUntil = now + 350;
+      if (e.shiftKey) {
+        var y = m.st.yaw * Math.PI / 180, k = m.fitDist * m.st.zoom * (m.st.lens / 50) / 600;
+        m.st.px -= e.deltaX * Math.cos(y) * k; m.st.pz += e.deltaX * Math.sin(y) * k; m.st.py += e.deltaY * k;
+      } else {
+        m.st.yaw += e.deltaX * 0.3; m.st.pitch = Math.max(-10, Math.min(70, m.st.pitch - e.deltaY * 0.2));
+      }
+      sync(m);
+    } else {
+      var f = e.ctrlKey ? Math.exp(e.deltaY * 0.01) : (e.deltaY > 0 ? 1.08 : 1 / 1.08);      // a pinch comes as Ctrl + wheel
+      m.st.zoom = Math.max(0.15, Math.min(6, m.st.zoom * f));
+    }
     changed(L);
   }, { capture: true, passive: false });
+  // Mac window: a trackpad pinch arrives as gesture events
+  var g0 = 1;
+  document.addEventListener("gesturestart", function (e) { if (!wants(e)) return; e.preventDefault(); e.stopPropagation(); g0 = 1; }, true);
+  document.addEventListener("gesturechange", function (e) {
+    if (!wants(e)) return; e.preventDefault(); e.stopPropagation();
+    var L = act(), m = M[L.id], f = e.scale / g0; g0 = e.scale;
+    m.st.zoom = Math.max(0.15, Math.min(6, m.st.zoom / f)); changed(L);
+  }, true);
   document.addEventListener("auxclick", function (e) { if (e.button === 1 && wants(e)) e.preventDefault(); }, true);
 
   // ------------------------------------------------------------------ for sketch.js

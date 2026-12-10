@@ -62,7 +62,18 @@ function decode(buf) {           // a PNG from Playwright: 8-bit RGB(A), not int
   let bad = [];
   spots.forEach(([s, x, y, vis]) => { if (!vis) return; const [r, g, b] = shot.px(x, y); if (r > 200 && g < 60 && b < 60) bad.push(s + " @" + x + "," + y); });
   await p.screenshot({ path: process.env.SHOT || "webkit_top.png" });
-  console.log((bad.length ? "FAIL  " : "ok    ") + "board pictures stay under the top bar and tool bar (" + (process.env.ENGINE || "webkit") + ")" + (bad.length ? "  -> " + bad.join(", ") : ""));
+  // Focus view, zoomed far in: the picture must stay out of the right panel (AI / Layers)
+  await p.evaluate((red) => { window.VS.go("create"); window.vistiq.event("studio-dropped", { target: "create", images: [{ path: "C:/a/1.png", name: "1.png", w: 1600, h: 900, preview: red }] }); }, red);
+  await p.waitForTimeout(700);
+  const vb = await p.evaluate(() => { const r = document.getElementById("c-view").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await p.mouse.move(vb[0], vb[1]);
+  for (let i = 0; i < 14; i++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(30); }
+  await p.waitForTimeout(400);
+  const rail = await p.evaluate(() => { const r = document.querySelector(".s-rail").getBoundingClientRect(); return [[Math.round(r.left + 30), Math.round(r.top + 200)], [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)], [Math.round(r.left + 12), Math.round(r.bottom - 60)]]; });
+  const shot2 = decode(await p.screenshot());
+  rail.forEach(([x, y]) => { const [r, g, b] = shot2.px(x, y); if (r > 200 && g < 60 && b < 60) bad.push("right panel @" + x + "," + y); });
+  await p.screenshot({ path: (process.env.SHOT || "webkit_top.png").replace(".png", "_focus.png") });
+  console.log((bad.length ? "FAIL  " : "ok    ") + "board pictures stay under the bars, and a zoomed picture stays out of the right panel (" + (process.env.ENGINE || "webkit") + ")" + (bad.length ? "  -> " + bad.join(", ") : ""));
   await browser.close();
   process.exit(bad.length ? 1 : 0);
 })();

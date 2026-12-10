@@ -1166,19 +1166,37 @@ class Api:
         from . import model3d
         picked = self._app.window.create_file_dialog(
             webview.OPEN_DIALOG, allow_multiple=False,
-            file_types=("3D models (*.glb;*.gltf;*.obj;*.fbx;*.stl)", "All files (*.*)"))
+            file_types=("3D models (*.glb;*.gltf;*.obj;*.fbx;*.stl;*.blend)", "All files (*.*)"))
         if not picked or not model3d.is_model(picked[0]):
             return None
-        m = model3d.keep(picked[0], self._app.studio.home_dir())
-        return {"path": m, "name": os.path.basename(m)}
+        try:
+            m = model3d.prepare(picked[0], self._app.studio.home_dir())
+        except Exception as exc:
+            return {"error": str(exc)}
+        return {"path": m, "name": os.path.basename(picked[0])}
 
-    def studio_model_read(self, path):
+    def studio_model_scene(self):
+        """File > Import 3D model: pick a 3D file, get a board picture with it as a live 3D layer."""
+        from . import model3d
+        picked = self._app.window.create_file_dialog(
+            webview.OPEN_DIALOG, allow_multiple=False,
+            file_types=("3D models (*.glb;*.gltf;*.obj;*.fbx;*.stl;*.blend)", "All files (*.*)"))
+        if not picked or not model3d.is_model(picked[0]):
+            return None
+        try:
+            return _image_info(model3d.new_scene(picked[0], self._app.studio.home_dir(), data_dir()))
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def studio_model_read(self, path, offset=None, size=None):
         from . import model3d
         try:
-            return model3d.read(path)
+            if offset is None:
+                return model3d.read(path)
+            return model3d.read_part(path, offset, size)
         except Exception as exc:
             log.warning("couldn't read the 3D model %s: %s", path, exc)
-            return ""
+            return "" if offset is None else {"b64": "", "total": 0, "error": str(exc)}
 
     def studio_save_layer(self, png, name=""):
         """One layer of a picture as its own PNG (for the board): saved with the sketches."""
@@ -1821,7 +1839,20 @@ def _on_drop(app):
         if app.studio and app.drop_target and app.drop_target != "upscale":
             from . import studio
             from . import model3d
-            m3d = [p for p in paths if p and model3d.is_model(p)] if app.drop_target == "board" else []
+            m3d = [p for p in paths if p and model3d.is_model(p)]
+            if m3d and app.drop_target == "create":       # a 3D file dropped in Focus view: a new 3D layer there
+                def work3():
+                    for p in m3d[:2]:
+                        try:
+                            m = model3d.prepare(p, app.studio.home_dir())
+                            app.emit("studio-model", {"path": m, "name": os.path.basename(p)})
+                        except Exception as exc:
+                            app.emit("studio-model", {"error": str(exc), "name": os.path.basename(p)})
+                threading.Thread(target=work3, daemon=True).start()
+                paths = [p for p in paths if p not in m3d]
+                m3d = []
+            if app.drop_target != "board":
+                m3d = []
             src = (m3d + list(imaging.expand(paths)))[:20 if app.drop_target == "board" else 2]     # the board takes many at once
             if src:
                 token = "d%d" % int(time.time() * 1000)
@@ -1831,16 +1862,20 @@ def _on_drop(app):
                 target = app.drop_target
 
                 def work():
-                    imgs = []
-                    for p in src:
+                    imgs, errs = [], []
+                    for k, p in enumerate(src):
                         if p in m3d:        # a 3D file: a plain picture with the model as its live 3D layer
+                            def prog(f, k=k):
+                                app.emit("studio-uploading", {"target": target, "token": token, "names": [os.path.basename(x) for x in src],
+                                                              "fraction": (k + min(1.0, f) * 0.95) / len(src)})
                             try:
-                                imgs.append(model3d.new_scene(p, app.studio.home_dir(), data_dir()))
+                                imgs.append(model3d.new_scene(p, app.studio.home_dir(), data_dir(), prog))
                             except Exception as exc:
                                 log.warning("couldn't bring in the 3D model %s: %s", p, exc)
+                                errs.append(str(exc))
                         else:
                             imgs.append(studio.keep_copy(p, app.settings))
-                    app.emit("studio-dropped", {"target": target, "token": token, "images": [_image_info(p) for p in imgs]})
+                    app.emit("studio-dropped", {"target": target, "token": token, "images": [_image_info(p) for p in imgs], "errors": errs})
                 threading.Thread(target=work, daemon=True).start()
             return
         if paths:

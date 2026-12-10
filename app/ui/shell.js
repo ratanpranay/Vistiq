@@ -10,7 +10,7 @@
   var LOGO = '<b class="vs-lg"><svg viewBox="0 0 24 24"><path d="M4 5l7 14L20 3"/></svg></b>';
   var MARK = '<button type="button" class="vs-mark" id="vs-mark" title="Projects, Library, Assets, Settings"><img src="assets/mark.png" alt="Vistiq"></button>';
   var MENUS = {
-    File: [["New canvas", "new", "Ctrl N"], ["Open… (PSD with layers)", "open", "Ctrl O"], null, ["Save as Photoshop (.psd)…", "savepsd", "Ctrl S"], ["Export…", "export", "Ctrl Shift E"], null, ["Send to Photoshop", "ps", ""]],
+    File: [["New canvas", "new", "Ctrl N"], ["Open… (PSD with layers)", "open", "Ctrl O"], ["Import 3D model… (GLB, FBX, OBJ, STL, Blend)", "import3d", ""], null, ["Save as Photoshop (.psd)…", "savepsd", "Ctrl S"], ["Export…", "export", "Ctrl Shift E"], null, ["Send to Photoshop", "ps", ""]],
     Edit: [["Undo", "undo", "Ctrl Z"], ["Redo", "redo", "Ctrl Shift Z"], null, ["Transform", "transform", "Ctrl T"], ["Deselect", "deselect", "Ctrl D"]],
     Image: [["Flip canvas horizontally", "fliph", "F1"], ["Flip canvas vertically", "flipv", "F2"], null, ["Upscale…", "upscale", ""]],
     Layer: [["New layer", "newlayer", "Ctrl Shift N"], ["Group layers", "group", "Ctrl G"], ["Merge down", "merge", "Ctrl E"]],
@@ -103,9 +103,19 @@
   function skBtn(k) { var b = document.querySelector('#sk-bar [data-k="' + k + '"]'); if (b) b.click(); return !!b; }
   function act(a) {
     var S = V().S;
-    if (S.page !== "create" && ["new", "open", "savepsd", "export", "ps", "upscale"].indexOf(a) < 0) V().go("create");
+    if (S.page !== "create" && ["new", "open", "savepsd", "export", "ps", "upscale", "import3d"].indexOf(a) < 0) V().go("create");
     if (a === "new") skBtn("plus");
     else if (a === "open") window.VSPsd.open();
+    else if (a === "import3d") {          // Dec 2026: in Focus view a 3D layer on the picture; elsewhere a new picture on the board
+      if (S.page === "create" && S.create && S.create.src && window.VSSketch) window.VSSketch.add3d();
+      else { var api = V().api(); if (!api || !api.studio_model_scene) return;
+        V().toast("Bringing in the 3D model…");
+        api.studio_model_scene().then(function (info) {
+          if (!info) return; if (info.error) { V().toast(info.error); return; }
+          if (S.page !== "board") V().go("board");
+          setTimeout(function () { if (window.VSBoard) window.VSBoard.addImages([info]); }, 200);
+        }); }
+    }
     else if (a === "savepsd") window.VSPsd.save();
     else if (a === "undo") skBtn("undo") || key("z", { ctrlKey: true });
     else if (a === "redo") skBtn("redo") || key("z", { ctrlKey: true, shiftKey: true });
