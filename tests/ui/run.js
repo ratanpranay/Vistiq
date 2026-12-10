@@ -357,6 +357,12 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
         await p.dragAndDrop(".b-node .bn-ins .bn-in:nth-child(3)", ".b-node .bn-ins .bn-in:nth-child(2)", { targetPosition: { x: 3, y: 10 } }); await p.waitForTimeout(100); }
       check("dragging a picture first swaps the numbers, and the words follow", await p.evaluate((id) => { const n = window.VSBoard._state().nodes[0]; return n.ins[0] === id && n.from === id && n.text === "seat of @2, door of @1"; }, tid2), await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0])));
       await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.text = ""; window.VSBoard.render(); });
+      await p.dragAndDrop(".b-node .bn-ins .bn-in:nth-child(3)", ".b-node .bn-refs", { targetPosition: { x: 120, y: 20 } }); await p.waitForTimeout(100);
+      check("dragging @2 onto References makes it a reference", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.ins.length === 1 && (n.refs || []).length === 1; }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0])));
+      { const a = await p.locator(".b-node .bn-refs [data-rix]").first().boundingBox(), b2 = await p.locator(".b-node .bn-ins").first().boundingBox();
+        await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(a.x + 30, a.y - 10, { steps: 4 });
+        await p.mouse.move(b2.x + b2.width - 20, b2.y + b2.height / 2, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(100); }
+      check("and back onto Pictures makes it @2 again", await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; return n.ins.length === 2 && !(n.refs || []).length; }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0])));
       await p.evaluate((id) => document.querySelector('.b-node [data-nin="' + id + '"]').click(), tid2); await p.waitForTimeout(100);
       check("× disconnects that picture from the window", await p.evaluate(() => window.VSBoard._state().nodes[0].ins.length === 1 && document.querySelectorAll("#b-links path.on").length === 1), "");
     }

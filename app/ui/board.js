@@ -540,7 +540,9 @@
     var hold = ups[token] || []; delete ups[token];
     early.filter(function (k) { return k.anon; }).forEach(function (k) { early.splice(early.indexOf(k), 1); B.tiles = B.tiles.filter(function (x) { return x !== k; }); });
     infos = (infos || []).filter(Boolean);
-    var dn = osDrop && Date.now() - osDrop.at < 8000 && nodeById(osDrop.nid); osDrop = null;
+    var dz = osDrop && osDrop.zone, dn = osDrop && Date.now() - osDrop.at < 8000 && nodeById(osDrop.nid); osDrop = null;
+    var toIns = dn && MULTI[dn.kind] && dz === "ins" ? dn : null;      // dropped on Pictures: new tiles, connected as @n
+    if (toIns) dn = null;
     if (dn && MULTI[dn.kind] && infos.length) {       // dropped on a tool window: references there, not new tiles
       B.tiles = B.tiles.filter(function (k) { return hold.indexOf(k) < 0; });
       infos.forEach(function (info) { addRefTo(dn, info, true); });
@@ -555,9 +557,10 @@
       last = t;
     });
     hold.slice(infos.length).forEach(function (ph) { var k = B.tiles.indexOf(ph); if (k >= 0) B.tiles.splice(k, 1); });
+    if (toIns) { infos.forEach(function (info, i) { var tk = B.tiles.filter(function (k) { return k.path === info.path; }).pop(); if (tk) connect(toIns, tk); }); }
     if (last) { B.sel = last.id; save(); }
     render();
-    if (last) show(last);
+    if (last && !toIns) show(last);
   }
   function upFail(token) {
     var hold = ups[token] || []; delete ups[token];
@@ -744,7 +747,7 @@
     var rs = refsOf(n);
     return '<div class="bn-refs" data-refs="' + n.id + '"><span class="bn-rl">References</span>' + rs.map(function (r, i) {
       var th = thumbOf(r.path);
-      return '<span class="bn-in bn-ref" title="' + VS().esc(r.name || "") + ' · type @' + (5 + i) + ' in the words"><span class="bn-inim"' + (th ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (5 + i) + '</i><button type="button" data-nrx="' + i + '" title="Remove">×</button></span>';
+      return '<span class="bn-in bn-ref" draggable="false" data-rix="' + i + '" title="' + VS().esc(r.name || "") + ' · type @' + (5 + i) + ' in the words"><span class="bn-inim"' + (th ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (5 + i) + '</i><button type="button" data-nrx="' + i + '" title="Remove">×</button></span>';
     }).join("") + (rs.length < 4 ? '<button type="button" class="bn-inadd bn-radd" data-nradd title="Add a reference from Assets or your computer (or drop a picture from the board here)">+</button>' : "") + "</div>";
   }
   // The + under References: Assets (your folders) or a file from your computer.
@@ -794,7 +797,7 @@
     var a = insOf(n);
     return '<div class="bn-ins"><span class="bn-rl">Pictures</span>' + a.map(function (id, i) {
       var t = byId(id), th = t && thumbs[t.path];
-      return '<span class="bn-in' + (i ? "" : " main") + '" draggable="true" data-inid="' + id + '" title="Drag to change the order · ' + (i ? "Reference" : "The picture worked on") + ' · type @' + (i + 1) + ' in the words"><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (i + 1) + '</i><button type="button" data-nin="' + id + '" title="Disconnect">×</button></span>';
+      return '<span class="bn-in' + (i ? "" : " main") + '" draggable="false" data-inid="' + id + '" title="Drag to change the order · ' + (i ? "Reference" : "The picture worked on") + ' · type @' + (i + 1) + ' in the words"><span class="bn-inim"' + (th && th !== "missing" ? ' style="background-image:url(' + th + ')"' : "") + '></span><i>@' + (i + 1) + '</i><button type="button" data-nin="' + id + '" title="Disconnect">×</button></span>';
     }).join("") + (n.mix ? [0, 1, 2, 3].slice(a.length).map(function (k, j) {     // Mix: empty places for pictures 2–4
         return '<span class="bn-inadd' + (j ? " ghost" : "") + '" title="Drag a picture (or its +) onto this window to add it">' + "<small>@" + (k + 1) + "</small></span>"; }).join("")
       : (a.length < 4 ? '<span class="bn-inadd" title="Drag the + of another picture onto this window to add it (up to 4)">+</span>' : "")) + "</div>";
@@ -1714,7 +1717,48 @@
 
     root.addEventListener("dragover", function (e) { var nd = !inDrag && e.target.closest && e.target.closest(".b-node"); root.querySelectorAll(".b-node.dropref").forEach(function (x) { if (x !== nd) x.classList.remove("dropref"); }); if (nd) nd.classList.add("dropref"); });
     root.addEventListener("dragleave", function (e) { if (!e.relatedTarget || !root.contains(e.relatedTarget)) root.querySelectorAll(".b-node.dropref").forEach(function (x) { x.classList.remove("dropref"); }); });
-    root.addEventListener("drop", function (e) { root.querySelectorAll(".b-node.dropref").forEach(function (x) { x.classList.remove("dropref"); }); if (inDrag) return; var nd = e.target.closest && e.target.closest(".b-node"); osDrop = nd ? { nid: nd.getAttribute("data-nid"), at: Date.now() } : null; }, true);
+    root.addEventListener("drop", function (e) { root.querySelectorAll(".b-node.dropref").forEach(function (x) { x.classList.remove("dropref"); }); if (inDrag) return; var nd = e.target.closest && e.target.closest(".b-node"); osDrop = nd ? { nid: nd.getAttribute("data-nid"), at: Date.now(), zone: e.target.closest(".bn-ins") ? "ins" : "refs" } : null; }, true);
+    // Dec 2026: Pictures / References chips move with the pointer (no system drag, so a chip let go
+    // outside the window never becomes a dropped file). Onto Pictures: reorder or make it @n; onto
+    // References: make it a reference; anywhere else: nothing changes.
+    root.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || !e.target.closest || e.target.closest("button")) return;
+      var ch = e.target.closest(".b-node [data-inid], .b-node [data-rix]"); if (!ch) return;
+      e.preventDefault(); e.stopPropagation();
+      var nid = ch.closest(".b-node").getAttribute("data-nid"), from = ch.hasAttribute("data-inid") ? { in: ch.getAttribute("data-inid") } : { ref: +ch.getAttribute("data-rix") };
+      var x0 = e.clientX, y0 = e.clientY, gh = null;
+      var zoneAt = function (ev) { var el = document.elementFromPoint(ev.clientX, ev.clientY), nd = el && el.closest(".b-node"); if (!nd || nd.getAttribute("data-nid") !== nid) return null; return el.closest(".bn-ins") ? "ins" : el.closest(".bn-refs") ? "refs" : null; };
+      var mv = function (ev) {
+        if (!gh && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+        if (!gh) { gh = ch.cloneNode(true); gh.className += " bn-ghost"; document.body.appendChild(gh); ch.style.opacity = ".35"; }
+        gh.style.left = ev.clientX - 22 + "px"; gh.style.top = ev.clientY - 22 + "px";
+        var z = zoneAt(ev); root.querySelectorAll('.b-node[data-nid="' + nid + '"] .bn-ins, .b-node[data-nid="' + nid + '"] .bn-refs').forEach(function (k) { k.classList.toggle("bn-hot", (z === "ins" && k.classList.contains("bn-ins")) || (z === "refs" && k.classList.contains("bn-refs"))); });
+      };
+      var up = function (ev) {
+        document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up);
+        if (!gh) return; gh.remove(); ch.style.opacity = "";
+        var z = zoneAt(ev), n = nodeById(nid); if (!z || !n) { renderNodes(); return; }
+        var chips = [].slice.call(root.querySelectorAll('.b-node[data-nid="' + nid + '"] ' + (z === "ins" ? "[data-inid]" : "[data-rix]"))), at = chips.length;
+        for (var i = 0; i < chips.length; i++) { var r = chips[i].getBoundingClientRect(); if (ev.clientX < r.left + r.width / 2) { at = i; break; } }
+        var a = insOf(n).slice(), rs = refsOf(n).slice();
+        if (z === "ins" && from.in) { reorder(n, from.in, a.filter(function (x) { return x !== from.in; })[at - (a.indexOf(from.in) < at ? 1 : 0)] || null); return; }
+        snap();
+        if (z === "refs" && from.ref != null) { var rr = rs.splice(from.ref, 1)[0]; rs.splice(Math.min(at > from.ref ? at - 1 : at, rs.length), 0, rr); n.refs = rs; }
+        else if (z === "refs" && from.in) {
+          if (rs.length >= 4) { VS().toast("Four references at most"); return; }
+          var tk = byId(from.in); if (!tk || !tk.path) return;
+          n.ins = a.filter(function (x) { return x !== from.in; }); n.from = n.ins[0] || null;
+          rs.splice(at, 0, { path: tk.path, name: tk.name || "" }); n.refs = rs;
+        } else if (z === "ins" && from.ref != null) {
+          if (a.length >= 4) { VS().toast("Four pictures at most"); return; }
+          var rf = rs.splice(from.ref, 1)[0], tk2 = B.tiles.filter(function (k) { return k.path === rf.path; })[0];
+          if (!tk2) { tk2 = { id: uid(), kind: "image", path: rf.path, name: rf.name, made: Date.now() }; place(tk2, n); B.tiles.push(tk2); }
+          a.splice(at, 0, tk2.id); n.ins = a; n.from = a[0]; n.refs = rs;
+        }
+        save(); render();
+      };
+      document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+    }, true);
     root.addEventListener("pointerdown", function (e) {
       var ab = e.target.closest && e.target.closest(".bn-at [data-at]");
       if (ab) { e.preventDefault(); e.stopPropagation(); atPick(+ab.getAttribute("data-at")); return; }

@@ -2119,3 +2119,7 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 @keyframes sSpin{to{transform:rotate(360deg)}}
 .s-upd .s-ubar{display:block;position:absolute;left:16px;right:16px;bottom:5px;height:3px;border-radius:3px;background:#eceaf8;overflow:hidden}
 .s-upd .s-ubar span{display:block;height:100%;background:linear-gradient(90deg,#5b5bf0,#a06cf0);border-radius:3px;transition:width .4s}
+
+.bn-ghost{position:fixed;z-index:400;pointer-events:none;transform:scale(1.08);box-shadow:0 8px 20px rgba(0,0,0,.25);border-radius:10px}
+.b-node .bn-ins.bn-hot,.b-node .bn-refs.bn-hot{outline:2px dashed #6d5df5;outline-offset:4px;border-radius:10px;background:rgba(109,93,245,.06)}
+.b-node [data-inid],.b-node [data-rix]{cursor:grab;-webkit-user-drag:none}
