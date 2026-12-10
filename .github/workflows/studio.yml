@@ -148,6 +148,11 @@ jobs:
           pip install -r requirements.txt pyinstaller
       - name: Test
         run: python -m unittest discover -s tests -v
+      - name: Mac screen check (WebKit draws like the app's window)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install webkit
+          SHOT=webkit_top.png node tests/ui/webkit_top.js
       - name: Build Vistiq Studio.app
         run: >
           pyinstaller --noconfirm --windowed --name "Vistiq Studio"

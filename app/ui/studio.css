@@ -2151,3 +2151,10 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 .v3-add{position:absolute;right:16px;bottom:16px;height:38px;padding:0 16px;border:0;border-radius:10px;background:#6d5df5;color:#fff;font:600 13px inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(109,93,245,.35)}
 .v3-add:hover{background:#5b4ce0}
 .v3.off .v3-bar,.v3.off .v3-h,.v3.off .v3-add{opacity:.45;pointer-events:none}
+/* Dec 2026, Mac: the board's moving pictures are their own composited layer in WebKit, which paints
+   above z-indexed siblings; the board is fenced in its own stacking context and the bars over it get
+   their own layers (as .s-top above), so they always stay on top. */
+.b-cv{z-index:0;isolation:isolate}
+.b-top{z-index:20;transform:translateZ(0)}
+.b-bar{z-index:20}
+.b-bar{transform:translateX(-50%) translateZ(0)}
