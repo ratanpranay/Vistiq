@@ -1,5 +1,9 @@
 # Vistiq Studio (test build)
 
+## 0.9.21
+- Board: dragging a picture onto a window goes where you point: Pictures row (purple) or References (orange).
+- Online: shows your real MuAPI balance; the monthly limit is gone (runs stop only at a $0 MuAPI balance).
+
 ## 0.9.20
 - Settings: the update button shows a spinner and download progress while it checks, downloads and installs.
 - Board: Standard / Pro runs that can't start within 30 s are cancelled with a clear message (nothing charged).
