@@ -1124,7 +1124,7 @@
         if (g.r) {
           var r = g.r, el = r.started ? (Date.now() - r.started) / 1000 : 0, eta = runEta(r);
           var lab = g.wait ? "Waiting" : g.first ? "Making…" : "Next";
-          var sub = g.wait ? "Queued for Local" + (eta ? " · takes about " + mmss(eta) : "") :
+          var sub = g.wait ? (g.r && !g.r.local ? (g.r.status || "Waiting to start") : "Queued for Local" + (eta ? " · takes about " + mmss(eta) : "")) :
             g.first ? esc((r.status || "Starting").replace(/ · \d+%$/, "").replace(/ · about \d+ s$/, "")) + " · " + mmss(el) + (eta > el + 2 ? " · about " + mmss(eta - el) + " left" : "") : "next in this run";
           gh += '<div class="b-ghost' + (g.wait ? " wait" : "") + '" data-gn="' + n.id + '" data-gr="' + r.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' + lab + (r.eng ? " · " + (r.eng === "pro" ? "Pro" : "Standard") : " · Local") + "</span></div>" +
             '<div class="bg-ph" style="height:' + g.h + 'px"><span>' + sub + "</span>" + (g.first ? '<i style="width:' + Math.round((r.frac || 0) * 100) + '%"></i>' : "") + "</div></div>";
@@ -1345,8 +1345,10 @@
         }
         // Local is busy elsewhere (e.g. a run in Create): wait and try again
         r.tries = (r.tries || 0) + 1;
-        if ((r.local || (r.tries || 0) < 60) && r.tries < 240 && S.status && S.status.create_ready) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
-        runEnd(r, r.local && !(S.status && S.status.create_ready) ? "Image making isn't set up yet: open Create once." : "Couldn't start: check Settings (key, monthly limit).");
+        // Dec 2026: online gives up after about 30 s (it isn't charged until a picture comes back)
+        if ((r.local ? r.tries < 240 : Date.now() - r.at < 30000) && S.status && (S.status.create_ready || !r.local)) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
+        runEnd(r, r.local && !(S.status && S.status.create_ready) ? "Image making isn't set up yet: open Create once." :
+          "Didn't start within 30 s, so it was cancelled (nothing charged). Check Settings: the monthly limit may be reached.");
       });
     });
   }
