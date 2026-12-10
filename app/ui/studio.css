@@ -2123,3 +2123,7 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 .bn-ghost{position:fixed;z-index:400;pointer-events:none;transform:scale(1.08);box-shadow:0 8px 20px rgba(0,0,0,.25);border-radius:10px}
 .b-node .bn-ins.bn-hot,.b-node .bn-refs.bn-hot{outline:2px dashed #6d5df5;outline-offset:4px;border-radius:10px;background:rgba(109,93,245,.06)}
 .b-node [data-inid],.b-node [data-rix]{cursor:grab;-webkit-user-drag:none}
+
+.b-node.dropins{box-shadow:0 0 0 3px #6d5df5,0 10px 30px rgba(109,93,245,.25)!important}
+.b-node.dropins .bn-ins{outline:2px dashed #6d5df5;outline-offset:3px;border-radius:8px;flex-wrap:wrap}
+.b-node.dropins .bn-ins::after{content:"Drop to add as a picture (@)";flex-basis:100%;font-size:11px;font-weight:600;color:#5b4fe0}

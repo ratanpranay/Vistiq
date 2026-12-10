@@ -2009,8 +2009,13 @@
           var r = el.getBoundingClientRect(), nn = nodeById(el.getAttribute("data-nid"));
           if (!ov && nn && (MULTI[nn.kind] || nn.kind === "animate") && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) ov = el;
         });
-        root.querySelectorAll(".b-node.dropref").forEach(function (el) { if (el !== ov) el.classList.remove("dropref"); });
-        if (ov) ov.classList.add("dropref");
+        // Dec 2026: the row under the pointer decides: Pictures (purple) or References (orange)
+        var hit = ov && document.elementFromPoint(e.clientX, e.clientY), onv = ov && nodeById(ov.getAttribute("data-nid"));
+        var zone = !ov ? null : hit && hit.closest(".bn-ins") ? "ins" : hit && hit.closest(".bn-refs") ? "refs" : (onv && onv.mix ? "ins" : "refs");
+        if (onv && !MULTI[onv.kind]) zone = "refs";
+        root.querySelectorAll(".b-node.dropref,.b-node.dropins").forEach(function (el) { if (el !== ov) el.classList.remove("dropref", "dropins"); });
+        if (ov) { ov.classList.toggle("dropins", zone === "ins"); ov.classList.toggle("dropref", zone !== "ins"); }
+        drag.zone = zone;
         if (n) n.classList.toggle("b-toref", !!ov);
         drag.over = ov ? ov.getAttribute("data-nid") : null;
         svgEl.innerHTML = linksSVG(); lastHTML = null;
@@ -2034,7 +2039,7 @@
         root.querySelector("#b-marq").hidden = true;
         if (multi.length === 1) { B.sel = multi[0]; multi = []; lastHTML = null; render(); }
       } else if (drag && drag.moved && drag.t && !drag.group && drag.t.path) {
-        root.querySelectorAll(".b-node.dropref").forEach(function (el) { el.classList.remove("dropref"); });
+        root.querySelectorAll(".b-node.dropref,.b-node.dropins").forEach(function (el) { el.classList.remove("dropref", "dropins"); });
         world.querySelectorAll(".b-tile.b-dragging").forEach(function (el) { el.classList.remove("b-dragging"); });
         var tel = world.querySelector('.b-tile[data-id="' + drag.t.id + '"]'); if (tel) tel.classList.remove("b-toref");
         var unn = drag.over && nodeById(drag.over);
@@ -2046,7 +2051,8 @@
         } else if (unn && MULTI[unn.kind]) {            // a picture dropped on a window: it becomes a reference there, and goes back where it was
           drag.t.x = drag.x; drag.t.y = drag.y; if (tel) { tel.style.left = drag.x + "px"; tel.style.top = drag.y + "px"; }
           var mi = insOf(unn);
-          if (unn.mix && mi.length < 4 && mi.indexOf(drag.t.id) < 0 && drag.t.path) { snap(); unn.ins = mi.concat([drag.t.id]); save(); render(); }   // Mix: the next picture (@2…)
+          if (drag.zone === "ins") { if (mi.indexOf(drag.t.id) < 0) connect(unn, drag.t); else render(); }   // onto Pictures: the next @
+          else if (false) {}
           else if (!addRefTo(unn, drag.t)) render();
         } else save();
       } else if (drag && drag.moved) save();
