@@ -1,5 +1,10 @@
 # Vistiq Studio (test build)
 
+## 0.9.20
+- Settings: the update button shows a spinner and download progress while it checks, downloads and installs.
+- Board: Standard / Pro runs that can't start within 30 s are cancelled with a clear message (nothing charged).
+- Board windows: drag @1 / @2 to swap, move pictures between Pictures and References; letting go outside does nothing (no more accidental downloads); files dropped on Pictures connect as @n.
+
 ## 0.9.19
 - Board: generations keep their placeholders and progress after you leave and reopen a project; results that finish meanwhile land in the right project.
 - Close-ups keep the exact design of the part (no generic parts).
