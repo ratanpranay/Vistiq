@@ -2112,3 +2112,10 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 .b-deck .bd-ic button.on{color:#e0a200}
 .b-deck .bd-cap{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:#fff;font-size:13px;font-weight:600;z-index:60}
 .b-deck .bd-cap small{display:block;font-weight:400;font-size:11px;color:rgba(255,255,255,.65);margin-top:3px}
+
+.s-upd{position:relative}
+.s-upd .s-btn.s-uwork{margin-left:auto;flex:none!important;width:auto!important;display:inline-flex;align-items:center;gap:8px;opacity:1!important;cursor:default;background:#14161f;color:#fff}
+.s-upd .s-spin{display:inline-block!important;width:14px!important;height:14px!important;padding:0!important;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sSpin .8s linear infinite;flex:none}
+@keyframes sSpin{to{transform:rotate(360deg)}}
+.s-upd .s-ubar{display:block;position:absolute;left:16px;right:16px;bottom:5px;height:3px;border-radius:3px;background:#eceaf8;overflow:hidden}
+.s-upd .s-ubar span{display:block;height:100%;background:linear-gradient(90deg,#5b5bf0,#a06cf0);border-radius:3px;transition:width .4s}

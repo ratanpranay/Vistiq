@@ -3127,12 +3127,16 @@
     var u = S.update || {}, us = u.state;
     var upd = '<div class="s-upd"><div class="n"><b>Vistiq Studio ' + esc(S.version) + "</b><small>" +
       (us === "ready" ? "Version " + esc(u.latest) + " is ready." :
-       us === "downloading" ? "Downloading version " + esc(u.latest) + "…" :
+       us === "downloading" ? "Downloading version " + esc(u.latest) + (u.frac ? " · " + Math.round(u.frac * 100) + "%" : "…") :
+       us === "installing" ? "Installing version " + esc(u.latest) + "…" :
        us === "checking" ? "Checking for updates…" :
        us === "current" ? "Up to date." :
        us === "error" ? esc(u.message || "Couldn't check for updates.") : "Checks for updates by itself.") + "</small></div>" +
       (us === "ready" ? '<button type="button" class="s-btn p" data-su="restart">Restart to update</button>'
-                      : '<button type="button" class="s-btn" data-su="check"' + (us === "checking" || us === "downloading" ? " disabled" : "") + ">Check for updates</button>") +
+       : us === "checking" || us === "downloading" || us === "installing"     // Dec 2026: a working button while it fetches
+         ? '<button type="button" class="s-btn p s-uwork" disabled><span class="s-spin"></span>' + { checking: "Checking…", downloading: "Downloading" + (u.frac ? " " + Math.round(u.frac * 100) + "%" : "…"), installing: "Installing…" }[us] + "</button>"
+         : '<button type="button" class="s-btn" data-su="check">Check for updates</button>') +
+      (us === "downloading" || us === "installing" ? '<span class="s-ubar"><span style="width:' + (us === "installing" ? 100 : Math.round((u.frac || 0) * 100)) + '%"></span></span>' : "") +
       (S.restartMsg ? '<small class="s-miss">' + esc(S.restartMsg) + "</small>" : "") + "</div>";
     // Dec 2026: one page without scrolling. Four cards: on this computer (one download), your key,
     // Vistiq Plus, your folder. Everything detailed sits under "Details" of the first card.

@@ -103,7 +103,7 @@ class Updater:
         self._timer = None
 
     def info(self):
-        return {"current": self.version, "state": self.state, "latest": self.latest,
+        return {"current": self.version, "state": self.state, "latest": self.latest, "frac": getattr(self, "frac", 0),
                 "notes": self.notes, "url": self.url, "message": self.message}
 
     def _set(self, state, message=""):
@@ -162,8 +162,22 @@ class Updater:
 
     def _install(self, version, url):
         req = urllib.request.Request(url, headers={"User-Agent": "Vistiq"})
+        # Dec 2026: read in pieces so Settings can show how far the download is
+        buf, self.frac, last = io.BytesIO(), 0.0, 0.0
         with urllib.request.urlopen(req, timeout=120) as r:
-            blob = r.read()
+            total = int(r.headers.get("Content-Length") or 0)
+            while True:
+                chunk = r.read(256 * 1024)
+                if not chunk:
+                    break
+                buf.write(chunk)
+                if total:
+                    self.frac = min(0.99, buf.tell() / total)
+                    if self.frac - last >= 0.04:
+                        last = self.frac
+                        self.on_change(self.info())
+        blob = buf.getvalue()
+        self._set("installing")
         target = os.path.join(_home(), version)
         tmp = target + ".partial"
         shutil.rmtree(tmp, ignore_errors=True)
