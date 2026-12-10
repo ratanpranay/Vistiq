@@ -1218,8 +1218,13 @@ class Studio:
                 texts = [online.ENHANCE_TEXT]
             elif job.get("view"):
                 vw = job["view"]
-                t, _ = studio.view_words("exterior", "front-left", vw.get("yaw", 0), vw.get("pitch", 0), vw.get("dist", 0),
-                                         vw.get("lens", "normal"), target=vw.get("target"))
+                # Dec 2026: an inside point (driver / passenger / rear) is a cabin view, not an outside one
+                t, _ = studio.view_words("interior" if vw.get("cabin") else "exterior", "front", vw.get("yaw", 0), vw.get("pitch", 0),
+                                         float(vw.get("dist", 0) or 0), vw.get("lens", "normal"), vw.get("target"), "", vw.get("cabin"))
+                if vw.get("cabin"):
+                    # online can't tell where the camera is now, so no "turn N degrees": just where it goes
+                    t = re.sub(r"^Turn the camera \d+ degrees to the (left|right) and move it", "Put the camera", t)
+                    t = re.sub(r"^Turn the camera \d+ degrees to the (left|right)", "Point the camera", t)
                 texts = [t]
             elif job.get("light"):
                 texts = studio.light_texts(job["light"], "", n, start=int(time.time()) % 6, more=job.get("light_more") or "", fill=True)

@@ -2127,3 +2127,6 @@ body.vs-shell.vs-sub #vs-vmenu{top:50px!important;left:10px!important}
 .b-node.dropins{box-shadow:0 0 0 3px #6d5df5,0 10px 30px rgba(109,93,245,.25)!important}
 .b-node.dropins .bn-ins{outline:2px dashed #6d5df5;outline-offset:3px;border-radius:8px;flex-wrap:wrap}
 .b-node.dropins .bn-ins::after{content:"Drop to add as a picture (@)";flex-basis:100%;font-size:11px;font-weight:600;color:#5b4fe0}
+/* Dec 2026: the board's top bar stays above the pictures */
+.b-top{z-index:6}
+.b-title{background:rgba(247,248,251,.92);padding:4px 10px;border-radius:9px;backdrop-filter:blur(6px)}
