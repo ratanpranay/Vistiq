@@ -1526,7 +1526,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.keyboard.press("Escape");
     await p.keyboard.press("Control+g"); await p.waitForTimeout(100);
     check("Ctrl G puts the layer in a group", await p.evaluate(() => !!document.querySelector("#sk-panel .row.grp")), "");
-    check("layers footer: new, mask, fill/adjust, group, merge, delete", await p.evaluate(() => [...document.querySelectorAll("#sk-panel .ft [data-a]")].map((b) => b.dataset.a).join(",")) === "add,mask,adjm,group,merge,del", "");
+    check("layers footer: new, mask, fill/adjust, group, 3D model, merge, delete", await p.evaluate(() => [...document.querySelectorAll("#sk-panel .ft [data-a]")].map((b) => b.dataset.a).join(",")) === "add,mask,adjm,group,add3d,merge,del", "");
     check("editor: no page errors", !p.errors.length, p.errors.join("; "));
     await p.close();
   }

@@ -57,6 +57,7 @@ jobs:
           npx playwright install chromium
           node tests/ui/run.js
           node tests/ui/engine.js
+          node tests/ui/three.js
 
       - name: Package the app
         shell: pwsh

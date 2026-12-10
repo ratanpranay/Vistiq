@@ -112,6 +112,7 @@
     var sel = V().painter.canvas; if (sel) sel.style.zIndex = top;
     if (catcher) catcher.style.zIndex = top + 2;
     fit.style.background = doc.base.visible ? "" : "#fff";
+    if (window.VS3L) window.VS3L.refresh();
     scheduleSave();
   }
 
@@ -841,6 +842,8 @@
       if (e.button === 2) { e.preventDefault(); brushPop(e); return; }
       if (T.tool === "hand") return;
       e.preventDefault();
+      var A0 = active();
+      if (A0 && A0.three && /^(brush|erase|dodge|grad|shape|text)$/.test(T.tool)) { V().toast("This is the 3D layer: middle-drag turns the model. Add a layer (+) to paint on."); return; }
       var src = V().S.create.src;
       if (src && (src.live || src.frozen) && (T.tool === "brush" || T.tool === "erase" || T.tool === "tr")) { branch(); return; }
       if ((T.tool === "brush" && e.altKey) || T.tool === "pick") { setColor(sample.apply(null, point(e).map(Math.floor)), true); if (T.tool === "pick") setTool("brush"); return; }
@@ -1075,14 +1078,14 @@
         '<span class="g" data-a="drag" title="Drag to reorder">⋮⋮</span>' +
         '<button type="button" class="e" data-a="eye" title="Show / hide">' + ic(L.visible ? "eye" : "eyeoff", 15) + "</button>" +
         '<span class="t">' + th0 + (L.locked ? '<i class="lk">' + ic("lock", 10) + "</i>" : "") + "</span>" +
-        '<span class="n"><b data-a="name">' + V().esc(L.name) + "</b><small>" + Math.round(L.opacity * 100) + "% · " + (BLENDS.filter(function (x) { return x[0] === L.blend; })[0] || BLENDS[0])[1] + "</small>" +
+        '<span class="n"><b data-a="name">' + V().esc(L.name) + "</b><small>" + (L.three ? "3D · live · " : "") + Math.round(L.opacity * 100) + "% · " + (BLENDS.filter(function (x) { return x[0] === L.blend; })[0] || BLENDS[0])[1] + "</small>" +
         '<span class="op" data-a="op" title="Drag across to change opacity"><u style="width:' + L.opacity * 100 + '%"></u></span></span>' +
         '<button type="button" class="m" data-a="menu" title="More">' + ic("dots", 15) + "</button></div>";
     }
     el.innerHTML = '<div class="hd">' + ic("layers", 15) + "<span>Layers</span>" +
       '<button type="button" class="plus" data-a="add" title="New layer">+</button></div>' + rows +
       '<div class="ft"><button type="button" data-a="add" title="New layer (Ctrl Shift N)">' + ic("plus", 14) + '</button><button type="button" data-a="mask" title="Mask: hide this layer outside the selection">◧</button>' +
-      '<button type="button" data-a="adjm" title="Fill or adjustment layer">◐</button><button type="button" data-a="group" title="Group (Ctrl G)">▤</button>' +
+      '<button type="button" data-a="adjm" title="Fill or adjustment layer">◐</button><button type="button" data-a="group" title="Group (Ctrl G)">▤</button><button type="button" data-a="add3d" title="Add a 3D model (GLB, OBJ, FBX, STL)">3D</button>' +
       '<button type="button" data-a="merge" title="Merge down (Ctrl E)">⤓</button><button type="button" data-a="del" title="Delete layer (Del)">🗑</button></div>';
     el.classList.toggle("open", !T.folded || el.matches(":hover") || !!el.closest("#c-layers"));
     thumbs();
@@ -1102,6 +1105,7 @@
       if (act === "group") { groupActive(); return; }
       if (act === "adjm") { adjMenu(a); return; }
       if (act === "mask") { maskActive(); return; }
+      if (act === "add3d") { add3d(); return; }
       var grow = e.target.closest("[data-g]");
       if (grow) { var G = doc.groups[grow.getAttribute("data-g")];
         if (act === "geye") G.visible = G.visible === false; else if (act === "ungroup") { var gid = grow.getAttribute("data-g"); doc.layers.forEach(function (x) { if (x.group === gid) x.group = ""; }); delete doc.groups[gid]; }
@@ -1152,6 +1156,16 @@
         };
         document.addEventListener("pointermove", mv2); document.addEventListener("pointerup", up2);
       }
+    });
+  }
+  // Dec 2026: a 3D model as a live layer (drawn by layer3d.js)
+  function add3d() {
+    var api = V().api(); if (!api || !api.studio_model_pick) return;
+    api.studio_model_pick().then(function (r) {
+      if (!r) return;
+      var L = addLayer(doc, "3D · " + r.name); L.three = { model: r.path, name: r.name };
+      L.canvas.className = "sk-layer"; fit.appendChild(L.canvas); order(); panel();
+      if (window.VS3L) window.VS3L.attach(L);
     });
   }
   function groupActive() {
@@ -1272,7 +1286,7 @@
     }
     var data = { w: d.w, h: d.h, active: d.active, flat: flat, groups: d.groups || {},
       layers: d.layers.map(function (L) {
-        return { id: L.id, kind: L.kind, image: !!L.image, name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, locked: !!L.locked, group: L.group || "", adj: L.adj || null,
+        return { id: L.id, kind: L.kind, image: !!L.image, name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, locked: !!L.locked, group: L.group || "", adj: L.adj || null, three: L.three || null,
                  png: L.kind === "base" ? "" : (hasPaint(L) ? L.canvas.toDataURL("image/png") : "") };
       }) };
     a.studio_doc_save(d.src.path, data).then(function () { if (window.VSBoard && window.VSBoard.refreshThumb) window.VSBoard.refreshThumb(d.src.path); });
@@ -1287,7 +1301,7 @@
       data.layers.forEach(function (S) {
         if (S.kind === "base") { Object.assign(d.base, { visible: S.visible, opacity: S.opacity, blend: S.blend }); list.push(d.base); return; }
         var c = document.createElement("canvas"); c.width = d.w; c.height = d.h;
-        var L = { id: S.id, kind: "paint", image: !!S.image, name: S.name, canvas: c, visible: S.visible, opacity: S.opacity, blend: S.blend, locked: S.locked, group: S.group || "", adj: S.adj || null };
+        var L = { id: S.id, kind: "paint", image: !!S.image, name: S.name, canvas: c, visible: S.visible, opacity: S.opacity, blend: S.blend, locked: S.locked, group: S.group || "", adj: S.adj || null, three: S.three || null };
         list.push(L);
         if (S.png) { left++; var im = new Image(); im.onload = function () { c.getContext("2d").drawImage(im, 0, 0, d.w, d.h); if (--left === 0) done(); }; im.src = S.png; }
       });
@@ -1366,6 +1380,7 @@
     importedBrushes: function () { return Object.keys(TIPS).map(function (k) { return TIPS[k]; }); }, addTip: addTip, tipFromSelection: tipFromSelection,
     tipInfo: function (k) { return TIPS[k] || null; }, saveTips: saveTips, delTip: function (k) { delete TIPS[k]; saveTips(); if (T.brush === k) { T.brush = "sketch"; keep("brush", "sketch"); } },
     setBrush: function (k) { if (TIPS[k] && T.brush !== k) { T.sizes.brush = Math.max(2, Math.min(300, Math.round(TIPS[k].size))); keep("sizes", T.sizes); } T.brush = k; try { localStorage.setItem("sk.brush", JSON.stringify(k)); } catch (e) {} setTool("brush"); },
+    layerChanged: function () { thumbs(); },
     undo: undo, redo: redo, sample: function (x, y) { return sample(x, y); }
   };
 })();

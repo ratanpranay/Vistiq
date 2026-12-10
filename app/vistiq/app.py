@@ -856,7 +856,7 @@ class Api:
         d = self._doc_dir(path)
         try:
             layers = data.get("layers") or []
-            if not any(L.get("png") for L in layers) and not data.get("flat"):
+            if not any(L.get("png") or L.get("three") for L in layers) and not data.get("flat"):
                 shutil.rmtree(d, ignore_errors=True)
                 return True
             os.makedirs(d, exist_ok=True)
@@ -865,7 +865,7 @@ class Api:
                     os.remove(os.path.join(d, f))
             meta = {"path": path, "w": data.get("w"), "h": data.get("h"), "active": data.get("active"), "layers": []}
             for L in layers:
-                png, item = L.get("png") or "", {k: L.get(k) for k in ("id", "kind", "name", "visible", "opacity", "blend", "locked")}
+                png, item = L.get("png") or "", {k: L.get(k) for k in ("id", "kind", "name", "visible", "opacity", "blend", "locked", "three", "image", "group", "adj")}
                 if png:
                     item["file"] = "L_%s.png" % "".join(c for c in str(L.get("id")) if c.isalnum())
                     with open(os.path.join(d, item["file"]), "wb") as fh:
@@ -1159,6 +1159,26 @@ class Api:
         if ok:
             self._app.settings.set("ps_panel", True)
         return {"ok": ok, "message": msg}
+
+    # -- 3D models (Dec 2026): a live 3D layer, drawn in the window with three.js -----------------
+    def studio_model_pick(self):
+        """Pick a 3D file for a new 3D layer: Studio's copy of it, and its name."""
+        from . import model3d
+        picked = self._app.window.create_file_dialog(
+            webview.OPEN_DIALOG, allow_multiple=False,
+            file_types=("3D models (*.glb;*.gltf;*.obj;*.fbx;*.stl)", "All files (*.*)"))
+        if not picked or not model3d.is_model(picked[0]):
+            return None
+        m = model3d.keep(picked[0], self._app.studio.home_dir())
+        return {"path": m, "name": os.path.basename(m)}
+
+    def studio_model_read(self, path):
+        from . import model3d
+        try:
+            return model3d.read(path)
+        except Exception as exc:
+            log.warning("couldn't read the 3D model %s: %s", path, exc)
+            return ""
 
     def studio_save_layer(self, png, name=""):
         """One layer of a picture as its own PNG (for the board): saved with the sketches."""
@@ -1800,7 +1820,9 @@ def _on_drop(app):
         app.emit("dropped", {})
         if app.studio and app.drop_target and app.drop_target != "upscale":
             from . import studio
-            src = list(imaging.expand(paths))[:20 if app.drop_target == "board" else 2]     # the board takes many at once
+            from . import model3d
+            m3d = [p for p in paths if p and model3d.is_model(p)] if app.drop_target == "board" else []
+            src = (m3d + list(imaging.expand(paths)))[:20 if app.drop_target == "board" else 2]     # the board takes many at once
             if src:
                 token = "d%d" % int(time.time() * 1000)
                 # Dec 2026: tell the window first (it already shows the picture), then copy and read.
@@ -1809,7 +1831,15 @@ def _on_drop(app):
                 target = app.drop_target
 
                 def work():
-                    imgs = [studio.keep_copy(p, app.settings) for p in src]
+                    imgs = []
+                    for p in src:
+                        if p in m3d:        # a 3D file: a plain picture with the model as its live 3D layer
+                            try:
+                                imgs.append(model3d.new_scene(p, app.studio.home_dir(), data_dir()))
+                            except Exception as exc:
+                                log.warning("couldn't bring in the 3D model %s: %s", p, exc)
+                        else:
+                            imgs.append(studio.keep_copy(p, app.settings))
                     app.emit("studio-dropped", {"target": target, "token": token, "images": [_image_info(p) for p in imgs]})
                 threading.Thread(target=work, daemon=True).start()
             return
