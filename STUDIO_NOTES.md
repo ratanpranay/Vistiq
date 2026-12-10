@@ -1,5 +1,13 @@
 # Vistiq Studio (test build)
 
+## 0.9.24
+- Right panel: AI · Layers · Paths · Color · Brushes tabs. The AI tab has the whole height, laid out like the board's tool windows (references, presets, words, variations, model, engine); the button with its ▾ (Render / Relight / 3D view / Upscale), the cost and Export / Photoshop / 3D stay at the bottom.
+- References are numbered @2, @3… (@1 is the picture): type @ to pick one, e.g. "apply the CMF from @2". Relight takes references too.
+- Layers: clear icons with a word under each.
+- Board: a picture with layers (a 3D view, paint, results on top) is used as it looks, so Relight / Refine of a 3D tile works on the model's view, not the blank background.
+- 3D: .blend files (through Blender on your computer), drop a 3D file into Focus view, File › Import 3D model, loading bars (also on the board tile, and it keeps loading after you leave), trackpad: two-finger swipe turns, pinch zooms.
+- Mac: a zoomed-in picture no longer covers the right panel.
+
 ## 0.9.23
 - Board (Mac): pictures no longer show over ← Projects, the board name, the Photoshop bar or the tool bar.
 

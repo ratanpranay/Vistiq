@@ -1251,11 +1251,11 @@
       var p = S.create, b;
       if ((b = e.target.closest("[data-rx]"))) { p.refs.splice(+b.getAttribute("data-rx"), 1); render(); return; }
       if ((b = e.target.closest("[data-rn]"))) {
-        // "Ref 2" into the description, where the cursor is.
-        var ta = $("c-text"), t = "ref " + b.getAttribute("data-rn") + " ", a = ta.selectionStart || ta.value.length;
+        // "@2" into the words (Relight: its "Anything more"), where the cursor is.
+        var mo = $("vs-more"), ta = mo && mo.offsetParent ? mo : $("c-text"), t = "@" + b.getAttribute("data-rn") + " ", a = ta.selectionStart || ta.value.length;
         if (document.activeElement !== ta) a = ta.value.length;
         var pre = ta.value.slice(0, a), sp = pre && !/\s$/.test(pre) ? " " : "";
-        ta.value = pre + sp + t + ta.value.slice(a); p.text = ta.value; ta.focus();
+        ta.value = pre + sp + t + ta.value.slice(a); if (ta.id === "c-text") p.text = ta.value; ta.focus();
         ta.selectionStart = ta.selectionEnd = (pre + sp + t).length; renderWarn(); return;
       }
       if ((b = e.target.closest("[data-ru]"))) {
@@ -2265,12 +2265,40 @@
     return m ? m[1].toLowerCase() + m[2] : r.path;
   }
   function keyOfSrc(src) { return src ? (src.live ? "live" : src.path) : ""; }
+  // Dec 2026: type @ in the words: pick the picture (@1) or a reference (@2…), as on the board.
+  var atPop = null;
+  function atClose() { if (atPop) { atPop.remove(); atPop = null; } }
+  document.addEventListener("input", function (e) {
+    var ta = e.target; if (!ta || (ta.id !== "c-text" && ta.id !== "vs-more")) return;
+    var c = ta.selectionStart || 0; if (ta.value.charAt(c - 1) !== "@") { atClose(); return; }
+    var src = S.create.src, refs = (S.create.refs || []).filter(function (r) { return r && r.path; });
+    var items = [[1, src && src.preview, "the picture", "as you see it, with its layers"]].concat(refs.map(function (r, i) { return [i + 2, r.preview, "reference " + (i + 1), short(r.name || "")]; }));
+    atClose(); atPop = document.createElement("div"); atPop.className = "s-atpop";
+    atPop.innerHTML = items.map(function (x, i) { return '<button type="button" data-atn="' + x[0] + '"' + (i ? "" : ' class="on"') + '><img src="' + (x[1] || "") + '" alt=""><span><b>@' + x[0] + "</b> " + esc(x[2]) + "<small>" + esc(x[3]) + "</small></span></button>"; }).join("") +
+      (refs.length ? "" : '<p class="s-hint" style="margin:4px 8px">Add references to name them here (@2, @3…)</p>');
+    document.body.appendChild(atPop);
+    var r = ta.getBoundingClientRect(); atPop.style.left = r.left + "px"; atPop.style.top = Math.min(window.innerHeight - atPop.offsetHeight - 8, r.bottom + 4) + "px";
+    atPop.addEventListener("pointerdown", function (ev) {
+      var b = ev.target.closest("[data-atn]"); if (!b) return; ev.preventDefault();
+      var n = b.getAttribute("data-atn"), v = ta.value, k = ta.selectionStart;
+      ta.value = v.slice(0, k) + n + " " + v.slice(k); ta.selectionStart = ta.selectionEnd = k + n.length + 1;
+      ta.dispatchEvent(new Event("input", { bubbles: true })); atClose(); ta.focus();
+    });
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (!atPop) return;
+    var bs = [].slice.call(atPop.querySelectorAll("[data-atn]")), i = bs.findIndex(function (b) { return b.classList.contains("on"); });
+    if (e.key === "Escape") { atClose(); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (bs.length) { bs[i].classList.remove("on"); bs[(i + (e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length].classList.add("on"); } return; }
+    if (e.key === "Enter" || e.key === "Tab") { var on = atPop.querySelector(".on"); if (on) { e.preventDefault(); on.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); } }
+  }, true);
+  document.addEventListener("pointerdown", function (e) { if (atPop && !atPop.contains(e.target)) atClose(); }, true);
   // A word in the prompt that changes something locked: say so, with one click to unlock.
   function renderRefs() {
     var p = S.create, refs = p.refs || [], el = $("c-refs");
     var h = refs.map(function (r, i) {
       return '<div class="s-ref"><div class="s-rimg"><img src="' + r.preview + '" alt="" title="' + esc(r.name || "") + '">' +
-        '<button type="button" class="s-rn" data-rn="' + (i + 1) + '" title="Put \'ref ' + (i + 1) + '\' in the description">Ref ' + (i + 1) + "</button>" +
+        '<button type="button" class="s-rn" data-rn="' + (i + 2) + '" title="Put @' + (i + 2) + ' in the words, e.g. apply the CMF from @' + (i + 2) + '">@' + (i + 2) + "</button>" +
         '<button type="button" class="s-rx" data-rx="' + i + '" title="Remove">×</button></div>' +
         '<button type="button" class="s-ru" data-ru="' + i + '" title="' + RUSE[r.use][0] + '">' + RUSE[r.use][3] + "</button></div>";
     }).join("") + (refs.length < 6 ? '<button type="button" class="s-radd" data-radd="1"><span>+</span>' + (refs.length ? "Add" : "Add a reference") + "</button>" : "");
@@ -2283,7 +2311,7 @@
       dEl.innerHTML = refs.map(function (r, i) {
         if (!RPH[r.use]) return "";
         var need = r.use !== "materials";
-        return '<div class="s-rd"><div class="l"><b>Ref ' + (i + 1) + " · " + RUSE[r.use][3] + "</b>" +
+        return '<div class="s-rd"><div class="l"><b>@' + (i + 2) + " · " + RUSE[r.use][3] + "</b>" +
           (r.reading ? '<em class="busy">Reading the picture…</em>' : st.reader_ready ? '<button type="button" class="s-link" data-rr="' + i + '">Read again</button>'
             : need ? '<button type="button" class="s-link" data-rget="1">Let Studio read it</button>' : "") + "</div>" +
           '<textarea class="s-rdt" data-rd="' + i + '" rows="2" placeholder="' + esc(RPH[r.use]) + '"></textarea></div>';

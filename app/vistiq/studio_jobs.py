@@ -1105,6 +1105,18 @@ class Studio:
 
     # -- jobs ------------------------------------------------------------------------
 
+    def _as_seen(self, path):
+        """The picture as Focus view shows it (its kept layers, flattened), when it has layers; else itself."""
+        try:
+            from . import model3d
+            from .settings import data_dir
+            if not isinstance(path, str) or path.startswith("live://") or not os.path.isfile(path):
+                return path
+            flat = os.path.join(model3d.doc_dir(data_dir(), path), "flat.jpg")
+            return flat if os.path.isfile(flat) else path
+        except Exception:
+            return path
+
     def run(self, job):
         """job: {mode: create|reference, image, reference?, preset, text,
         keep, variations, mask?, blend, lora?, lora_strength, juice?,
@@ -1117,6 +1129,22 @@ class Studio:
         self._online = [t for t in getattr(self, "_online", []) if t.is_alive()]
         if is_online and len(self._online) >= 8:     # up to 8 online pictures at once (Dec 2026)
             return False
+        # Dec 2026: a picture with layers (a 3D view, paint, results laid on top) used from the board or as a
+        # reference: the tools get it as it looks, not the bare picture under the layers (a 3D tile's blank
+        # background made unrelated cars). Focus view sends its own layers, so not then.
+        if not job.get("layers"):
+            job = dict(job)
+            if job.get("image"):
+                seen = self._as_seen(job["image"])
+                if seen != job["image"] and not job.get("name"):
+                    job["name"] = os.path.basename(job["image"])        # results keep the picture's name, not "flat"
+                job["image"] = seen
+            if job.get("images"):
+                job["images"] = [self._as_seen(x) for x in job["images"]]
+            if job.get("reference"):
+                job["reference"] = self._as_seen(job["reference"])
+            if job.get("refs"):
+                job["refs"] = [dict(r, path=self._as_seen(r["path"])) if isinstance(r, dict) and r.get("path") else r for r in job["refs"]]
         if job.get("mask") == "ps-selection":
             # Taken together with the picture, so both are from the same moment.
             job["mask"] = self._ps_selection()
@@ -1127,6 +1155,9 @@ class Studio:
                 self.emit("studio-job", {"state": "error", "message": str(exc)})
                 return False
         from . import online
+        if job.get("engine") not in online.ENGINES and "@" in (job.get("text") or ""):
+            # Local reads one reference at a time: @1 is the design, any other @ the reference
+            job = dict(job, text=re.sub(r"@1\b", "the design", re.sub(r"@([2-9])\b", "the reference picture", job.get("text") or "")))
         if job.get("engine") in online.ENGINES:
             ost = online.status(self.settings)
             if not ost["on"]:
@@ -1252,11 +1283,14 @@ class Studio:
                 imgs = [original, mpic]
             else:
                 imgs = [work, original] if zoom_shot and box else [work]
+            base_n = len(imgs)
             for r in [r for r in (job.get("refs") or []) if r and r.get("path")][:8]:
                 try:
                     imgs.append(load_rgb(self.real_path(r["path"])))
                 except Exception:
                     pass
+            # Dec 2026: @1 is the picture worked on, @2… the references, as numbered in Focus view's panel
+            texts = [re.sub(r"@([1-9])\b", lambda m: "picture 1" if m.group(1) == "1" else "picture %d" % (base_n + int(m.group(1)) - 1), t) for t in texts]
             stem = os.path.splitext(os.path.basename(job.get("name") or src_path))[0]
             if stem.lower().startswith("vistiq_"):
                 stem = stem[7:]

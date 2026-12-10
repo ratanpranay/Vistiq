@@ -141,7 +141,9 @@
   function panelTabs() {
     var rail = document.querySelector("#p-create .s-rail"); if (!rail || rail.querySelector(".vs-tabs")) return;
     var t = document.createElement("div"); t.className = "vs-tabs";
-    t.innerHTML = '<button type="button" data-t="ai" class="vs-ai"><svg class="vs-aiic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="vsaig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e5b"/></linearGradient></defs><path d="M10 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6z" fill="url(#vsaig)"/><rect x="16.5" y="14.5" width="3.2" height="3.2" rx=".6" fill="#c084fc"/><rect x="19.4" y="18.6" width="2.4" height="2.4" rx=".5" fill="#f59e5b"/></svg>AI</button><button type="button" data-t="color">Color</button><button type="button" data-t="brushes">Brushes</button>';
+    t.innerHTML = '<button type="button" data-t="ai" class="vs-ai"><svg class="vs-aiic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="vsaig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e5b"/></linearGradient></defs><path d="M10 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6z" fill="url(#vsaig)"/><rect x="16.5" y="14.5" width="3.2" height="3.2" rx=".6" fill="#c084fc"/><rect x="19.4" y="18.6" width="2.4" height="2.4" rx=".5" fill="#f59e5b"/></svg>AI</button><button type="button" data-t="layers"><svg class="vs-tic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button>' +
+      '<button type="button" data-t="paths"><svg class="vs-tic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c4-1 5-12 9-12s3 9 7 8"/><rect x="2.5" y="17.5" width="3" height="3" fill="currentColor" stroke="none"/><rect x="18.5" y="13.5" width="3" height="3" fill="currentColor" stroke="none"/></svg>Paths</button>' +
+      '<button type="button" data-t="color">Color</button><button type="button" data-t="brushes">Brushes</button>';
     rail.insertBefore(t, rail.firstChild);
     var c = document.createElement("div"); c.className = "vs-tp"; c.id = "vs-color"; rail.insertBefore(c, t.nextSibling);
     var b = document.createElement("div"); b.className = "vs-tp"; b.id = "vs-brushes"; rail.insertBefore(b, c.nextSibling);
@@ -155,6 +157,8 @@
     rail.setAttribute("data-tab", tab);
     rail.querySelectorAll(".vs-tabs [data-t]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-t") === tab); });
     if (tab === "color") paintColor(); else if (tab === "brushes") paintBrushes();
+    // Dec 2026: Layers and Paths are tabs of their own (the AI tab gets the whole panel)
+    var lay = $("c-layers"), pth = $("vs-paths"); if (lay) lay.hidden = tab === "paths"; if (pth) pth.hidden = tab !== "paths";
   }
   // Color: saturation/value square, hue strip, hex.
   var HSV = [230, 0.55, 0.27];
@@ -256,11 +260,15 @@
     if (!body || !row || !refs) return;
     var cancel = $("c-cancel"), meta = $("c-meta");
     var md = document.createElement("div"); md.id = "vs-mode"; md.hidden = true;
-    refs.parentNode.insertBefore(md, refs.nextSibling);
-    if (eng) md.parentNode.insertBefore(eng, md.nextSibling);
-    var after = eng || md; after.parentNode.insertBefore(row, after.nextSibling);
-    if (cancel) row.parentNode.insertBefore(cancel, row.nextSibling);
-    if (meta) row.parentNode.insertBefore(meta, (cancel || row).nextSibling);
+    // Dec 2026, as the board's tool windows: references · presets · words · variations · model · engine;
+    // the button (with its ▾), the cost line and Export / Photoshop / 3D stay at the bottom.
+    var grow = body.querySelector(".s-grow"), opts = body.querySelector(".s-opts, #c-opts") || null, model = $("c-model"), foot = pc.querySelector(".s-rail-foot"), acts = pc.querySelector(".s-acts3");
+    body.insertBefore(refs, body.firstChild);
+    body.insertBefore(md, refs.nextSibling);
+    if (grow) body.insertBefore(grow, md.nextSibling);
+    if (model) body.appendChild(model);
+    if (eng) body.appendChild(eng);
+    if (foot) { foot.appendChild(row); if (cancel) foot.appendChild(cancel); if (meta) foot.appendChild(meta); if (acts) foot.appendChild(acts); }
     var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, 3D view, Upscale"; c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
     // Dec 2026: one split button for everything; in Relight / 3D view / Upscale its left part runs that tool
     var mr = document.createElement("button"); mr.type = "button"; mr.id = "vs-mrun"; mr.className = "s-go"; mr.hidden = true;
@@ -270,7 +278,9 @@
     var dd = document.createElement("div"); dd.id = "vs-modes"; dd.hidden = true; document.body.appendChild(dd);
     c.addEventListener("click", function (e) { e.stopPropagation(); if (!dd.hidden) { dd.hidden = true; return; }
       dd.innerHTML = MODES.map(function (m) { return '<button type="button" data-m="' + m[0] + '">' + m[1] + "</button>"; }).join("");
-      var r = row.getBoundingClientRect(); dd.style.left = r.left + "px"; dd.style.width = r.width + "px"; dd.style.top = r.bottom + 4 + "px"; dd.hidden = false; });
+      var r = row.getBoundingClientRect(); dd.style.left = r.left + "px"; dd.style.width = r.width + "px"; dd.hidden = false;
+      // Dec 2026: the button sits at the bottom of the panel now: open upward when there's no room below
+      var hh = dd.offsetHeight; dd.style.top = (r.bottom + 4 + hh > window.innerHeight - 8 ? r.top - 4 - hh : r.bottom + 4) + "px"; });
     dd.addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (!b) return; dd.hidden = true; pick(b.getAttribute("data-m")); });
     document.addEventListener("pointerdown", function (e) { if (!dd.hidden && !e.target.closest("#vs-modes") && !e.target.closest("#vs-caret")) dd.hidden = true; }, true);
     md.addEventListener("click", function (e) {
@@ -386,10 +396,10 @@
     var wrap = document.createElement("div"); wrap.id = "vs-lwrap";
     wrap.innerHTML = '<div class="vs-ltabs"><button type="button" data-lt="layers" class="on">Layers</button><button type="button" data-lt="paths">Paths</button></div><div id="vs-paths" hidden><p class="s-hint">Paths you draw with the pen (P) show here. Click one to make it the selection.</p></div>';
     rail.appendChild(sp); rail.appendChild(wrap); wrap.appendChild(lay);
-    var lh = +(localStorage.getItem("vs.lh") || 260); wrap.style.height = lh + "px";
+    sp.hidden = true; wrap.querySelector(".vs-ltabs").hidden = true;      // Dec 2026: Layers / Paths are tabs at the top now
     wrap.querySelector(".vs-ltabs").addEventListener("click", function (e) { var b = e.target.closest("[data-lt]"); if (!b) return; var pth = b.getAttribute("data-lt") === "paths";
       wrap.querySelectorAll("[data-lt]").forEach(function (x) { x.classList.toggle("on", x === b); }); $("vs-paths").hidden = !pth; lay.hidden = pth; });
-    drag(sp, function (dx, dy, st) { var h = Math.max(120, Math.min(window.innerHeight - 260, st - dy)); wrap.style.height = h + "px"; return h; }, function () { return wrap.offsetHeight; }, "vs.lh");
+
     var ed = document.createElement("div"); ed.id = "vs-redge"; ed.title = "Drag to make the panel wider or narrower"; rail.appendChild(ed);
     var rw = +(localStorage.getItem("vs.rw") || 0); if (rw) rail.style.width = rw + "px";
     drag(ed, function (dx, dy, st) { var w = Math.max(280, Math.min(560, st - dx)); rail.style.width = w + "px"; V().layout && V().layout(); return w; }, function () { return rail.offsetWidth; }, "vs.rw");

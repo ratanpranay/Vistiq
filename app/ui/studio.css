@@ -1789,7 +1789,7 @@ body.vs-nopanels .s-page.on{margin-left:0!important}
 .vs-br:hover{background:#f6f7fa}.vs-br.on{border-color:#d9d4fd;background:#f4f3ff}
 .vs-br svg{width:150px;height:22px}.vs-br path{fill:none;stroke:#1b1e2b;stroke-linecap:round}
 #p-create div:has(>#c-locks){display:none!important}
-#p-create .s-rail-body .s-gorow.vs-split{display:flex;gap:2px;margin-top:4px}
+#p-create .s-gorow.vs-split{display:flex;gap:2px;margin-top:4px}
 #p-create .vs-split .s-go{flex:1;border-top-right-radius:0;border-bottom-right-radius:0}
 #vs-caret{width:38px;border:0;border-radius:0 10px 10px 0;background:#5b4be6;color:#fff;font-size:13px;cursor:pointer}
 #vs-caret:hover{background:#4a3bd4}
@@ -1842,7 +1842,7 @@ body.vs-shell.vs-studio #p-create .sk-bar .sk-sw{margin-top:4px}
 body.vs-shell.vs-studio #p-create .sk-bar .sk-b{position:relative}
 body.vs-shell.vs-studio #p-create .sk-bar .sk-b .cv{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;margin:0;display:grid;place-items:center}
 body.vs-shell.vs-studio #p-create .sk-bar .sk-b .cv svg{width:9px;height:9px;transform:rotate(-45deg);stroke-width:2.4}
-#p-create .s-rail-body .s-gorow.vs-split{gap:0;background:var(--brand);border-radius:9px;overflow:visible;height:32px;align-items:stretch}
+#p-create .s-gorow.vs-split{gap:0;background:var(--brand);border-radius:9px;overflow:visible;height:32px;align-items:stretch}
 #p-create .vs-split .s-go{background:transparent;border-radius:0}
 #p-create .vs-split #vs-caret{width:40px;background:transparent;border-radius:0;position:relative;font-size:12px}
 #p-create .vs-split #vs-caret::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:rgba(255,255,255,.45)}
@@ -2164,3 +2164,45 @@ body.studio #c-stage{isolation:isolate;z-index:1;overflow:hidden}
 body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .b-tile .b-l3d{position:absolute;left:14px;right:14px;bottom:16px;background:rgba(255,255,255,.92);border-radius:9px;padding:7px 10px;box-shadow:0 2px 10px rgba(14,16,32,.12)}
 .b-tile .b-l3d small{display:block;font-size:11px;color:#4b5063;margin-bottom:5px}
+/* Dec 2026: right panel = AI · Layers · Paths · Color · Brushes. The AI tab has the whole height,
+   laid out like the board's tool windows with more room; the button, its cost and Export / Photoshop / 3D stay at the bottom. */
+.vs-tabs .vs-tic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;margin-right:5px;vertical-align:-2px}
+.s-rail[data-tab=ai] #vs-lwrap,.s-rail #vs-lsplit{display:none!important}
+.s-rail[data-tab=color]>#vs-lwrap,.s-rail[data-tab=brushes]>#vs-lwrap{display:none!important}
+.s-rail[data-tab=layers]>:not(.vs-tabs):not(#vs-lwrap):not(#vs-redge),.s-rail[data-tab=paths]>:not(.vs-tabs):not(#vs-lwrap):not(#vs-redge){display:none!important}
+.s-rail[data-tab=layers]>#vs-lwrap,.s-rail[data-tab=paths]>#vs-lwrap{display:flex!important;flex:1 1 auto;height:auto!important;min-height:0;padding:14px 12px 10px}
+#vs-lwrap #vs-paths{padding:6px 8px}
+/* relight on the board takes references: here too */
+.s-rail[data-mode=relight] #c-refs-w{display:block!important}
+/* breathing room */
+#p-create .s-rail-body{gap:22px!important;padding-top:18px!important}
+#p-create .s-rail-body #c-refs-w{order:0}
+#p-create .s-rail-foot{padding-top:12px;border-top:1px solid #eceef3;box-shadow:0 -6px 14px rgba(14,16,32,.04)}
+#p-create .s-rail-foot .s-acts3{margin-top:10px;margin-bottom:0}
+#p-create .s-rail-foot .s-meta{text-align:center}
+/* references numbered as in the words: @1 is the picture, @2… the references */
+#c-refs .s-ref{position:relative}
+#c-refs .s-atb{position:absolute;left:-4px;top:-6px;background:#6d5df5;color:#fff;font-size:10.5px;font-weight:700;border-radius:7px;padding:1px 5px;z-index:2;pointer-events:none}
+/* the @ picker */
+.s-atpop{position:fixed;z-index:9999;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(14,16,32,.18);padding:6px;min-width:220px}
+.s-atpop button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:6px 8px;border-radius:8px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.s-atpop button:hover,.s-atpop button.on{background:#f3f1ff}
+.s-atpop img{width:40px;height:28px;object-fit:cover;border-radius:5px;background:#eceef2}
+.s-atpop b{color:#6d5df5}.s-atpop small{color:#8a8fa3;display:block;font-size:11px}
+.vs-tabs{padding:0 6px!important;overflow-x:auto;scrollbar-width:none}
+.vs-tabs::-webkit-scrollbar{display:none}
+.vs-tabs button,.vs-tabs .vs-ai{display:inline-flex!important;align-items:center;gap:5px;white-space:nowrap;padding:12px 6px 10px!important;font-size:12px;flex:0 0 auto}
+.vs-tabs .vs-tic{margin:0!important}
+/* Layers tools: clear icons, a word under each */
+#sk-panel .ft{justify-content:space-between!important;padding:8px 4px 6px!important}
+#sk-panel .ft button{display:flex!important;flex-direction:column;align-items:center;gap:3px;width:auto!important;min-width:34px;height:auto!important;padding:4px 2px!important;font-size:9.5px!important;color:#6b7085!important;background:none!important;border:0}
+#sk-panel .ft button svg{width:17px;height:17px;fill:none;stroke:#3b4050;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sk-panel .ft button:hover svg{stroke:#6d5df5}
+/* the AI tab fills its height evenly: no scrolling when the window has room, a scroll only on small screens */
+#p-create .s-rail[data-tab=ai] .s-rail-body{display:flex!important;flex-direction:column;justify-content:space-evenly;gap:14px!important;overflow-y:auto}
+#p-create .s-rail[data-tab=ai] .s-rail-body>*{flex:0 0 auto;margin-top:0!important;margin-bottom:0!important}
+#p-create .s-rail-body .s-prompt{min-height:84px}
+#p-create .s-rail[data-tab=ai] .vs-chips{gap:6px}
+#p-create .s-rail[data-tab=ai] .vs-chips button{padding:6px 11px}
+#p-create .s-rail-body .s-prompt{min-height:72px}
+#p-create .s-rail-body .s-rdt{min-height:44px}

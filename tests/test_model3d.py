@@ -28,3 +28,19 @@ class Model3D(unittest.TestCase):
             pic2 = model3d.new_scene(src, home, data)
             self.assertNotEqual(pic, pic2)
             self.assertEqual(len([f for f in os.listdir(model3d.models_dir(home)) if f.endswith(".glb")]), 1)
+
+
+class AsSeen(unittest.TestCase):
+    def test_flat_used_when_layers_kept(self):
+        from unittest import mock
+        from vistiq import studio_jobs
+        with tempfile.TemporaryDirectory() as t:
+            pic = os.path.join(t, "scene.png")
+            open(pic, "wb").write(b"x")
+            with mock.patch("vistiq.settings.data_dir", lambda: t):
+                obj = studio_jobs.Studio.__new__(studio_jobs.Studio)
+                self.assertEqual(obj._as_seen(pic), pic)
+                d = model3d.doc_dir(t, pic); os.makedirs(d)
+                open(os.path.join(d, "flat.jpg"), "wb").write(b"y")
+                self.assertEqual(obj._as_seen(pic), os.path.join(d, "flat.jpg"))
+                self.assertEqual(obj._as_seen("live://x"), "live://x")

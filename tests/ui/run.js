@@ -628,7 +628,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.evaluate(() => { const S = window.VS.S.create; S.job = null; S.pending = 0; window.VS.render(); });
     await p.waitForTimeout(100);
     // Layers: add one, hide it.
-    await p.hover("#sk-panel"); await p.waitForTimeout(200);
+    await p.click('#p-create .vs-tabs [data-t="layers"]').catch(() => {}); await p.hover("#sk-panel"); await p.waitForTimeout(200);
     const n0 = await p.evaluate(() => window.VSSketch._state().doc.layers.length);
     await p.click("#sk-panel .ft [data-a=add]"); await p.waitForTimeout(100);
     check("+ Layer adds a layer", await p.evaluate(() => window.VSSketch._state().doc.layers.length) === n0 + 1, "");
@@ -713,7 +713,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     // Merge down.
     const n0 = (await doc()).length;
     await p.evaluate(() => { const d = window.VSSketch._state().doc; d.active = d.layers[d.layers.length - 1].id; });
-    await p.hover("#sk-panel"); await p.waitForTimeout(150);
+    await p.click('#p-create .vs-tabs [data-t="layers"]').catch(() => {}); await p.hover("#sk-panel"); await p.waitForTimeout(150);
     await p.evaluate(() => document.querySelector("#sk-panel .ft [data-a=merge]").click()); await p.waitForTimeout(80);
     check("Merge down joins two layers", (await doc()).length === n0 - 1, JSON.stringify(await doc()));
     check("no page errors while sketching", p.errors.length === 0, p.errors.join(" | "));
@@ -979,8 +979,8 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click("#c-refs [data-ru='1']"); await p.waitForTimeout(100);
     await p.click(".s-pop [data-p=light]"); await p.waitForTimeout(100);
     check("the menu changes what a reference gives", await p.evaluate(() => window.VS.S.create.refs[1].use) === "light", "");
-    await p.click("#c-refs [data-rn='2']"); await p.waitForTimeout(50);
-    check("clicking Ref 2 puts it in the description", /ref 2/.test(await p.evaluate(() => document.getElementById("c-text").value)), "");
+    await p.click("#c-refs [data-rn='3']"); await p.waitForTimeout(50);
+    check("clicking @3 (the second reference) puts it in the description", /@3/.test(await p.evaluate(() => document.getElementById("c-text").value)), "");
     await p.evaluate(() => { window.__job = null; window.pywebview.api.studio_run = (j) => { window.__job = j; return Promise.resolve("j8"); }; window.VS.S.status = Object.assign(window.VS.S.status || {}, { create_ready: true }); });
     await p.click("#c-go"); await p.waitForTimeout(100);
     const j = await p.evaluate(() => window.__job);
@@ -1296,7 +1296,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     const fb = await p.locator("#c-view .s-fit").boundingBox(), at = (u, v) => [fb.x + fb.width * u, fb.y + fb.height * v];
     await p.keyboard.press("b");
     await p.mouse.move(...at(0.3, 0.5)); await p.mouse.down(); await p.mouse.move(...at(0.6, 0.5), { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(100);
-    await p.hover("#sk-panel"); await p.waitForTimeout(200);
+    await p.click('#p-create .vs-tabs [data-t="layers"]').catch(() => {}); await p.hover("#sk-panel"); await p.waitForTimeout(200);
     await p.click("#sk-panel .row.on", { button: "right" }); await p.waitForTimeout(150);
     check("layer right-click shows Send to board", await p.isVisible('[data-p="board"]'), "no menu");
     await p.click('[data-p="board"]'); await p.waitForTimeout(200);
@@ -1510,13 +1510,13 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("Layer menu drops down under its name", await p.evaluate(() => { const d = document.getElementById("vs-dd"), m = document.querySelector('[data-menu="Layer"]').getBoundingClientRect(); return !d.hidden && d.getBoundingClientRect().top >= m.bottom; }), "");
     await p.keyboard.press("Escape"); await p.mouse.click(600, 790);
     await p.click("#vs-caret"); await p.waitForTimeout(100);
-    check("AI ▾ drops DOWN with four choices", await p.evaluate(() => { const d = document.getElementById("vs-modes"), r = document.querySelector(".vs-split").getBoundingClientRect(); return !d.hidden && d.getBoundingClientRect().top >= r.bottom && d.querySelectorAll("[data-m]").length === 4; }), "");
+    check("AI ▾ opens next to the button, on screen, with four choices", await p.evaluate(() => { const d = document.getElementById("vs-modes"), r = document.querySelector(".vs-split").getBoundingClientRect(), q = d.getBoundingClientRect(); return !d.hidden && (q.top >= r.bottom || q.bottom <= r.top) && q.top >= 0 && q.bottom <= innerHeight && d.querySelectorAll("[data-m]").length === 4; }), "");
     await p.click('#vs-modes [data-m="upscale"]');
     check("Upscale mode switches the panel and the button says Upscale", await p.evaluate(() => document.querySelector("#p-create .s-rail").getAttribute("data-mode") === "upscale"), "");
     await p.click("#vs-caret"); await p.waitForTimeout(100); await p.click(`#vs-modes [data-m="words"]`);
     check("‹ goes back to the words", await p.evaluate(() => !document.querySelector("#p-create .s-rail").getAttribute("data-mode")), "");
     check("left tools: crop, gradient, dodge, text, shapes, zoom", await p.evaluate(() => ["crop", "grad", "dodge", "text", "shape", "zoom"].every((k) => document.querySelector('#sk-bar [data-k="' + k + '"]'))), "");
-    await p.click('#sk-panel .ft [data-a="add"]');
+    await p.click('#p-create .vs-tabs [data-t="layers"]').catch(() => {}); await p.click('#sk-panel .ft [data-a="add"]');
     const fb = await p.evaluate(() => { const r = document.querySelector("#c-view .s-fit").getBoundingClientRect(); return [r.x, r.y]; });
     await p.mouse.move(fb[0] + 200, fb[1] + 200); await p.mouse.down(); await p.mouse.move(fb[0] + 400, fb[1] + 300, { steps: 8 }); await p.mouse.up();
     await p.keyboard.press("Control+t"); await p.waitForTimeout(100);

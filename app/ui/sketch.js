@@ -1088,9 +1088,14 @@
     }
     el.innerHTML = '<div class="hd">' + ic("layers", 15) + "<span>Layers</span>" +
       '<button type="button" class="plus" data-a="add" title="New layer">+</button></div>' + rows +
-      '<div class="ft"><button type="button" data-a="add" title="New layer (Ctrl Shift N)">' + ic("plus", 14) + '</button><button type="button" data-a="mask" title="Mask: hide this layer outside the selection">◧</button>' +
-      '<button type="button" data-a="adjm" title="Fill or adjustment layer">◐</button><button type="button" data-a="group" title="Group (Ctrl G)">▤</button><button type="button" data-a="add3d" title="Add a 3D model (GLB, OBJ, FBX, STL)">3D</button>' +
-      '<button type="button" data-a="merge" title="Merge down (Ctrl E)">⤓</button><button type="button" data-a="del" title="Delete layer (Del)">🗑</button></div>';
+      '<div class="ft">' + [["add", "New layer (Ctrl Shift N)", "New", '<path d="M12 5v14M5 12h14"/>'],
+        ["mask", "Mask: hide this layer outside the selection", "Mask", '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5" fill="#3b4050"/>'],
+        ["adjm", "Fill or adjustment layer", "Adjust", '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="#3b4050"/>'],
+        ["group", "Group (Ctrl G)", "Group", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+        ["add3d", "Add a 3D model (GLB, FBX, OBJ, STL, Blend)", "3D", '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'],
+        ["merge", "Merge down (Ctrl E)", "Merge", '<path d="M12 4v10M8 10l4 4 4-4"/><path d="M5 19h14"/>'],
+        ["del", "Delete layer (Del)", "Delete", '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>']].map(function (b) {
+          return '<button type="button" data-a="' + b[0] + '" title="' + b[1] + '"><svg viewBox="0 0 24 24">' + b[3] + "</svg>" + b[2] + "</button>"; }).join("") + "</div>";
     el.classList.toggle("open", !T.folded || el.matches(":hover") || !!el.closest("#c-layers"));
     thumbs();
     if (!el._w) wirePanel(el);

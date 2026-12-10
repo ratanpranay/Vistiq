@@ -41,7 +41,7 @@ const S = (p, f) => p.evaluate(f);
   for (const file of ["car.obj", "cube.glb"]) {
     const p = await focus(browser, file);
     check(file + ": Focus view has the picture", await S(p, () => !!document.querySelector("#c-view .sk-base")), "");
-    await p.click('#sk-panel [data-a="add3d"]'); await p.waitForTimeout(2500);
+    await p.click('#p-create .vs-tabs [data-t="layers"]'); await p.click('#sk-panel [data-a="add3d"]'); await p.waitForTimeout(2500);
     const st = await S(p, () => { const s = window.VSSketch._state(), d = s.doc, L = d.layers.find((x) => x.three);
       if (!L) return null; const x = L.canvas.getContext("2d").getImageData(0, 0, L.canvas.width, L.canvas.height).data; let n = 0; for (let i = 3; i < x.length; i += 400) if (x[i] > 10) n++;
       return { id: L.id, active: d.active === L.id, painted: n, m: !!(window.VS3L._m[L.id] || {}).ready, err: (window.VS3L._m[L.id] || {}).err || "" }; });
