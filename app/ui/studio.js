@@ -11,6 +11,7 @@
   function short(n) { return String(n || "").replace(/^Vistiq_/, "").replace(/\.(png|jpe?g|webp)$/i, ""); }
 
   var ICON = {
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
     chev: '<path d="M6 15l6-6 6 6"/>',
     sort: '<path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -2962,7 +2963,8 @@
       if (own) {
         var bal = o.balance, left = bal != null ? bal : 0, by = u.by || {};
         var row = function (k, lab) { var b = by[k] || { n: 0, usd: 0 }; return "<tr><td>" + lab + "</td><td>" + b.n + "</td><td>" + money(b.usd) + "</td></tr>"; };
-        h += '<div class="su-hd"><b>Making images</b><span class="su-tag">Own key</span><small>this month</small></div>' +
+        h += '<div class="su-hd"><b>Making images</b><span class="su-tag">Own key</span>' +
+          (o.has_mu ? '<button type="button" class="su-ref' + (S.balBusy ? " busy" : "") + '" data-us="ref" title="Check the balance now">' + svg("refresh") + "</button>" : "") + "<small>this month</small></div>" +
           (bal != null
             ? '<div class="su-row"><span><b>' + money(bal) + '</b> left on your MuAPI account</span><span>' + money(u.usd) + " used this month</span></div>" +
               '<div class="su-tiles"><div><small>≈ Standard 1K</small><b>' + Math.floor(left / st.usd["1K"]) + '</b></div><div><small>≈ Standard 2K</small><b>' + Math.floor(left / st.usd["2K"]) +
@@ -2992,6 +2994,13 @@
     }
     if (a === "bill") { var u = (S.status && S.status.online && S.status.online.balance != null) ? "https://muapi.ai" : "https://aistudio.google.com/usage"; if (api() && api().open_url) api().open_url(u); else window.open(u); return; }
     if (a === "settings") { S.usageOpen = false; usageRender(); go("settings"); return; }
+    if (a === "ref" && api() && api().studio_balance_refresh && !S.balBusy) {     // Dec 2026: right after a top-up
+      S.balBusy = true; usageRender();
+      api().studio_balance_refresh().then(function (v) {
+        S.balBusy = false; if (v != null && S.status && S.status.online) S.status.online.balance = v; usageRender();
+        if (v == null) toast("Couldn't reach MuAPI just now");
+      });
+    }
   }
   document.addEventListener("change", function (e) {
     var t = e.target; if (!t.matches || !t.matches('#s-usage [data-us="lim"]')) return;

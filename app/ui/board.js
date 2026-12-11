@@ -226,6 +226,9 @@
   function linksSVG() {
     var d = "";
     B.tiles.forEach(function (t) {
+      // Dec 2026 (11th): no dashed lines from a picture to what was made from it, wherever it was made
+      // (Focus view / Create results drew them again). Only tool windows have lines, to their pictures.
+      return;
       if (t.via || t.inStack) return;      // pictures a tool window made: no line out of the window (Nov 30 2026: confusing once its inputs change)
       var p = t.from && byId(t.from); if (!p || (p.kind === "live" && !liveInWorld())) return;
       var x1 = p.x + tileW(p), y1 = p.y + tileH(p) / 2, x2 = t.x, y2 = t.y + tileH(t) / 2, mx = (x1 + x2) / 2;
@@ -728,9 +731,16 @@
     var a = insOf(n);
     if (n.kind === "animate") {
       if (a.indexOf(t.id) >= 0) return;
-      snap(); n.ins = a.length >= 2 ? [a[0], t.id] : a.concat([t.id]); n.from = n.ins[0];
-      if (n.ins.length > 1) n.amode = "se";
-      VS().toast(n.ins.length > 1 ? "Connected as the end frame" : "Connected as the start frame");
+      // Dec 2026 (11th): Standard takes Start + End; Pro Start + keyframes + End (up to 10); references up to 5.
+      // A new picture becomes the End (the old End moves in as a keyframe on Pro).
+      var o = vopts(), refs = amode(n) === "refs", pro = n.aeng === "pro";
+      var cap = refs ? (o.max_refs || 5) : (pro ? 10 : 2);
+      snap();
+      if (a.length < cap) n.ins = a.concat([t.id]);
+      else if (!refs && !pro) n.ins = [a[0], t.id];
+      else { VS().toast(refs ? "Five reference pictures at most: disconnect one first (×)" : "Ten frames at most: disconnect one first (×)"); return; }
+      n.from = n.ins[0];
+      VS().toast(refs ? "Added as @" + n.ins.length : n.ins.length === 1 ? "Connected as the start frame" : pro && n.ins.length > 2 ? "Added as the new end frame (the old end is now a keyframe)" : "Connected as the end frame");
     }
     else if (!MULTI[n.kind]) { snap(); n.ins = [t.id]; n.from = t.id; }
     else if (a.indexOf(t.id) >= 0) { VS().toast("That picture is already in this window (@" + (a.indexOf(t.id) + 1) + ")"); return; }
@@ -901,7 +911,7 @@
   // Animate (Dec 2026): a picture, or a start and an end picture, to a short video. Online only (MuAPI).
   var VMODELS = null, VKEY = false, ANIMS = {};
   function vinfo() {
-    if (VMODELS === null) { VMODELS = []; call("studio_video_info").then(function (r) { if (r) { VMODELS = r.models || []; VKEY = !!r.key; renderNodes(); } }); }
+    if (VMODELS === null) { VMODELS = []; call("studio_video_info").then(function (r) { if (r) { VMODELS = r.models || []; VKEY = !!r.key; VINFO = r; renderNodes(); } }); }
     return VMODELS;
   }
   function animModel(n) {
@@ -911,50 +921,73 @@
     if (se && insOf(n).length > 1 && list.some(function (m) { return m.end; })) list = list.filter(function (m) { return m.end; });
     return list.filter(function (m) { return m.id === n.amodel; })[0] || list[0] || null;
   }
+  // Dec 2026 (11th): Standard and Pro, no model names. Frames: Standard = Start (→ End); Pro = Start
+  // (→ keyframes) → End, as many as the length allows. Or From reference images: up to 5 pictures + words.
+  // Every picture is a connected picture of the window, in order (the last of 2+ is the End).
+  function vopts() { var r = VINFO && VINFO.opts; return r || { res: ["480p", "720p", "1080p"], durations: [5, 10, 15], max_refs: 5, max_frames: { "5": 6, "10": 10, "15": 10 },
+    usd_s: { standard: { "480p": 0.17, "720p": 0.34, "1080p": 0.85 }, pro: { "480p": 0.157, "720p": 0.157, "1080p": 0.235 } } }; }
+  function amode(n) { return n.amode === "refs" ? "refs" : "se"; }
+  var VINFO = null;
   function animHTML(n) {
-    var ins = insOf(n), se = (n.amode || (ins.length > 1 ? "se" : "p")) === "se", m = animModel(n), eng = n.aeng || "standard";
-    var fr = function (id, lab) { var t = id && byId(id), th = t && thumbOf(t.path);
-      return '<div class="ba-fr' + (t ? " on" : "") + '" data-afr="' + (lab === "End" ? 1 : 0) + '"' + (t ? ' draggable="true"' : "") + '>' + (th ? '<img src="' + th + '" alt="" draggable="false">' : "<span>" + (lab === "End" ? "＋ end frame<br><small>drop a picture here</small>" : "＋") + "</span>") +
+    vinfo();
+    var ins = insOf(n), mode = amode(n), eng = n.aeng === "pro" ? "pro" : "standard", o = vopts();
+    var dur = o.durations.indexOf(n.dur) >= 0 ? n.dur : 5, res = o.res.indexOf(n.ares) >= 0 ? n.ares : "720p";
+    var maxF = eng === "pro" ? (o.max_frames[String(dur)] || 6) : 2, maxR = o.max_refs || 5;
+    var fr = function (id, lab, i) { var t = id && byId(id), th = t && thumbOf(t.path);
+      return '<div class="ba-fr' + (t ? " on" : "") + '" data-afr="' + i + '"' + (t ? ' draggable="true"' : "") + '>' + (th ? '<img src="' + th + '" alt="" draggable="false">' : "<span>＋<br><small>drop a picture</small></span>") +
         "<em>" + lab + "</em>" + (t ? '<button type="button" data-nin="' + id + '" title="Disconnect">×</button>' : "") + "</div>"; };
-    var h = seg("nam", [["se", "Start → End"], ["p", "From a prompt"]], se ? "se" : "p");
-    h += '<div class="ba-frs">' + fr(ins[0], "Start") + (se ? '<button type="button" class="ba-swap" data-nswap title="Swap start and end">⇄</button>' + fr(ins[1], "End") : "") + "</div>";
-    h += ntArea(n, 2, se ? "The motion between them, e.g. slow push-in as the sun sets" : "Describe the video, e.g. slow orbit round the seats, soft daylight");
-    h += '<div class="bn-col"><span class="bn-lab">Duration</span>' + seg("nad", [[5, "5 s"], [10, "10 s"]], n.dur || 5) + "</div>";
+    var h = seg("nam", [["se", "Frames"], ["refs", "From reference images"]], mode);
+    if (mode === "se") {
+      var fs = ins.slice(0, maxF), cells = fs.map(function (id, i) { return fr(id, i === 0 ? "Start" : (i === fs.length - 1 ? "End" : "Key " + i), i); });
+      if (fs.length < maxF) cells.push(fr(null, fs.length === 0 ? "Start" : (eng === "pro" && fs.length >= 2 ? "Key / End" : "End"), fs.length));
+      h += '<div class="ba-frs' + (cells.length > 2 ? " many" : "") + '">' + cells.join(fs.length === 2 && cells.length === 2 ? '<button type="button" class="ba-swap" data-nswap title="Swap start and end">⇄</button>' : "") + "</div>";
+      h += '<div class="bn-est">' + (eng === "pro" ? "Start only, Start → End, or Start → keyframes → End (up to " + maxF + " pictures at " + dur + " s). Drop pictures to add; the last is the End." :
+        "Start only, or Start → End.") + "</div>";
+      if (ins.length > maxF) h += '<div class="bn-est">' + (ins.length - maxF) + " more picture" + (ins.length - maxF > 1 ? "s aren't" : " isn't") + " used at this length</div>";
+      h += ntArea(n, 2, ins.length > 1 ? "The motion between them, e.g. slow push-in as the parts come together" : "The motion, e.g. slow orbit round the bike, soft daylight");
+    } else {
+      var rs = ins.slice(0, maxR);
+      h += '<div class="ba-frs many">' + rs.map(function (id, i) { return fr(id, "@" + (i + 1), i); }).join("") + (rs.length < maxR ? fr(null, "@" + (rs.length + 1), rs.length) : "") + "</div>";
+      h += ntArea(n, 2, "Describe the video; name pictures with @, e.g. the shoe in @1 walks down the street in @2");
+    }
+    h += '<div class="bn-col"><span class="bn-lab">Resolution' + (eng === "pro" && res === "480p" ? " <small>Pro makes 720p at least</small>" : "") + "</span>" + seg("nres", o.res.map(function (r) { return [r, r]; }), res) + "</div>";
+    h += '<div class="bn-col"><span class="bn-lab">Duration</span>' + seg("nad", o.durations.map(function (d) { return [d, d + " s"]; }), dur) + "</div>";
     h += '<div class="bn-col"><span class="bn-lab">Aspect</span>' + seg("nar", [["", "Auto"], ["16:9", "16:9"], ["9:16", "9:16"], ["1:1", "1:1"]], n.aspect || "") + "</div>";
+    h += '<div class="bn-row"><span>Sound</span>' + seg("nas", [["0", "Off"], ["1", "On"]], n.sound ? "1" : "0") + "</div>";
     h += '<div class="bn-eng"><span class="bn-lab">Engine <small>video runs online</small></span><div class="bn-engs">' +
-      [["standard", "Standard"], ["pro", "Pro"]].map(function (e) { return '<button type="button" data-nae="' + e[0] + '"' + (eng === e[0] ? ' class="on"' : "") + "><b>" + e[1] + "</b><small>" +
-        (vinfo().filter(function (x) { return x.engine === e[0]; }).map(function (x) { return x.label.split(" ")[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" · ") || "…") + "</small></button>"; }).join("") + "</div></div>";
-    var ml = vinfo().filter(function (x) { return x.engine === eng; });
-    if (se && ins.length > 1 && ml.some(function (x) { return x.end; })) ml = ml.filter(function (x) { return x.end; });       // Start → End: only models that use the end picture
-    h += '<div class="bn-col"><span class="bn-lab">Model</span><select class="ba-sel" data-nmodel>' + ml.map(function (x) {
-      return '<option value="' + x.id + '"' + (m && m.id === x.id ? " selected" : "") + ">" + esc(x.label) + (x.end ? "" : " · no end frame") + "</option>"; }).join("") + "</select></div>";
-    var rl = (m && m.res) || [], rsel = rl.indexOf(n.ares) >= 0 ? n.ares : (rl.indexOf("720p") >= 0 ? "720p" : rl[0]);
-    h += '<div class="bn-col"><span class="bn-lab">Resolution <small>' + (rl.length ? "lower is cheaper and faster" : "set by this model") + "</small></span>" +
-      (rl.length ? seg("nres", rl.map(function (r) { return [r, r]; }), rsel) : '<span class="bn-seg"><button type="button" class="on" disabled>1080p</button></span>') + "</div>";
-    if (m && m.sound) h += '<div class="bn-row"><span>Sound</span>' + seg("nas", [["0", "Off"], ["1", "On"]], n.sound ? "1" : "0") + "</div>";
-    if (se && m && !m.end) h += '<div class="bn-est">' + esc(m.label) + " doesn't use an end frame: the start picture is used</div>";
+      [["standard", "Standard", "Start → End"], ["pro", "Pro", "Keyframes"]].map(function (e) { return '<button type="button" data-nae="' + e[0] + '"' + (eng === e[0] ? ' class="on"' : "") + "><b>" + e[1] + "</b><small>" + e[2] + "</small></button>"; }).join("") + "</div></div>";
     if (!VKEY) h += '<button type="button" class="ba-key" data-nkey>Add your MuAPI key in Settings to animate</button>';
     var a = ANIMS[n.id];
     if (a && a.state === "run") h += '<div class="bn-prog"><i style="width:' + Math.round((a.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(a.message || "Working") + "</div>";
     else if (a && a.state === "error") h += '<div class="bn-err">' + esc(a.message) + "</div>";
-    else if (m) h += '<div class="bn-est">' + (eng === "pro" ? "Pro" : "Standard") + " · " + (n.dur || 5) + " s · " + (rsel || "1080p") + " · about $" + (m.usd5 * (n.dur || 5) / 5 * ({ "480p": 0.5, "720p": 1, "1080p": 2 }[rsel] || 1)).toFixed(2) + " · 1–3 min</div>";
+    else {
+      var r2 = eng === "pro" && res === "480p" ? "720p" : res, usd = ((o.usd_s[eng] || {})[r2] || 0.34) * dur;
+      h += '<div class="bn-est">' + (eng === "pro" ? "Pro" : "Standard") + " · " + dur + " s · " + r2 + " · about $" + usd.toFixed(2) + " · " + (dur > 5 ? "2–6" : "1–3") + " min</div>";
+    }
     return h;
   }
   function animRun(n) {
-    var ins = insOf(n), s0 = byId(ins[0]), se = (n.amode || (ins.length > 1 ? "se" : "p")) === "se", e0 = se ? byId(ins[1]) : null, m = animModel(n);
+    var ins = insOf(n), mode = amode(n), eng = n.aeng === "pro" ? "pro" : "standard", o = vopts();
+    var dur = o.durations.indexOf(n.dur) >= 0 ? n.dur : 5, res = o.res.indexOf(n.ares) >= 0 ? n.ares : "720p";
     if (!VKEY) { VS().toast("Add your MuAPI key in Settings first"); return; }
-    if (!s0 || !s0.path) { VS().toast("Connect a picture first"); return; }
-    if (!m) { VS().toast("No video model"); return; }
-    if (se && e0 && !m.end) e0 = null;       // this model takes the start picture only
-    var id = n.id + "_" + Date.now().toString(36);
+    var pics = ins.map(byId).filter(function (t) { return t && t.path; });
+    if (!pics.length) { VS().toast(mode === "refs" ? "Add a reference picture first" : "Connect a start picture first"); return; }
+    var spec = { engine: eng, mode: mode === "refs" ? "refs" : "frames", text: n.text || "", resolution: res, duration: dur, aspect: n.aspect || "", sound: !!n.sound };
+    if (mode === "refs") spec.refs = pics.slice(0, o.max_refs || 5).map(function (t) { return t.path; });
+    else {
+      var maxF = eng === "pro" ? (o.max_frames[String(dur)] || 6) : 2, fs = pics.slice(0, maxF);
+      spec.start = fs[0].path; if (fs.length > 1) spec.end = fs[fs.length - 1].path;
+      spec.keys = fs.slice(1, -1).map(function (t) { return t.path; });
+    }
+    var s0 = pics[0], id = n.id + "_" + Date.now().toString(36);
+    spec.id = id;
     ANIMS[n.id] = { state: "run", frac: 0.02, message: "Starting", job: id }; ANIMS[id] = n.id;
-    // the tile where the video will land, right of the window, under its earlier results
     var ar = (n.aspect || "").split(":"), vw = s0.w || 1600, vh = ar.length === 2 ? Math.round(vw * ar[1] / ar[0]) : (s0.h || 900);
-    var ph = { id: "vw" + id, kind: "upload", vwait: true, name: "Video · " + (n.dur || 5) + " s", w: vw, h: vh, thumb: thumbOf(s0.path), frac: 0.02, made: Date.now() };
+    var ph = { id: "vw" + id, kind: "upload", vwait: true, name: "Video · " + dur + " s", w: vw, h: vh, thumb: thumbOf(s0.path), frac: 0.02, made: Date.now() };
     var done = B.tiles.filter(function (k) { return k.via === n.id || (k.vwait && k.vnode === n.id); }).length, sw = tileW(ph), sh = tileH(ph);
     ph.vnode = n.id; ph.x = n.x + NODE_W + 70 + (done % 4) * (sw + 30); ph.y = n.y + Math.floor(done / 4) * (sh + 30);     // rows of 4, like pictures
     B.tiles.push(ph); ANIMS[id + "_tile"] = ph.id; VJOBS[id] = { pid: P.id, nid: n.id, ph: ph }; lastHTML = null; render();
-    call("studio_animate", { id: id, start: s0.path, end: e0 && e0.path, text: n.text || "", model: m.id, resolution: (m.res || []).indexOf(n.ares) >= 0 ? n.ares : "", duration: n.dur || 5, aspect: n.aspect || "", sound: !!n.sound }).then(function (r) {
+    call("studio_animate", spec).then(function (r) {
       if (!r || !r.ok) { delete VJOBS[id]; ANIMS[n.id] = { state: "error", message: (r && r.error) || "Couldn't start" }; B.tiles = B.tiles.filter(function (k) { return k.id !== ph.id; }); lastHTML = null; render(); }
     });
   }
@@ -976,7 +1009,7 @@
     delete ANIMS[nid]; n.made = (n.made || 0) + 1;
     var src = byId(insOf(n)[0]);
     var t = { id: uid(), kind: "result", video: true, path: d.path, name: d.name, w: d.w, h: d.h, from: src ? src.id : null, via: n.id, made: Date.now(),
-              info: { what: "Animate · " + (d.duration || 5) + " s", eng: n.aeng || "standard", model: (animModel(n) || {}).label || "", text: (n.text || "").trim() } };
+              info: { what: "Animate · " + (d.duration || 5) + " s", eng: n.aeng === "pro" ? "pro" : "standard", model: "", text: (n.text || "").trim() } };
     if (ph) { t.x = ph.x; t.y = ph.y; B.tiles[B.tiles.indexOf(ph)] = t; } else { place(t, src ? src.id : null); B.tiles.push(t); }
     save(); lastHTML = null; render(); VS().toast("Video ready · double-click to play");
   }
@@ -1736,7 +1769,9 @@
       var d = inDrag; inDrag = null; e.preventDefault(); e.stopImmediatePropagation();
       var to = e.target.closest && e.target.closest(".ba-fr"), n = nodeById(d.nid);
       if (!to || !n || to.closest(".b-node").getAttribute("data-nid") !== d.nid || to.getAttribute("data-afr") === d.afr) return;
-      var a = insOf(n); snap(); n.ins = a.length > 1 ? [a[1], a[0]] : [null, a[0]].filter(Boolean); n.from = n.ins[0]; save(); renderNodes();
+      var a = insOf(n).slice(), fi = +d.afr, ti = Math.min(+to.getAttribute("data-afr"), a.length - 1);
+      if (!(fi >= 0 && fi < a.length) || !(ti >= 0)) return;
+      snap(); var mv = a.splice(fi, 1)[0]; a.splice(ti, 0, mv); n.ins = a; n.from = n.ins[0]; save(); renderNodes();
     }, true);
     root.addEventListener("dragstart", function (e) { var c = e.target.closest && e.target.closest("[data-inid]"); if (!c) return; inDrag = { id: c.getAttribute("data-inid"), nid: c.closest(".b-node").getAttribute("data-nid") }; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", "@"); } catch (x) {} });
     root.addEventListener("dragover", function (e) { if (!inDrag) return; var c = e.target.closest && e.target.closest(".bn-ins"); if (c) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } });
@@ -1867,7 +1902,7 @@
         else if (nb.hasAttribute("data-nu")) n.scale = nb.getAttribute("data-nu");
         else if (nb.hasAttribute("data-neng")) n.engine = nb.getAttribute("data-neng");
         else if (nb.hasAttribute("data-nam")) n.amode = nb.getAttribute("data-nam");
-        else if (nb.hasAttribute("data-nswap")) { var sw = insOf(n); if (sw.length > 1) { snap(); n.ins = [sw[1], sw[0]]; n.from = n.ins[0]; } }
+        else if (nb.hasAttribute("data-nswap")) { var sw = insOf(n).slice(); if (sw.length > 1) { snap(); var t0 = sw[0]; sw[0] = sw[sw.length - 1]; sw[sw.length - 1] = t0; n.ins = sw; n.from = n.ins[0]; } }
         else if (nb.hasAttribute("data-nad")) n.dur = +nb.getAttribute("data-nad");
         else if (nb.hasAttribute("data-nar")) n.aspect = nb.getAttribute("data-nar");
         else if (nb.hasAttribute("data-nae")) { n.aeng = nb.getAttribute("data-nae"); n.amodel = ""; }

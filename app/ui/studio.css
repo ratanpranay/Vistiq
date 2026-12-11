@@ -2206,3 +2206,10 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 #p-create .s-rail[data-tab=ai] .vs-chips button{padding:6px 11px}
 #p-create .s-rail-body .s-prompt{min-height:72px}
 #p-create .s-rail-body .s-rdt{min-height:44px}
+/* Animate (Dec 2026, 11th): several frames or references wrap as small tiles */
+.ba-frs.many{flex-wrap:wrap}
+.ba-frs.many .ba-fr{flex:0 0 calc(33.3% - 6px);height:58px}
+.su-hd .su-ref{width:26px;height:26px;border:0;border-radius:8px;background:#f1f2f7;display:inline-flex;align-items:center;justify-content:center;margin-left:6px;cursor:pointer;color:#4b3ee0}
+.su-hd .su-ref svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.su-hd .su-ref:hover{background:#e8e5ff}
+.su-hd .su-ref.busy svg{animation:v3spin .8s linear infinite}

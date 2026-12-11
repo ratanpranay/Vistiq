@@ -274,6 +274,12 @@ class Api:
     def studio_setup(self, juice=False):
         return self._app.studio.setup(bool(juice))
 
+    def studio_balance_refresh(self):
+        """The MuAPI balance, asked for now (after a top-up)."""
+        from . import online
+        online.mu_balance_refresh()
+        return online.mu_balance(self._app.settings, wait=True)
+
     def studio_cancel(self):
         self._app.studio.cancel()
 
@@ -1013,7 +1019,7 @@ class Api:
 
     def studio_video_info(self):
         from . import video
-        return {"key": bool(self._app.settings.get("mu_key")), "models": video.models()}
+        return {"key": bool(self._app.settings.get("mu_key")), "models": video.models(), "opts": video.options()}
 
     def studio_video_data(self, path):
         from . import video
@@ -1069,21 +1075,27 @@ class Api:
 
         def run():
             try:
-                start = self._app.studio.real_path(spec["start"])
-                end = self._app.studio.real_path(spec["end"]) if spec.get("end") else None
-                stem = os.path.splitext(os.path.basename(start))[0][:40]
-                out = os.path.join(self._video_dir(), "%s_anim_%s.mp4" % (stem, time.strftime("%Y%m%d_%H%M%S")))
-                video.run(key, dict(spec, start=start, end=end), out,
+                rp = self._app.studio.real_path
+                start = rp(spec["start"]) if spec.get("start") else None
+                end = rp(spec["end"]) if spec.get("end") else None
+                keys = [rp(x) for x in (spec.get("keys") or []) if x]
+                refs = [rp(x) for x in (spec.get("refs") or []) if x][:5]
+                first = start or (refs[0] if refs else None)
+                if not first:
+                    raise RuntimeError("Connect a picture first")
+                stem = os.path.splitext(os.path.basename(first))[0][:40]
+                out = os.path.join(self._video_dir(), "%s_animate_%s.mp4" % (stem, time.strftime("%Y%m%d_%H%M%S")))
+                video.run(key, dict(spec, start=start, end=end, keys=keys, refs=refs), out,
                           lambda f, m: emit("studio-anim", {"id": jid, "state": "run", "frac": f, "message": m}))
                 from PIL import Image, ImageOps
-                im = ImageOps.exif_transpose(Image.open(start)).convert("RGB")
+                im = ImageOps.exif_transpose(Image.open(first)).convert("RGB")
                 im.thumbnail((1600, 1600)); im.save(out + ".jpg", "JPEG", quality=90)
                 w, h = im.size
                 ar = spec.get("aspect")
                 if ar in video.ASPECTS:
                     a, b = [int(x) for x in ar.split(":")]; h = round(w * b / a)
                 emit("studio-anim", {"id": jid, "state": "done", "path": out, "name": os.path.basename(out), "w": w, "h": h,
-                                     "model": spec.get("model"), "duration": spec.get("duration")})
+                                     "engine": spec.get("engine"), "duration": spec.get("duration")})
             except Exception as exc:
                 log.exception("animate failed")
                 emit("studio-anim", {"id": jid, "state": "error", "message": str(exc)})

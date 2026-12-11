@@ -1,5 +1,12 @@
 # Vistiq Studio (test build)
 
+## 0.9.26
+- Animate, rebuilt: Standard and Pro (no model names). Frames: Standard = Start, or Start → End; Pro = Start, Start → End, or Start → keyframes → End (as many as the length allows). Or From reference images: up to 5 pictures, named @1…@5 in the words. 480p / 720p / 1080p, 5 / 10 / 15 s, sound on / off. If MuAPI refuses the newest model, a proven one is used.
+- Online runs no longer get "cancelled" on their first try: each run has its own stop switch (a Cancel elsewhere left a shared one set).
+- Google AI Studio out of credit: Nano Banana pictures go through your MuAPI key instead.
+- No dashed lines from a picture to what was made from it.
+- ↻ next to Own key: checks your MuAPI balance right away (after a top-up).
+
 ## 0.9.25
 - Online runs are never cancelled on a timer any more: a run that has to wait shows "Waiting for a free slot" and starts when one is free. It stops only with no key or a $0 MuAPI balance (no more false "check your balance").
 - Videos keep their loading tile when you switch projects and land exactly where it was.

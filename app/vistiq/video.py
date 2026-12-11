@@ -87,23 +87,196 @@ def payload(spec, start_url, end_url):
     return m[2], body
 
 
+# -- Dec 2026 (11th): Standard and Pro, no model names -------------------------------------------------
+# Standard = Seedance 2.5 (start, or start → end; or up to 5 reference pictures), Pro = Kling 4.0 (start,
+# start → end, or start → keyframes → end; or reference pictures). Each has a proven fallback used when
+# MuAPI refuses the first (e.g. an early-access model the account can't use yet).
+RES = ("480p", "720p", "1080p")
+DURS = (5, 10, 15)
+USD_S = {"standard": {"480p": 0.17, "720p": 0.34, "1080p": 0.85}, "pro": {"480p": 0.157, "720p": 0.157, "1080p": 0.235}}
+
+
+def max_frames(duration):
+    """Kling 4.0: 3 s takes 4 frames, one more each second, at most 10 (first + up to 8 middle + last)."""
+    return max(2, min(10, int(duration) + 1))
+
+
+def options():
+    """For the Animate window: what each engine offers (no model names)."""
+    return {"res": list(RES), "durations": list(DURS), "usd_s": USD_S, "max_refs": 5,
+            "max_frames": {str(d): max_frames(d) for d in DURS}}
+
+
+def cost(engine, res, duration):
+    return round(USD_S.get(engine, USD_S["standard"]).get(res, 0.34) * int(duration), 2)
+
+
+def _refs_words(text, style):
+    """@1…@5 in the words → how each model names its reference pictures."""
+    import re
+    fmt = "@image_%s" if style == "kling" else "@image%s"
+    return re.sub(r"@([1-9])\b", lambda m: fmt % m.group(1), text or "")
+
+
+def attempts(spec, urls):
+    """[(slug, body, strip_sound)] in the order to try. urls: start, end, keys[], refs[]."""
+    eng = "pro" if spec.get("engine") == "pro" else "standard"
+    res = spec.get("resolution") if spec.get("resolution") in RES else "720p"
+    dur = int(spec.get("duration") or 5)
+    dur = dur if dur in DURS else 5
+    sound = bool(spec.get("sound"))
+    text = (spec.get("text") or "").strip() or "Smooth cinematic camera motion, realistic"
+    ar = spec.get("aspect") or ""
+    kres = "720p" if res == "480p" else res          # Kling 4.0 starts at 720p
+    out = []
+    if spec.get("mode") == "refs":
+        refs = urls["refs"][:5]
+        k = {"prompt": _refs_words(text, "kling"), "images_list": refs, "aspect_ratio": ar or "auto", "resolution": kres,
+             "duration": dur, "dynamic_range": "sdr"}
+        sd = {"prompt": _refs_words(text, "seedance"), "images_list": refs, "resolution": res if res != "1080p" else "1080p", "duration": dur,
+              "aspect_ratio": ar or "adaptive", "omni_reference_task_type": "reference", "generate_audio": sound}
+        out = [("kling-4.0-reference-to-video", k, not sound), ("seedance-2.5-omni-reference", sd, False)] if eng == "pro" else \
+              [("seedance-2.5-omni-reference", sd, False), ("kling-4.0-reference-to-video", k, not sound)]
+        return out
+    start, end, keys = urls["start"], urls.get("end"), urls.get("keys") or []
+    if eng == "pro":
+        keys = keys[:max(0, max_frames(dur) - 2)] if end else []        # middle frames need both ends
+        words = text
+        if keys:
+            words += " The shot moves from @first_frame through " + ", ".join("@keyframe_%d" % (i + 1) for i in range(len(keys))) + " to @last_frame."
+        elif end:
+            words += " It starts as @first_frame and ends as @last_frame."
+        b = {"prompt": words, "image_url": start, "resolution": kres, "duration": dur, "dynamic_range": "sdr"}
+        if keys:
+            b["keyframe_urls"] = keys
+        if end:
+            b["last_image"] = end
+        fb = {"prompt": text, "image_url": start, "duration": min(dur, 10)}
+        if end:
+            fb["last_image"] = end
+        return [("kling-4.0-keyframe-to-video", b, not sound), ("kling-o1-image-to-video", fb, False)]
+    b = {"prompt": text, "images_list": [start] + ([end] if end else []), "resolution": res, "duration": dur, "generate_audio": sound}
+    if ar:
+        b["aspect_ratio"] = ar
+    fb = {"prompt": text, "image_url": start, "duration": min(dur, 10), "resolution": "720p" if res == "480p" else res, "generate_audio": sound}
+    if end:
+        fb["last_image"] = end
+    if ar:
+        fb["aspect_ratio"] = ar
+    return [("seedance-2.5-first-last-frame", b, False), ("seedance-v1.5-pro-i2v-fast", fb, False)]
+
+
+def _fallback_ok(r):
+    """MuAPI refused this model in a way another model may not (not the key, not the money)."""
+    return r.status_code not in (401, 402) and r.status_code >= 400
+
+
+def strip_sound(path):
+    """Removes the sound track from an MP4 in place (Kling always adds sound). Pure Python: the audio 'trak'
+    is dropped from 'moov', and when 'moov' sits before 'mdat' the video's chunk offsets are moved to match."""
+    import struct
+    data = bytearray(open(path, "rb").read())
+
+    def boxes(buf, a, b):
+        i = a
+        while i + 8 <= b:
+            n, t = struct.unpack(">I4s", bytes(buf[i:i + 8]))
+            h = 8
+            if n == 1:
+                n = struct.unpack(">Q", bytes(buf[i + 8:i + 16]))[0]; h = 16
+            elif n == 0:
+                n = b - i
+            if n < h:
+                return
+            yield i, n, t.decode("latin-1"), h
+            i += n
+    top = list(boxes(data, 0, len(data)))
+    mv = [x for x in top if x[2] == "moov"]
+    md = [x for x in top if x[2] == "mdat"]
+    if not mv:
+        return False
+    mi, mn, _, mh = mv[0]
+    tracks = [x for x in boxes(data, mi + mh, mi + mn) if x[2] == "trak"]
+
+    def handler(ti, tn, th):
+        for a in boxes(data, ti + th, ti + tn):
+            if a[2] == "mdia":
+                for c in boxes(data, a[0] + a[3], a[0] + a[1]):
+                    if c[2] == "hdlr":
+                        return bytes(data[c[0] + c[3] + 8:c[0] + c[3] + 12]).decode("latin-1")
+        return ""
+    snd = [t for t in tracks if handler(t[0], t[1], t[3]) == "soun"]
+    if not snd:
+        return False
+    cut = sum(t[1] for t in snd)
+    before = bool(md) and mi < md[0][0]
+
+    def fix_offsets(ti, tn, th):
+        def walk(a, b):
+            for c in boxes(data, a, b):
+                if c[2] in ("mdia", "minf", "stbl"):
+                    walk(c[0] + c[3], c[0] + c[1])
+                elif c[2] in ("stco", "co64"):
+                    p = c[0] + c[3] + 4
+                    cnt = struct.unpack(">I", bytes(data[p:p + 4]))[0]; p += 4
+                    w = 4 if c[2] == "stco" else 8
+                    f = ">I" if w == 4 else ">Q"
+                    for k in range(cnt):
+                        v = struct.unpack(f, bytes(data[p + k * w:p + k * w + w]))[0]
+                        data[p + k * w:p + k * w + w] = struct.pack(f, v - cut)
+        walk(ti + th, ti + tn)
+    if before:
+        for t in tracks:
+            if t not in snd:
+                fix_offsets(t[0], t[1], t[3])
+    for t in sorted(snd, reverse=True):
+        del data[t[0]:t[0] + t[1]]
+    if mh == 8:
+        data[mi:mi + 4] = struct.pack(">I", mn - cut)
+    else:
+        data[mi + 8:mi + 16] = struct.pack(">Q", mn - cut)
+    tmp = path + ".nosound"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.replace(tmp, path)
+    return True
+
+
 def run(key, spec, out_path, progress=lambda f, msg: None, cancelled=lambda: False):
-    """Makes the video; returns out_path. spec: start, end (optional), text, model, duration, aspect, sound."""
-    if spec.get("model") not in MODELS:
-        raise RuntimeError("Unknown video model")
+    """Makes the video; returns out_path. spec: engine, mode (frames | refs), start, end, keys[], refs[], text,
+    resolution, duration, aspect, sound. (An older spec with "model" still works.)"""
     s = _session()
     progress(0.03, "Sending the pictures")
-    start_url = _upload(s, key, spec["start"])
-    end_url = _upload(s, key, spec["end"]) if spec.get("end") and MODELS[spec["model"]][3] else None
-    slug, body = payload(spec, start_url, end_url)
-    log.info("animate: %s %s", slug, {k: v for k, v in body.items() if "url" not in k and k != "last_image"})
-    r = s.post("%s/%s" % (API, slug), headers={"x-api-key": key, "Content-Type": "application/json"}, json=body, timeout=60)
-    if r.status_code >= 400:
-        raise RuntimeError(_err(r, "MuAPI refused the video"))
-    rid = r.json().get("request_id") or r.json().get("id")
+    if spec.get("model") in MODELS and not spec.get("engine"):
+        start_url = _upload(s, key, spec["start"])
+        end_url = _upload(s, key, spec["end"]) if spec.get("end") and MODELS[spec["model"]][3] else None
+        tries = [payload(spec, start_url, end_url) + (False,)]
+    else:
+        up = lambda p: _upload(s, key, p)
+        urls = {"start": up(spec["start"]) if spec.get("start") else None, "end": up(spec["end"]) if spec.get("end") else None,
+                "keys": [up(p) for p in (spec.get("keys") or [])], "refs": [up(p) for p in (spec.get("refs") or [])]}
+        if spec.get("mode") != "refs" and not urls["start"]:
+            raise RuntimeError("Connect a start picture")
+        if spec.get("mode") == "refs" and not urls["refs"]:
+            raise RuntimeError("Add at least one reference picture")
+        tries = attempts(spec, urls)
+    rid, strip, last = None, False, ""
+    for slug, body, strip_it in tries:
+        log.info("animate: %s %s", slug, {k: v for k, v in body.items() if "url" not in k and k not in ("last_image", "images_list")})
+        r = s.post("%s/%s" % (API, slug), headers={"x-api-key": key, "Content-Type": "application/json"}, json=body, timeout=60)
+        if r.status_code >= 400:
+            last = _err(r, "MuAPI refused the video")
+            log.info("animate: %s refused: %s", slug, last)
+            if _fallback_ok(r):
+                continue
+            raise RuntimeError(last)
+        rid = r.json().get("request_id") or r.json().get("id")
+        strip = strip_it
+        if rid:
+            break
     if not rid:
-        raise RuntimeError("MuAPI didn't start the video")
-    t0, est = time.time(), 60.0 * (2 if body["duration"] > 5 else 1)
+        raise RuntimeError(last or "MuAPI didn't start the video")
+    t0, est = time.time(), 60.0 * max(1, int(body.get("duration") or 5) / 5)
     while True:
         if cancelled():
             raise RuntimeError("Stopped")
@@ -137,6 +310,11 @@ def run(key, spec, out_path, progress=lambda f, msg: None, cancelled=lambda: Fal
     with open(tmp, "wb") as fh:
         fh.write(v.content)
     os.replace(tmp, out_path)
+    if strip:
+        try:
+            strip_sound(out_path)
+        except Exception as exc:
+            log.warning("couldn't take the sound out: %s", exc)
     return out_path
 
 

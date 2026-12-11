@@ -1100,7 +1100,11 @@ class Studio:
         return True
 
     def cancel(self):
+        # Dec 2026 (11th): stops what's running now. Online runs each have their own stop switch, so a run
+        # started after a Cancel isn't killed by a left-over flag (Nano Banana "cancelled" on its first try).
         self._cancel.set()
+        for ev in list(getattr(self, "_job_stop", {}).values()):
+            ev.set()
         self.engine.interrupt()
 
     # -- jobs ------------------------------------------------------------------------
@@ -1210,6 +1214,15 @@ class Studio:
             return path
 
     def _run_online(self, job_id, job):
+        if not hasattr(self, "_job_stop"):
+            self._job_stop = {}
+        stop = self._job_stop[job_id] = threading.Event()
+        try:
+            return self._run_online1(job_id, job, stop)
+        finally:
+            self._job_stop.pop(job_id, None)
+
+    def _run_online1(self, job_id, job, stop):
         """Create with Nano Banana (own Google key): the same picture, selection and words as a local run;
         a selected part is sent alone (cropped) and put back with the rest untouched."""
         from . import online
@@ -1301,7 +1314,7 @@ class Studio:
             label_e = online.ENGINES[eng]["label"]
             results = []
             for v in range(n):
-                if self._cancel.is_set():
+                if stop.is_set():
                     raise RuntimeError("Cancelled")
                 label = ("Variation %d of %d" % (v + 1, n) if n > 1 else "Creating") + " · " + label_e
                 say(label, v / n)
@@ -1322,10 +1335,10 @@ class Studio:
                 threading.Thread(target=tick, daemon=True).start()
                 try:
                     if fam in online.FAMILIES:
-                        data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set, fam=fam)
+                        data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=stop.is_set, fam=fam)
                     else:
                         try:
-                            data = online.generate(s.get("nb_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
+                            data = online.generate(s.get("nb_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=stop.is_set)
                         except Exception as gexc:
                             # Dec 2026 (11th): Google out of credit / quota: the same picture through MuAPI's
                             # Nano Banana when there's a MuAPI key, and from now on for this session.
@@ -1333,7 +1346,7 @@ class Studio:
                                 raise
                             log.info("Google refused (%s); using MuAPI's Nano Banana", gexc)
                             online.GOOGLE_OUT[0] = True
-                            data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set, fam="nb_mu")
+                            data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=stop.is_set, fam="nb_mu")
                             online.mu_balance_refresh()
                 finally:
                     done_evt.set()

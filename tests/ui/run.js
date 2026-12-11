@@ -272,7 +272,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("Add to board puts the result on the board", await p.evaluate(() => window.VSBoard._state().tiles.some((t) => t.path === "C:/o/r1.png" && t.from)), JSON.stringify(await p.evaluate(() => window.VSBoard._state().tiles)));
     await p.board();
     await p.waitForTimeout(150);
-    check("Back to board, with a line from the sketch to the result", await p.evaluate(() => document.querySelectorAll("#b-links path").length) === 1, "no link");
+    check("Back to board: no dashed line from the sketch to the result", await p.evaluate(() => document.querySelectorAll("#b-links path").length) === 0, "a line");
     await p.click('.b-tile[data-id]:last-child', { button: "right" });
     await p.waitForTimeout(100);
     check("right-click shows the actions", /Upscale/.test(await p.text("#b-menu")) && /Save a copy/.test(await p.text("#b-menu")), await p.text("#b-menu"));
@@ -1410,6 +1410,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("usage pill: real MuAPI balance", /MuAPI balance · \$42\.50/.test(await p.evaluate(() => document.querySelector("#s-usage").textContent)), await p.evaluate(() => document.querySelector("#s-usage").textContent));
     await p.evaluate(() => document.querySelector("#s-usage .su-pill").click()); await p.waitForTimeout(150);
     if (process.env.BSHOT) await p.screenshot({ path: process.env.BSHOT });
+    await p.evaluate(() => { window.pywebview.api.studio_balance_refresh = () => Promise.resolve(99.5); });
+    await p.click('#s-usage [data-us="ref"]'); await p.waitForTimeout(150);
+    check("↻ next to Own key fetches the balance now", /\$99\.50/.test(await p.evaluate(() => document.querySelector("#s-usage").textContent)), await p.evaluate(() => document.querySelector("#s-usage").textContent));
     check("usage panel: no limit box, Add balance, Plus greyed", await p.evaluate(() => !document.querySelector("#s-usage [data-us=lim]") && /Add balance/.test(document.querySelector("#s-usage").textContent) && !!document.querySelector("#s-usage .su-plus.off button:disabled")), "");
     await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/usage.png" : "/tmp/usage.png" });
     await p.evaluate(() => document.querySelector("#s-usage .su-pill").click());
@@ -1466,6 +1469,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       api.studio_pick_path = () => Promise.resolve("C:/in/seat.png");
       api.studio_image = (q) => new Promise((r) => { window.__finish = () => r({ path: q, name: "seat.png", w: 800, h: 800, preview: "data:image/gif;base64,R0lGODlhAQABAAAAACw=" }); });
     });
+    if (!(await p.isVisible(".b-bar [data-b=plus]"))) console.log("  (b-bar hidden:", await p.evaluate(() => { const b = document.querySelector(".b-bar"); return b ? [b.hidden, getComputedStyle(b).display, getComputedStyle(b).visibility, window.VS.S.page, b.getBoundingClientRect().width] : "none"; }), ")");
     await p.click(".b-bar [data-b=plus]"); await p.waitForTimeout(120);
     await p.click('.s-plus [data-p="pick"]'); await p.waitForTimeout(120);
     check("Add: placeholder shows while the picture is read", /seat/.test(await p.evaluate(() => (document.querySelector(".b-tile.b-up") || {}).textContent || "")), await p.evaluate(() => JSON.stringify(window.VSBoard._state().tiles.filter((t) => t.kind === "upload")) + " pop:" + !!document.querySelector(".s-pop")));
@@ -1631,8 +1635,8 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.click('.b-node[data-nid="nA"] [data-nad="10"]'); await p.click('.b-node[data-nid="nA"] [data-nar="9:16"]');
     await p.click('.b-node[data-nid="nA"] [data-nas="1"]'); await p.click('.b-node[data-nid="nA"] [data-nres="1080p"]');
     await p.click('.b-node[data-nid="nA"] [data-nr]'); await p.waitForTimeout(150);
-    check("Animate sends start, end, duration, aspect, model, sound", await p.evaluate(() => { const a = window.__anim;
-      return !!a && a.start === "C:/v/a.png" && a.end === "C:/v/b.png" && a.duration === 10 && a.aspect === "9:16" && a.model === "seedance-fast" && a.resolution === "1080p" && a.sound === true && a.text === "push in"; }),
+    check("Animate sends start, end, duration, aspect, engine (no model), sound", await p.evaluate(() => { const a = window.__anim;
+      return !!a && a.start === "C:/v/a.png" && a.end === "C:/v/b.png" && a.duration === 10 && a.aspect === "9:16" && a.engine === "standard" && a.mode === "frames" && !a.model && a.resolution === "1080p" && a.sound === true && a.text === "push in"; }),
       await p.evaluate(() => JSON.stringify(window.__anim)));
     const ph = await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((x) => x.vwait); const n = window.VSBoard._state().nodes.find((x) => x.id === "nA");
       return t && document.querySelector('.b-vwait') && t.x > n.x ? [t.x, t.y] : null; });
@@ -1656,8 +1660,12 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("⇄ swaps the start and end frames", await p.evaluate(() => window.VSBoard._state().nodes.find((x) => x.id === "nA").ins.join()) === before.split(",").reverse().join(), "");
     check("frame pictures can't be dragged out as files", await p.evaluate(() => [...document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr img')].every((i) => i.getAttribute("draggable") === "false")), "");
     await p.click('.b-node[data-nid="nA"] [data-nae="pro"]'); await p.waitForTimeout(80);
-    check("Pro lists its own models; an end frame on a model without one is flagged", await p.evaluate(() =>
-      document.querySelector('.b-node[data-nid="nA"] [data-nmodel]').value === "kling-26" && /end frame/.test(document.querySelector('.b-node[data-nid="nA"]').textContent)), "");
+    check("no model names, 480p / 720p / 1080p, 5 / 10 / 15 s", await p.evaluate(() => { const el = document.querySelector('.b-node[data-nid="nA"]');
+      return !el.querySelector("[data-nmodel]") && !/Kling|Seedance/.test(el.textContent) && ["480p", "720p", "1080p"].every((r) => el.querySelector('[data-nres="' + r + '"]')) && [5, 10, 15].every((d) => el.querySelector('[data-nad="' + d + '"]')); }), "");
+    await p.click('.b-node[data-nid="nA"] [data-nam="refs"]'); await p.waitForTimeout(80);
+    check("From reference images shows @1 @2 and a slot for more", await p.evaluate(() => /@1/.test(document.querySelector('.b-node[data-nid="nA"] .ba-frs').textContent) && document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr').length === 3), "");
+    await p.click('.b-node[data-nid="nA"] [data-nr]'); await p.waitForTimeout(150);
+    check("references are sent as refs", await p.evaluate(() => { const a = window.__anim; return a.mode === "refs" && a.refs.length === 2 && a.engine === "pro"; }), await p.evaluate(() => JSON.stringify(window.__anim)));
     await p.close();
   }
   await browser.close();

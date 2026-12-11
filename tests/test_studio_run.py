@@ -267,6 +267,35 @@ class WholeRun(unittest.TestCase):
         done = {d["id"] for k, d in self.events if k == "studio-job" and d.get("state") == "done"}
         self.assertTrue({a, b} <= done)
 
+    def test_cancel_doesnt_kill_the_next_online_run(self):
+        """Dec 2026 (11th): a Cancel while one online run was going left a shared stop flag set, so the next run
+        was "cancelled" at once (Nano Banana's first try). Cancel stops what runs now; a new run is unaffected."""
+        import io as _io, threading as _th, time
+        from vistiq import online
+        src = os.path.join(self.tmp.name, "bike.png")
+        Image.new("RGB", (400, 300), (40, 40, 40)).save(src)
+        self.settings.set("nb_key", "AIzaTEST")
+        gate = _th.Event()
+        def slow(key, eng, imgs, text, size="1K", ratio="16:9", cancelled=lambda: False):
+            for _ in range(200):
+                if cancelled():
+                    raise online.OnlineError("Cancelled")
+                if gate.is_set():
+                    break
+                time.sleep(0.02)
+            b = _io.BytesIO(); Image.new("RGB", imgs[0].size, (9, 9, 9)).save(b, "PNG"); return b.getvalue()
+        with mock.patch.object(online, "generate", slow):
+            a = self.st.run({"mode": "create", "image": src, "text": "red", "variations": 1, "engine": "standard"})
+            time.sleep(0.2)
+            self.st.cancel()                         # stops a
+            b = self.st.run({"mode": "create", "image": src, "text": "red", "variations": 1, "engine": "standard"})
+            time.sleep(0.3); gate.set()
+            for th in self.st._online:
+                th.join(20)
+        st = {d["id"]: d.get("state") for k, d in self.events if k == "studio-job" and d.get("id") in (a, b) and d.get("state") in ("done", "cancelled", "error")}
+        self.assertEqual(st.get(a), "cancelled")
+        self.assertEqual(st.get(b), "done", st)
+
     def test_online_own_key(self):
         """Nano Banana with the person's own key: the selected part goes alone, comes back in place, each
         picture is counted, and the month's limit stops the run."""
