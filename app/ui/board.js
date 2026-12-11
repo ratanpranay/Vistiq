@@ -93,6 +93,14 @@
       RUNS.forEach(function (r) { if (r.pid === P.id) { r.n = nodeById(r.n.id) || r.n; if (r.t) r.t = byId(r.t.id) || r.t; } });
       ensureLive(); loaded = true; lastHTML = null;
       (LATE[P.id] || []).splice(0).forEach(function (x) { var nn = nodeById(x[0]); if (nn) { x[2].n = nn; nodeResult(nn, x[1], x[2]); } });
+      // Dec 2026 (11th): videos still being made for this project get their loading tile back, in the same place;
+      // ones that finished while you were in another project land where their tile was.
+      Object.keys(VJOBS).forEach(function (id) {
+        var v = VJOBS[id]; if (v.pid !== P.id) return;
+        if (!byId(v.ph.id)) { B.tiles.push(v.ph); }
+        if (v.done) { delete VJOBS[id]; ANIMS[id] = v.nid; ANIMS[id + "_tile"] = v.ph.id; animEvent(v.done); return; }
+        if (!ANIMS[v.nid] || ANIMS[v.nid].job !== id) ANIMS[v.nid] = { state: "run", frac: v.ph.frac, message: "Making the video", job: id };
+      });
       render(); checkMissing();
     });
   }
@@ -898,6 +906,9 @@
   }
   function animModel(n) {
     var eng = n.aeng || "standard", list = vinfo().filter(function (m) { return m.engine === eng; });
+    // Dec 2026 (11th): Start → End with an end picture: only models that use it (Kling 2.6 silently dropped it)
+    var se = (n.amode || (insOf(n).length > 1 ? "se" : "p")) === "se";
+    if (se && insOf(n).length > 1 && list.some(function (m) { return m.end; })) list = list.filter(function (m) { return m.end; });
     return list.filter(function (m) { return m.id === n.amodel; })[0] || list[0] || null;
   }
   function animHTML(n) {
@@ -914,6 +925,7 @@
       [["standard", "Standard"], ["pro", "Pro"]].map(function (e) { return '<button type="button" data-nae="' + e[0] + '"' + (eng === e[0] ? ' class="on"' : "") + "><b>" + e[1] + "</b><small>" +
         (vinfo().filter(function (x) { return x.engine === e[0]; }).map(function (x) { return x.label.split(" ")[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" · ") || "…") + "</small></button>"; }).join("") + "</div></div>";
     var ml = vinfo().filter(function (x) { return x.engine === eng; });
+    if (se && ins.length > 1 && ml.some(function (x) { return x.end; })) ml = ml.filter(function (x) { return x.end; });       // Start → End: only models that use the end picture
     h += '<div class="bn-col"><span class="bn-lab">Model</span><select class="ba-sel" data-nmodel>' + ml.map(function (x) {
       return '<option value="' + x.id + '"' + (m && m.id === x.id ? " selected" : "") + ">" + esc(x.label) + (x.end ? "" : " · no end frame") + "</option>"; }).join("") + "</select></div>";
     var rl = (m && m.res) || [], rsel = rl.indexOf(n.ares) >= 0 ? n.ares : (rl.indexOf("720p") >= 0 ? "720p" : rl[0]);
@@ -941,14 +953,24 @@
     var ph = { id: "vw" + id, kind: "upload", vwait: true, name: "Video · " + (n.dur || 5) + " s", w: vw, h: vh, thumb: thumbOf(s0.path), frac: 0.02, made: Date.now() };
     var done = B.tiles.filter(function (k) { return k.via === n.id || (k.vwait && k.vnode === n.id); }).length, sw = tileW(ph), sh = tileH(ph);
     ph.vnode = n.id; ph.x = n.x + NODE_W + 70 + (done % 4) * (sw + 30); ph.y = n.y + Math.floor(done / 4) * (sh + 30);     // rows of 4, like pictures
-    B.tiles.push(ph); ANIMS[id + "_tile"] = ph.id; lastHTML = null; render();
+    B.tiles.push(ph); ANIMS[id + "_tile"] = ph.id; VJOBS[id] = { pid: P.id, nid: n.id, ph: ph }; lastHTML = null; render();
     call("studio_animate", { id: id, start: s0.path, end: e0 && e0.path, text: n.text || "", model: m.id, resolution: (m.res || []).indexOf(n.ares) >= 0 ? n.ares : "", duration: n.dur || 5, aspect: n.aspect || "", sound: !!n.sound }).then(function (r) {
-      if (!r || !r.ok) { ANIMS[n.id] = { state: "error", message: (r && r.error) || "Couldn't start" }; B.tiles = B.tiles.filter(function (k) { return k.id !== ph.id; }); lastHTML = null; render(); }
+      if (!r || !r.ok) { delete VJOBS[id]; ANIMS[n.id] = { state: "error", message: (r && r.error) || "Couldn't start" }; B.tiles = B.tiles.filter(function (k) { return k.id !== ph.id; }); lastHTML = null; render(); }
     });
   }
+  var VJOBS = {};      // video id → { pid, nid, ph }: survives switching projects
   function animEvent(d) {
-    var nid = ANIMS[d.id], n = nid && nodeById(nid); if (!n) return;
-    var ph = byId(ANIMS[d.id + "_tile"]);
+    var v = VJOBS[d.id];
+    if (v && (!P || v.pid !== P.id || !loaded)) {        // its project isn't open: keep the progress / result for when it is
+      if (d.state === "run") v.ph.frac = d.frac;
+      else if (d.state === "error") { delete VJOBS[d.id]; VS().toast(d.message); }
+      else v.done = d;
+      return;
+    }
+    if (v && d.state !== "run") delete VJOBS[d.id];
+    var nid = ANIMS[d.id] || (v && v.nid), n = nid && nodeById(nid); if (!n) return;
+    ANIMS[d.id] = nid;
+    var ph = byId(ANIMS[d.id + "_tile"] || (v && v.ph.id));
     if (d.state === "run") { ANIMS[nid] = { state: "run", frac: d.frac, message: d.message, job: d.id }; if (ph) { ph.frac = d.frac; lastHTML = null; render(); } else renderNodes(); return; }
     if (d.state === "error") { ANIMS[nid] = { state: "error", message: d.message }; if (ph) B.tiles = B.tiles.filter(function (k) { return k !== ph; }); lastHTML = null; render(); VS().toast(d.message); return; }
     delete ANIMS[nid]; n.made = (n.made || 0) + 1;
@@ -1359,10 +1381,13 @@
         }
         // Local is busy elsewhere (e.g. a run in Create): wait and try again
         r.tries = (r.tries || 0) + 1;
-        // Dec 2026: online gives up after about 30 s (it isn't charged until a picture comes back)
-        if ((r.local ? r.tries < 240 : Date.now() - r.at < 30000) && S.status && (S.status.create_ready || !r.local)) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
-        runEnd(r, r.local && !(S.status && S.status.create_ready) ? "Image making isn't set up yet: open Create once." :
-          "Didn't start within 30 s, so it was cancelled (nothing charged). Check your key and balance in Settings.");
+        // Dec 2026 (11th): online never gives up on a timer: it waits for a free slot (8 at once) as long as it
+        // takes. It stops only for a real reason: no key, or a MuAPI balance of $0 (Vistiq said so already).
+        var on = S.status && S.status.online;
+        if (!r.local && on && on.on !== false && !(on.balance != null && on.balance <= 0)) { r.state = "wait"; r.status = "Waiting for a free slot"; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
+        if (r.local && r.tries < 240 && S.status && S.status.create_ready) { r.state = "wait"; r.status = ""; r.retryAt = Date.now() + 2500; render(); setTimeout(pump, 2600); return; }
+        runEnd(r, r.local ? "Image making isn't set up yet: open Create once." :
+          on && on.on === false ? "Add a Google or MuAPI key in Settings to use Standard / Pro." : "Your MuAPI balance is $0. Top it up at muapi.ai.");
       });
     });
   }

@@ -58,6 +58,7 @@ jobs:
           node tests/ui/run.js
           node tests/ui/engine.js
           node tests/ui/three.js
+          node tests/ui/video_switch.js
 
       - name: Package the app
         shell: pwsh
