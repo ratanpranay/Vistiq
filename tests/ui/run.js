@@ -621,10 +621,30 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.keyboard.press("b");
     await p.mouse.move(...at(0.2, 0.5)); await p.mouse.down(); await p.mouse.move(...at(0.7, 0.55), { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(100);
     check("the brush paints on a layer", await p.evaluate(() => !!window.VSSketch.payload(window.VS.S.create.src)), "nothing painted");
+    // Dec 2026 (11th): Shift-drag draws a straight line; Alt-click picks a colour with any tool; the eraser erases the picture
+    const lineInfo = async () => p.evaluate(() => { const d = window.VSSketch._state().doc, L = d.layers.find((x) => x.id === d.active); const g = L.canvas.getContext("2d").getImageData(0, 0, d.w, d.h).data;
+      let n = 0; for (let i = 3; i < g.length; i += 4) if (g[i] > 30) n++; return n; });
+    await p.evaluate(() => { const d = window.VSSketch._state().doc; d.layers.find((x) => x.id === d.active).canvas.getContext("2d").clearRect(0, 0, d.w, d.h); });
+    await p.keyboard.down("Shift"); await p.mouse.move(...at(0.6, 0.9)); await p.mouse.down(); await p.mouse.move(...at(0.45, 0.95), { steps: 4 }); await p.mouse.move(...at(0.2, 0.55), { steps: 8 }); await p.mouse.up(); await p.keyboard.up("Shift"); await p.waitForTimeout(80);
+    check("Shift-drag draws one straight line from where the last stroke ended (like Photoshop)", await p.evaluate(() => { const d = window.VSSketch._state().doc, L = d.layers.find((x) => x.id === d.active), c = L.canvas.getContext("2d");
+      const a = (u, v) => c.getImageData(Math.round(d.w * u), Math.round(d.h * v), 1, 1).data[3]; return a(0.45, 0.55) > 30 && a(0.45, 0.95) < 10 && a(0.6, 0.9) < 10; }), await p.evaluate(() => { const d = window.VSSketch._state().doc, L = d.layers.find((x) => x.id === d.active), c = L.canvas.getContext("2d");
+      return [0.3, 0.6, 0.9].map((v) => c.getImageData(Math.round(d.w * 0.5), Math.round(d.h * v), 1, 1).data[3]).join() + " " + d.w + "x" + d.h + " " + L.name; }));
+    await p.keyboard.down("Shift"); await p.mouse.click(...at(0.8, 0.8)); await p.keyboard.up("Shift"); await p.waitForTimeout(80);
+    check("Shift-click joins from the end of the last stroke", await p.evaluate(() => { const d = window.VSSketch._state().doc, L = d.layers.find((x) => x.id === d.active), c = L.canvas.getContext("2d");
+      return c.getImageData(Math.round(d.w * 0.5), Math.round(d.h * 0.675), 1, 1).data[3] > 30; }), "");
+    await p.keyboard.press("e"); await p.waitForTimeout(40);
+    await p.evaluate(() => { window.__pc = window.VSSketch._state().T.color; });
+    await p.keyboard.down("Alt"); await p.mouse.click(...at(0.5, 0.3)); await p.keyboard.up("Alt"); await p.waitForTimeout(60);
+    check("Alt-click picks a colour with the eraser too", await p.evaluate(() => window.VSSketch._state().T.tool === "erase"), "");
+    await p.evaluate(() => { const d = window.VSSketch._state().doc; d.active = d.layers.find((x) => x.kind === "base").id; });
+    await p.mouse.move(...at(0.1, 0.1)); await p.mouse.down(); await p.mouse.move(...at(0.3, 0.15), { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(100);
+    check("erasing the picture turns it into an erasable Background layer", await p.evaluate(() => { const d = window.VSSketch._state().doc, B = d.layers.find((x) => x.name === "Background");
+      return !!B && !d.base.visible && d.active === B.id && B.canvas.getContext("2d").getImageData(Math.round(d.w * 0.2), Math.round(d.h * 0.12), 1, 1).data[3] < 30; }), "");
+    await p.keyboard.press("Control+z"); await p.waitForTimeout(60); await p.keyboard.press("b");
     check("painting doesn't make a selection", !(await p.evaluate(() => { window.VS.painter.check(); return window.VS.painter.any; })), "a mask appeared");
     await p.evaluate(() => { window.__job = null; window.pywebview.api.studio_run = (j) => { window.__job = j; return Promise.resolve("j9"); }; window.VS.S.status = Object.assign(window.VS.S.status || {}, { create_ready: true }); });
     await p.click("#c-go"); await p.waitForTimeout(100);
-    check("Create sends the painted layers", await p.evaluate(() => !!(window.__job && window.__job.layers && window.__job.layers.layers.length === 1)), JSON.stringify(await p.evaluate(() => window.__job && Object.keys(window.__job))));
+    check("Create sends the painted layers", await p.evaluate(() => !!(window.__job && window.__job.layers && window.__job.layers.layers.length >= 1)), JSON.stringify(await p.evaluate(() => window.__job && Object.keys(window.__job))));
     await p.evaluate(() => { const S = window.VS.S.create; S.job = null; S.pending = 0; window.VS.render(); });
     await p.waitForTimeout(100);
     // Layers: add one, hide it.

@@ -502,6 +502,15 @@
 
   function strokeStart(e) {
     var L = active();
+    // Dec 2026 (11th): like Photoshop, the eraser erases the picture itself: on the first erase it becomes a
+    // pixel layer ("Background") that can be erased; the original file stays untouched.
+    if (L && L.kind === "base" && !L.locked && T.tool === "erase" && T.eraser !== "magic" && doc.base.visible && fit) {
+      var bimg = fit.querySelector(".sk-base"), at = doc.layers.indexOf(L);
+      var B = addLayer(doc, "Background", true); B.image = true;
+      doc.layers.splice(doc.layers.indexOf(B), 1); doc.layers.splice(at + 1, 0, B);
+      B.canvas.getContext("2d").drawImage(bimg, 0, 0, doc.w, doc.h); B.canvas.className = "sk-layer"; fit.appendChild(B.canvas);
+      doc.base.visible = false; doc.active = B.id; L = B; order(); panel();
+    }
     if (!L || L.kind === "base" || L.locked) {
       // Paint goes on a paint layer: make one above the picture when needed.
       L = addLayer(doc, null); order(); fit.appendChild(L.canvas); L.canvas.className = "sk-layer"; order(); panel();
@@ -518,6 +527,8 @@
     var tipB = !erase && !magic && TIPS[kind]; ctx._tipc = tipB ? tinted(tipB, rgba(T.color, 1)) : null;
     stroke = { L: L, ctx: ctx, target: target, kind: kind, erase: erase, magic: magic, before: L.canvas.getContext("2d").getImageData(0, 0, doc.w, doc.h),
                last: null, pos: null, left: 0, pen: e.pointerType === "pen" };
+    // Dec 2026 (11th): Shift = straight line (Shift-drag from here, or Shift-click from where the last stroke ended)
+    if (e.shiftKey && !magic) { stroke.straight = true; stroke.anchor = lastEnd ? lastEnd.slice() : point(e); }
     buf.style.opacity = magic ? 0 : T.opacity; magicBuf.style.opacity = magic ? 0.45 : 0;
     // A selection keeps the paint inside it.
     var sel = V().painter;
@@ -525,16 +536,24 @@
     else buf.style.webkitMaskImage = buf.style.maskImage = "";
     strokeMove(e, true);
   }
+  var lastEnd = null;
+  function straightTo(p) {
+    var s = stroke;
+    if (s.erase) s.ctx.putImageData(s.before, 0, 0); else s.ctx.clearRect(0, 0, doc.w, doc.h);
+    s.last = null; s.pos = null; s.left = 0; s.pr = null;
+    strokeTo(s.anchor, 1, true); strokeTo(p, 1, false); s.end = p;
+  }
   function strokeMove(e, first) {
     if (!stroke) return;
     var events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     if (!events.length) events = [e];
+    if (stroke.straight) { straightTo(point(e)); return; }
     events.forEach(function (ev) { strokeTo(point(ev), ev.pointerType === "pen" && T.pressure ? (ev.pressure || 0.5) : 1, first); first = false; });
   }
   function strokeTo(p, pr, first) {
     var s = stroke, size = T.sizes[s.magic ? "magic" : s.erase ? "erase" : "brush"];
     // Smoothing: the brush follows the pointer a little behind, like a lazy string.
-    if (!s.pos) s.pos = p.slice();
+    if (!s.pos || s.straight) s.pos = p.slice();
     else if (!s.magic) { var k = 1 - T.smooth * 0.85; s.pos[0] += (p[0] - s.pos[0]) * k; s.pos[1] += (p[1] - s.pos[1]) * k; }
     else s.pos = p.slice();
     var q = s.pos.slice();
@@ -583,6 +602,7 @@
   }
   function strokeEnd() {
     var s = stroke; if (!s) return; stroke = null;
+    lastEnd = (s.end || s.last || lastEnd || [0, 0]).slice();
     var Lc = s.L.canvas.getContext("2d");
     if (s.magic) { magicErase(); return; }
     if (!s.erase) {
@@ -872,7 +892,7 @@
       if (A0 && A0.three && /^(brush|erase|dodge|grad|shape|text)$/.test(T.tool)) { V().toast("This is the 3D layer: middle-drag turns the model. Add a layer (+) to paint on."); return; }
       var src = V().S.create.src;
       if (src && (src.live || src.frozen) && (T.tool === "brush" || T.tool === "erase" || T.tool === "tr")) { branch(); return; }
-      if ((T.tool === "brush" && e.altKey) || T.tool === "pick") { setColor(sample.apply(null, point(e).map(Math.floor)), true); if (T.tool === "pick") setTool("brush"); return; }
+      if ((e.altKey && e.button === 0 && /^(brush|erase|dodge|grad|shape)$/.test(T.tool)) || T.tool === "pick") { setColor(sample.apply(null, point(e).map(Math.floor)), true); if (T.tool === "pick") setTool("brush"); return; }
       if (T.tool === "tr") { if (tf) tfDown(e); return; }
       if (isSel(T.tool)) { V().painter.pointerDown(e); return; }
       if (e.button !== 0) return;
