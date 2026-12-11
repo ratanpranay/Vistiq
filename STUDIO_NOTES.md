@@ -1,5 +1,12 @@
 # Vistiq Studio (test build)
 
+## 0.9.28
+- Animate, new keyframe timeline (like Vizcom): pictures sit at their second (0s … End). Hover the ruler and click + to add a keyframe at that second; a picture you connect fills it. Drag a keyframe along to change its time. Duration is a slider (3–15 s on Pro).
+- A segment for each stretch between two pictures, with its own words ("0–3s Segment 1 …"); they're sent to the video model with their times.
+- Compact row: resolution, aspect, sound, Standard / Pro. "Pro · 10 s · 720p" under the button.
+- Fixed: dropping a picture on Animate replaced the End, so keyframes never stayed. Pro with keyframes no longer quietly falls back to a model that ignores them: you see MuAPI's real reason instead.
+- Video tiles no longer show a model name.
+
 ## 0.9.27
 - Focus view: a picture's strip shows only what was made from that picture (no more copies of its board siblings).
 - Board: a tiny number on a tile tells how many pictures were made from it (visible when zoomed above 100%).

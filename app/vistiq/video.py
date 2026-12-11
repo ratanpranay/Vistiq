@@ -123,7 +123,10 @@ def attempts(spec, urls):
     eng = "pro" if spec.get("engine") == "pro" else "standard"
     res = spec.get("resolution") if spec.get("resolution") in RES else "720p"
     dur = int(spec.get("duration") or 5)
-    dur = dur if dur in DURS else 5
+    if eng == "pro" and spec.get("mode") != "refs":
+        dur = max(3, min(15, dur))                     # Kling 4.0 keyframes: any whole second (3–30)
+    else:
+        dur = min(DURS, key=lambda d: abs(d - dur))
     sound = bool(spec.get("sound"))
     text = (spec.get("text") or "").strip() or "Smooth cinematic camera motion, realistic"
     ar = spec.get("aspect") or ""
@@ -141,11 +144,7 @@ def attempts(spec, urls):
     start, end, keys = urls["start"], urls.get("end"), urls.get("keys") or []
     if eng == "pro":
         keys = keys[:max(0, max_frames(dur) - 2)] if end else []        # middle frames need both ends
-        words = text
-        if keys:
-            words += " The shot moves from @first_frame through " + ", ".join("@keyframe_%d" % (i + 1) for i in range(len(keys))) + " to @last_frame."
-        elif end:
-            words += " It starts as @first_frame and ends as @last_frame."
+        words = _timeline_words(spec, text, len(keys), bool(end))
         b = {"prompt": words, "image_url": start, "resolution": kres, "duration": dur, "dynamic_range": "sdr"}
         if keys:
             b["keyframe_urls"] = keys
@@ -154,6 +153,8 @@ def attempts(spec, urls):
         fb = {"prompt": text, "image_url": start, "duration": min(dur, 10)}
         if end:
             fb["last_image"] = end
+        if keys:        # the backup can't do keyframes: show the real reason instead of quietly dropping them
+            return [("kling-4.0-keyframe-to-video", b, not sound)]
         return [("kling-4.0-keyframe-to-video", b, not sound), ("kling-o1-image-to-video", fb, False)]
     b = {"prompt": text, "images_list": [start] + ([end] if end else []), "resolution": res, "duration": dur, "generate_audio": sound}
     if ar:
@@ -164,6 +165,23 @@ def attempts(spec, urls):
     if ar:
         fb["aspect_ratio"] = ar
     return [("seedance-2.5-first-last-frame", b, False), ("seedance-v1.5-pro-i2v-fast", fb, False)]
+
+
+def _timeline_words(spec, text, nkeys, has_end):
+    """The words for Kling's keyframes: each segment of the timeline says what happens between which two frames, and when."""
+    tags = ["@first_frame"] + ["@keyframe_%d" % (i + 1) for i in range(nkeys)] + (["@last_frame"] if has_end else [])
+    segs = [x for x in (spec.get("segs") or []) if isinstance(x, dict)]
+    if len(tags) < 2:
+        return text
+    if segs and len(segs) == len(tags) - 1:
+        parts = []
+        for i, x in enumerate(segs):
+            w = (x.get("text") or "").strip() or "smooth continuous motion"
+            parts.append("%s–%s s, from %s to %s: %s" % (x.get("a", ""), x.get("b", ""), tags[i], tags[i + 1], w.rstrip(".")))
+        return ". ".join(parts) + "."
+    if nkeys:
+        return text + " The shot moves from @first_frame through " + ", ".join(tags[1:-1]) + " to @last_frame."
+    return text + " It starts as @first_frame and ends as @last_frame."
 
 
 def _fallback_ok(r):

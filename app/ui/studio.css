@@ -2218,3 +2218,35 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .b-pic{position:relative}
 .b-made{position:absolute;right:5px;bottom:5px;min-width:9px;height:9px;padding:0 2px;border-radius:5px;background:rgba(20,20,30,.62);color:#fff;font:600 6.5px/9px Inter,system-ui,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}
 .b-zin .b-made{opacity:1}
+
+/* Dec 2026 (11th): Animate timeline (like Vizcom) */
+.bn-crumb{color:#9a9aa8;font-weight:400;margin-left:6px;margin-right:auto}
+.ba-tl{position:relative;height:42px;margin:6px 2px 0}
+.ba-tl .ba-fr{position:absolute;top:4px;width:50px;height:34px;min-height:0;margin:0;padding:0;border-radius:9px;border:2px solid #7b6cf6;box-sizing:border-box;overflow:visible;background:#f6f6fa}
+.ba-tl .ba-fr img{width:100%;height:100%;object-fit:cover;border-radius:7px;display:block}
+.ba-tl .ba-fr em{position:absolute;left:3px;top:3px;background:rgba(27,27,37,.8);color:#fff;font:600 9px/1 Inter,system-ui,sans-serif;font-style:normal;padding:3px 4px;border-radius:4px}
+.ba-tl .ba-fr button{position:absolute;right:-7px;top:-7px;width:16px;height:16px;border-radius:50%;background:#333;color:#fff;border:0;font:11px/16px sans-serif;padding:0;cursor:pointer}
+.ba-tl .ba-hole{border:1.5px dashed #bdbdc8;display:flex;align-items:center;justify-content:center;color:#9a9aa8;font-size:18px}
+.ba-tl [data-kd]{cursor:ew-resize}
+.ba-rul{position:relative;height:22px;margin:2px 27px 2px;cursor:pointer}
+.ba-rul i{position:absolute;top:8px;width:1px;height:7px;background:#c9c9d4}
+.ba-rul b{position:absolute;top:8px;width:7px;height:7px;margin-left:-3px;border-radius:50%;background:#7b6cf6}
+.ba-rul .ba-add{position:absolute;top:2px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#7b6cf6;color:#fff;font:600 13px/18px sans-serif;text-align:center;box-shadow:0 0 0 4px rgba(123,108,246,.2);opacity:0;pointer-events:none}
+.ba-rul .ba-tip{position:absolute;top:-15px;transform:translateX(-50%);font:600 11px Inter,system-ui,sans-serif;color:#7b6cf6;opacity:0;pointer-events:none}
+.ba-rul:hover .ba-add,.ba-rul:hover .ba-tip{opacity:1}
+.ba-dur{display:flex;align-items:center;gap:10px;font-size:13px;color:#555;margin:10px 0 8px}
+.ba-dur input{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(90deg,#7b6cf6 var(--p,50%),#e5e5ee var(--p,50%));outline:none}
+.ba-dur input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
+.ba-dur b{font-weight:700;color:#1b1b25;min-width:34px;text-align:right}
+.ba-sg{border:1px solid #e6e6ee;border-radius:10px;margin:6px 0;font-size:13px;background:#fff}
+.ba-sgh{display:flex;gap:8px;align-items:center;width:100%;padding:8px 10px;background:none;border:0;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.ba-sgh span{background:#f1f1f6;border-radius:5px;padding:2px 6px;font-size:11px;color:#555}.ba-sgh b{flex:1;font-weight:500}.ba-sgh i{font-style:normal;font-size:10px}
+.ba-sg textarea{display:block;width:calc(100% - 20px);margin:0 10px 9px;border:0;resize:vertical;font:inherit;color:#1b1b25;background:transparent;outline:none;padding:0}
+.ba-sgp{padding:0 10px 8px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ba-opts{display:flex;gap:4px;margin:10px 0 2px}
+.ba-pill{flex:1 1 0;min-width:0;padding:0;position:relative;display:flex;align-items:center;justify-content:center;background:#f1f1f6;border:0;border-radius:9px;height:32px;font:500 12px Inter,system-ui,sans-serif;color:#1b1b25;cursor:pointer;gap:5px}
+.ba-pill select{-webkit-appearance:none;appearance:none;border:0;background:transparent;font:inherit;color:inherit;padding:0 9px 0 0;cursor:pointer;outline:none;text-align:center;max-width:100%;font-size:11.5px}
+.ba-pill:after{content:"▾";position:absolute;right:4px;font-size:10px;pointer-events:none}
+.ba-snd:after{content:none}.ba-snd i{width:9px;height:9px;border-radius:50%;border:1.5px solid #333;box-sizing:border-box}.ba-snd.on i{background:#7b6cf6;border-color:#7b6cf6}
+.ba-eng select{font-weight:700}
+.ba-foot{text-align:center;font-size:11px;color:#888;margin-top:6px}

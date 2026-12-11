@@ -78,3 +78,16 @@ class StripSound(unittest.TestCase):
             off = struct.unpack(">I", out[out.index(b"stco") + 12:out.index(b"stco") + 16])[0]
             self.assertEqual(out[off:off + 4], b"VVVV")                    # the video's chunk still points at its data
             self.assertFalse(video.strip_sound(p))                          # nothing left to take out
+
+
+def test_timeline_segments_go_into_the_words_and_keys_never_fall_back():
+    from app.vistiq import video
+    spec = {"engine": "pro", "mode": "frames", "duration": 10, "resolution": "720p", "text": "x",
+            "segs": [{"a": 0, "b": 3, "text": "man walks up"}, {"a": 3, "b": 10, "text": "he rides off"}]}
+    t = video.attempts(spec, {"start": "s", "end": "e", "keys": ["k"], "refs": []})
+    assert len(t) == 1 and t[0][0] == "kling-4.0-keyframe-to-video"
+    w = t[0][1]["prompt"]
+    assert "0–3 s, from @first_frame to @keyframe_1: man walks up" in w and "@keyframe_1 to @last_frame: he rides off" in w
+    assert t[0][1]["duration"] == 10 and t[0][1]["keyframe_urls"] == ["k"]
+    assert video.attempts(dict(spec, duration=7), {"start": "s", "end": "e", "keys": ["k"], "refs": []})[0][1]["duration"] == 7
+    assert video.attempts(dict(spec, engine="standard", duration=7), {"start": "s", "end": "e", "keys": [], "refs": []})[0][1]["duration"] == 5

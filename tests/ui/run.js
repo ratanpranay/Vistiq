@@ -1632,8 +1632,12 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
       st.nodes = st.nodes || []; st.nodes.push({ id: "nA", kind: "animate", x: 900, y: 100, ins: [ts[0].id, ts[1].id], from: ts[0].id, text: "push in" }); window.VSBoard.render(); });
     await p.waitForTimeout(200);
     check("Animate shows Start and End frames", await p.evaluate(() => document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr.on').length === 2), "");
-    await p.click('.b-node[data-nid="nA"] [data-nad="10"]'); await p.click('.b-node[data-nid="nA"] [data-nar="9:16"]');
-    await p.click('.b-node[data-nid="nA"] [data-nas="1"]'); await p.click('.b-node[data-nid="nA"] [data-nres="1080p"]');
+    const dsel = async (k, v) => { await p.selectOption('.b-node[data-nid="nA"] [data-nsel="' + k + '"]', v); await p.waitForTimeout(60); };
+    await p.evaluate(() => { const r = document.querySelector('.b-node[data-nid="nA"] [data-ndur]'); r.value = 10; r.dispatchEvent(new Event("change", { bubbles: true })); });
+    await p.waitForTimeout(60); await dsel("aspect", "9:16"); await dsel("ares", "1080p");
+    await p.click('.b-node[data-nid="nA"] [data-nas="1"]'); await p.waitForTimeout(60);
+    check("the timeline shows 0s and 10s, a ruler and Segment 1", await p.evaluate(() => { const el = document.querySelector('.b-node[data-nid="nA"]');
+      return [...el.querySelectorAll(".ba-tl .ba-fr em")].map((e) => e.textContent).join() === "0s,10s" && !!el.querySelector("[data-nrul]") && /0–10s/.test(el.querySelector(".ba-sgh").textContent) && /Animate\s*\/ Keyframes/.test(el.querySelector(".bn-h").textContent); }), "");
     await p.click('.b-node[data-nid="nA"] [data-nr]'); await p.waitForTimeout(150);
     check("Animate sends start, end, duration, aspect, engine (no model), sound", await p.evaluate(() => { const a = window.__anim;
       return !!a && a.start === "C:/v/a.png" && a.end === "C:/v/b.png" && a.duration === 10 && a.aspect === "9:16" && a.engine === "standard" && a.mode === "frames" && !a.model && a.resolution === "1080p" && a.sound === true && a.text === "push in"; }),
@@ -1655,17 +1659,35 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("Esc closes the player", await p.evaluate(() => !document.getElementById("b-video")), "");
     check("the video lands as a tile with a play mark", await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((x) => x.path === "C:/v/out.mp4");
       return !!t && t.video && !!document.querySelector('.b-tile[data-id="' + t.id + '"] .b-play'); }), "");
-    const before = await p.evaluate(() => window.VSBoard._state().nodes.find((x) => x.id === "nA").ins.join());
-    await p.click('.b-node[data-nid="nA"] [data-nswap]'); await p.waitForTimeout(60);
-    check("⇄ swaps the start and end frames", await p.evaluate(() => window.VSBoard._state().nodes.find((x) => x.id === "nA").ins.join()) === before.split(",").reverse().join(), "");
-    check("frame pictures can't be dragged out as files", await p.evaluate(() => [...document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr img')].every((i) => i.getAttribute("draggable") === "false")), "");
-    await p.click('.b-node[data-nid="nA"] [data-nae="pro"]'); await p.waitForTimeout(80);
-    check("no model names, 480p / 720p / 1080p, 5 / 10 / 15 s", await p.evaluate(() => { const el = document.querySelector('.b-node[data-nid="nA"]');
-      return !el.querySelector("[data-nmodel]") && !/Kling|Seedance/.test(el.textContent) && ["480p", "720p", "1080p"].every((r) => el.querySelector('[data-nres="' + r + '"]')) && [5, 10, 15].every((d) => el.querySelector('[data-nad="' + d + '"]')); }), "");
-    await p.click('.b-node[data-nid="nA"] [data-nam="refs"]'); await p.waitForTimeout(80);
-    check("From reference images shows @1 @2 and a slot for more", await p.evaluate(() => /@1/.test(document.querySelector('.b-node[data-nid="nA"] .ba-frs').textContent) && document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr').length === 3), "");
+    check("the video tile shows no model name", await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((x) => x.path === "C:/v/out.mp4"); const e = document.querySelector('.b-tile[data-id="' + t.id + '"]');
+      return !e || !/Seedance|Kling/.test((e.parentNode.textContent || "")); }), "");
+    // Pro keyframes: a ruler click adds a "+" slot at that second, a new picture fills it, segments follow
+    await dsel("aeng", "pro");
+    const rb = await p.evaluate(() => { const r = document.querySelector('.b-node[data-nid="nA"] [data-nrul]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    await p.mouse.move(rb[0] + rb[2] * 0.3, rb[1] + rb[3] / 2); await p.mouse.click(rb[0] + rb[2] * 0.3, rb[1] + rb[3] / 2); await p.waitForTimeout(80);
+    check("clicking the ruler at 3s adds an empty keyframe there", await p.evaluate(() => [...document.querySelectorAll('.b-node[data-nid="nA"] .ba-tl .ba-fr em')].map((e) => e.textContent).join() === "0s,3s,10s" && !!document.querySelector('.b-node[data-nid="nA"] .ba-hole')), "");
+    await p.evaluate(() => { window.VSBoard.addImages([{ path: "C:/v/c.png", name: "c.png", w: 1600, h: 900, preview: "" }]); });
+    await p.waitForTimeout(100);
+    await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes.find((x) => x.id === "nA"), t = st.tiles.find((x) => x.path === "C:/v/c.png"); n.ins = n.ins.concat([t.id]); window.VSBoard.render(); });
+    await p.waitForTimeout(100);
+    check("a new picture fills the empty 3s slot: Start · Key · End, 2 segments", await p.evaluate(() => { const el = document.querySelector('.b-node[data-nid="nA"]');
+      return el.querySelectorAll(".ba-tl .ba-fr.on").length === 3 && !el.querySelector(".ba-hole") && el.querySelectorAll(".ba-sg").length === 2 && /3–10s/.test(el.querySelectorAll(".ba-sgh")[1].textContent); }), "");
+    await p.click('.b-node[data-nid="nA"] [data-sgo="1"]'); await p.waitForTimeout(60);
+    await p.fill('.b-node[data-nid="nA"] textarea[data-sgt]', "he rides off"); await p.waitForTimeout(60);
     await p.click('.b-node[data-nid="nA"] [data-nr]'); await p.waitForTimeout(150);
-    check("references are sent as refs", await p.evaluate(() => { const a = window.__anim; return a.mode === "refs" && a.refs.length === 2 && a.engine === "pro"; }), await p.evaluate(() => JSON.stringify(window.__anim)));
+    check("Pro sends the keyframe, its time and each segment's words", await p.evaluate(() => { const a = window.__anim;
+      return a.engine === "pro" && a.keys.length === 1 && a.keys[0] === "C:/v/c.png" && a.times.join() === "0,3,10" && a.segs.length === 2 && a.segs[1].text === "he rides off" && a.segs[0].text === "push in"; }), await p.evaluate(() => JSON.stringify(window.__anim)));
+    await p.screenshot({ path: "anim_timeline.png", clip: await p.evaluate(() => { const r = document.querySelector('.b-node[data-nid="nA"]').getBoundingClientRect(); return { x: r.left - 10, y: r.top - 10, width: r.width + 20, height: r.height + 20 }; }) });
+    // drag the keyframe to 5s
+    const kb = await p.evaluate(() => { const k = document.querySelector('.b-node[data-nid="nA"] [data-kd]').getBoundingClientRect(), tl = document.querySelector('.b-node[data-nid="nA"] .ba-tl').getBoundingClientRect(); return [k.left + 25, k.top + 20, tl.left, tl.width]; });
+    await p.mouse.move(kb[0], kb[1]); await p.mouse.down(); await p.mouse.move(kb[2] + 25 + (kb[3] - 50) * 0.5, kb[1], { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(100);
+    check("dragging a keyframe changes its time", await p.evaluate(() => [...document.querySelectorAll('.b-node[data-nid="nA"] .ba-tl .ba-fr em')].map((e) => e.textContent).join() === "0s,5s,10s"), await p.evaluate(() => [...document.querySelectorAll('.b-node[data-nid="nA"] .ba-tl .ba-fr em')].map((e) => e.textContent).join()));
+    check("no model names; 480p / 720p / 1080p; Standard / Pro", await p.evaluate(() => { const el = document.querySelector('.b-node[data-nid="nA"]');
+      return !/Kling|Seedance/.test(el.textContent) && [...el.querySelectorAll('[data-nsel="ares"] option')].map((o) => o.value).join() === "480p,720p,1080p" && /Pro · 10 s · 1080p/.test(el.textContent); }), "");
+    await p.click('.b-node[data-nid="nA"] [data-nam="refs"]'); await p.waitForTimeout(80);
+    check("From reference images shows @1 @2 @3 and a slot for more", await p.evaluate(() => /@1/.test(document.querySelector('.b-node[data-nid="nA"] .ba-frs').textContent) && document.querySelectorAll('.b-node[data-nid="nA"] .ba-frs .ba-fr').length === 4), "");
+    await p.click('.b-node[data-nid="nA"] [data-nr]'); await p.waitForTimeout(150);
+    check("references are sent as refs", await p.evaluate(() => { const a = window.__anim; return a.mode === "refs" && a.refs.length === 3 && a.engine === "pro"; }), await p.evaluate(() => JSON.stringify(window.__anim)));
     // Dec 2026 (11th): the tiny "made from this" number, only above 100%
     await p.evaluate(() => { window.pywebview.api.studio_result_counts = (l) => Promise.resolve(Object.fromEntries(l.map((x) => [x, 3]))); window.VSBoard.madeAgain(); });
     await p.waitForTimeout(600);
