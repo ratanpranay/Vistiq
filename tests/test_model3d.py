@@ -53,3 +53,18 @@ class ImagineKeepsThePicture(unittest.TestCase):
         self.assertIn("design to start from", t)
         self.assertNotIn("design to start from", online.context_text_words("ignore the sketch, imagine a new bike from scratch"))
         self.assertNotIn("design to start from", online.context_text_words("make the seats red"))
+
+
+class GoogleOutOfCredit(unittest.TestCase):
+    def test_falls_back_to_muapi(self):
+        from vistiq import online
+        self.assertTrue(online.google_billing(Exception("Your prepayment credits are depleted. Please go to AI Studio")))
+        self.assertTrue(online.google_billing(Exception("429 RESOURCE_EXHAUSTED: quota")))
+        self.assertFalse(online.google_billing(Exception("The picture was blocked")))
+        try:
+            self.assertEqual(online.family({"nb_key": "g", "mu_key": "m"}), "nb")
+            online.GOOGLE_OUT[0] = True
+            self.assertEqual(online.family({"nb_key": "g", "mu_key": "m"}), "nb_mu")
+            self.assertEqual(online.family({"nb_key": "g"}), "nb")          # no MuAPI key: stays on Google
+        finally:
+            online.GOOGLE_OUT[0] = False

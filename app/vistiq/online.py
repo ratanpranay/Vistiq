@@ -64,7 +64,18 @@ def family(settings, want=None):
         return want
     if want == "nb_mu" and m:
         return "nb_mu"
+    if g and m and GOOGLE_OUT[0]:      # Google's credit ran out this session: MuAPI's Nano Banana
+        return "nb_mu"
     return "nb" if g or not m else "nb_mu"
+
+
+GOOGLE_OUT = [False]
+_BILLING = __import__("re").compile(r"prepay|credits? (are )?depleted|billing|quota|RESOURCE_EXHAUSTED|insufficient|exceeded your current", __import__("re").I)
+
+
+def google_billing(exc):
+    """Google refused for money / quota reasons (not a bad picture or words)."""
+    return bool(_BILLING.search(str(exc)))
 
 
 def mu_body(engine, urls, text, size, ratio, fam="seedream"):

@@ -1324,7 +1324,17 @@ class Studio:
                     if fam in online.FAMILIES:
                         data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set, fam=fam)
                     else:
-                        data = online.generate(s.get("nb_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
+                        try:
+                            data = online.generate(s.get("nb_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set)
+                        except Exception as gexc:
+                            # Dec 2026 (11th): Google out of credit / quota: the same picture through MuAPI's
+                            # Nano Banana when there's a MuAPI key, and from now on for this session.
+                            if not (online.google_billing(gexc) and s.get("mu_key")):
+                                raise
+                            log.info("Google refused (%s); using MuAPI's Nano Banana", gexc)
+                            online.GOOGLE_OUT[0] = True
+                            data = online.generate_mu(s.get("mu_key"), eng, imgs, text, size=size, ratio=ratio, cancelled=self._cancel.is_set, fam="nb_mu")
+                            online.mu_balance_refresh()
                 finally:
                     done_evt.set()
                     if fam in online.FAMILIES:
@@ -1370,6 +1380,8 @@ class Studio:
                 msg = "Cancelled"
             if msg != "Cancelled":
                 log.warning("online job failed: %s", msg)
+            if msg != "Cancelled" and online.google_billing(exc) and not self.settings.get("mu_key"):
+                msg = "Your Google AI Studio credit is used up. Top it up at aistudio.google.com, or add a MuAPI key in Settings and Vistiq will use that."
             self.emit("studio-job", {"id": job_id, "state": "cancelled" if msg == "Cancelled" else "error",
                                      "message": "" if msg == "Cancelled" else msg})
 
