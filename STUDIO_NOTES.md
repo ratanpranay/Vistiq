@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.9.25
+- Online runs are never cancelled on a timer any more: a run that has to wait shows "Waiting for a free slot" and starts when one is free. It stops only with no key or a $0 MuAPI balance (no more false "check your balance").
+- Videos keep their loading tile when you switch projects and land exactly where it was.
+- Animate Start → End only offers models that use the end picture (Kling 2.6 ignored it).
+- "Imagine / concept / new …" with a picture connected starts from that picture (e.g. your sketch) instead of a random design.
+
 ## 0.9.24
 - Right panel: AI · Layers · Paths · Color · Brushes tabs. The AI tab has the whole height, laid out like the board's tool windows (references, presets, words, variations, model, engine); the button with its ▾ (Render / Relight / 3D view / Upscale), the cost and Export / Photoshop / 3D stay at the bottom.
 - References are numbered @2, @3… (@1 is the picture): type @ to pick one, e.g. "apply the CMF from @2". Relight takes references too.
