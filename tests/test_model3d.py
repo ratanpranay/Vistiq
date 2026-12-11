@@ -44,3 +44,12 @@ class AsSeen(unittest.TestCase):
                 open(os.path.join(d, "flat.jpg"), "wb").write(b"y")
                 self.assertEqual(obj._as_seen(pic), os.path.join(d, "flat.jpg"))
                 self.assertEqual(obj._as_seen("live://x"), "live://x")
+
+
+class ImagineKeepsThePicture(unittest.TestCase):
+    def test_imagine_starts_from_the_picture(self):
+        from vistiq import online
+        t = online.context_text_words("imagine a red bike concept from Ferrari")
+        self.assertIn("design to start from", t)
+        self.assertNotIn("design to start from", online.context_text_words("ignore the sketch, imagine a new bike from scratch"))
+        self.assertNotIn("design to start from", online.context_text_words("make the seats red"))
