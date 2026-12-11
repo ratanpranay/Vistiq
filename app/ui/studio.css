@@ -2213,3 +2213,8 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .su-hd .su-ref svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .su-hd .su-ref:hover{background:#e8e5ff}
 .su-hd .su-ref.busy svg{animation:v3spin .8s linear infinite}
+
+/* Dec 2026 (11th): how many were made from a tile; tiny, only above 100% */
+.b-pic{position:relative}
+.b-made{position:absolute;right:5px;bottom:5px;min-width:9px;height:9px;padding:0 2px;border-radius:5px;background:rgba(20,20,30,.62);color:#fff;font:600 6.5px/9px Inter,system-ui,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}
+.b-zin .b-made{opacity:1}

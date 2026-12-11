@@ -12,7 +12,7 @@
   var MENUS = {
     File: [["New canvas", "new", "Ctrl N"], ["Open… (PSD with layers)", "open", "Ctrl O"], ["Import 3D model… (GLB, FBX, OBJ, STL, Blend)", "import3d", ""], null, ["Save as Photoshop (.psd)…", "savepsd", "Ctrl S"], ["Export…", "export", "Ctrl Shift E"], null, ["Send to Photoshop", "ps", ""]],
     Edit: [["Undo", "undo", "Ctrl Z"], ["Redo", "redo", "Ctrl Shift Z"], null, ["Transform", "transform", "Ctrl T"], ["Deselect", "deselect", "Ctrl D"]],
-    Image: [["Flip canvas horizontally", "fliph", "F1"], ["Flip canvas vertically", "flipv", "F2"], null, ["Upscale…", "upscale", ""]],
+    Image: [["Flip picture horizontally", "flipih", ""], ["Flip picture vertically", "flipiv", ""], ["Flip the view (check proportions)", "fliph", "F1"], null, ["Upscale…", "upscale", ""]],
     Layer: [["New layer", "newlayer", "Ctrl Shift N"], ["Group layers", "group", "Ctrl G"], ["Merge down", "merge", "Ctrl E"]],
     Select: [["Deselect", "deselect", "Ctrl D"], ["Invert selection", "invert", "Ctrl Shift I"]],
     View: [["Fit on screen", "fit", "Ctrl 0"], ["Actual pixels", "actual", "Ctrl 1"], null, ["Hide panels", "panels", "Tab"]]
@@ -122,6 +122,8 @@
     else if (a === "transform") skBtn("tr");
     else if (a === "deselect") skBtn("deselect");
     else if (a === "invert") { var t = document.querySelector('#sk-opts [data-o="invert"]'); if (t) t.click(); }
+    else if (a === "flipih") window.VSSketch.flipImage("fh");
+    else if (a === "flipiv") window.VSSketch.flipImage("fv");
     else if (a === "fliph") window.VSSketch.flipView("fh");
     else if (a === "flipv") window.VSSketch.flipView("fv");
     else if (a === "fit") key("0", { ctrlKey: true });

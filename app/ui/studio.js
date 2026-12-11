@@ -769,6 +769,7 @@
     if (p === "reference") p = "create";          // references live in Create now
     if (["projects", "board", "3d", "create", "upscale", "library", "assets", "settings", "trash"].indexOf(p) < 0) p = "projects";
     S.page = p; keep("page", p);
+    if (p === "board" && window.VSBoard && window.VSBoard.madeAgain) window.VSBoard.madeAgain();   // the small "made" numbers stay current
     if (p === "board" || (p === "create" && S.create.src)) S.lastWork = p;      // where Projects brings you back to
     else if (p === "projects") S.lastWork = null;
     document.body.setAttribute("data-page", p);
@@ -2195,7 +2196,7 @@
   // output folders), so the strip is complete after a restart too.
   function loadResultsFor(p, src) {
     var a = api(); if (!a || !a.studio_results_for) return;
-    a.studio_results_for(src.name || "").then(function (list) {
+    a.studio_results_for(src.name || "", src.path || null).then(function (list) {
       if (!list || !list.length || keyOfSrc(p.src) !== keyOfSrc(src)) return;
       var have = {}; p.results.forEach(function (r) { have[(r.path || "").toLowerCase()] = r; });
       var k = srcKey(src), add = [];
@@ -2599,7 +2600,7 @@
         } else if (origPrev && mine.length) strip += '<span class="s-tilewrap"><img data-i="-2" class="' + (p.sel === -2 ? "sel" : "") + '" src="' + origPrev + '" alt="" title="The sketch these were made from">' +
           "<em>Sketch</em></span>";
       } else {
-        strip += '<span class="s-tilewrap"><img data-i="-1" class="' + (p.sel < 0 ? "sel" : "") + '" src="' + p.src.preview + '" alt="">' +
+        strip += '<span class="s-tilewrap"><img data-i="-1" class="' + (p.sel < 0 ? "sel" : "") + '" src="' + (p.src.edited || p.src.preview) + '" alt="">' +
           "<em>Original</em></span>";
       }
       strip += '<span class="s-div" aria-hidden="true"></span></span>';

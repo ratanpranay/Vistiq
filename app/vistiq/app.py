@@ -892,9 +892,15 @@ class Api:
             log.warning("couldn't keep the layers: %s", exc)
             return False
 
-    def studio_results_for(self, name):
+    def studio_result_counts(self, paths):
         try:
-            return self._app.studio.results_for(name)
+            return self._app.studio.counts(paths)
+        except Exception:
+            return {}
+
+    def studio_results_for(self, name, path=None):
+        try:
+            return self._app.studio.results_for(name, path)
         except Exception as exc:
             log.warning("results for %s: %s", name, exc)
             return []

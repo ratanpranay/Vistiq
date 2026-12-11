@@ -174,6 +174,16 @@
 
   // Several tiles picked together (Ctrl or Shift click, up to 4): numbered in the order picked.
   var multi = [];
+  // Dec 2026 (11th): a tiny number on a tile = how many pictures were made from it (seen only above 100% zoom)
+  var MADE = {}, madeQ = [], madeT = 0;
+  function wantMade(p) {
+    MADE[p] = 0; madeQ.push(p); clearTimeout(madeT);
+    madeT = setTimeout(function () {
+      var a = VS().api(), list = madeQ.splice(0); if (!a || !a.studio_result_counts) return;
+      a.studio_result_counts(list).then(function (r) { var ch = false; Object.keys(r || {}).forEach(function (k) { if (r[k] && MADE[k] !== r[k]) { MADE[k] = r[k]; ch = true; } }); if (ch) { lastHTML = null; render(); } });
+    }, 300);
+  }
+  function madeAgain() { Object.keys(MADE).forEach(function (k) { delete MADE[k]; }); lastHTML = null; render(); }
   function tileHTML(t) {
     if (t.inStack) return "";                  // Dec 2026: a picture inside a stack shows only through the stack
     if (t.kind === "frame") {
@@ -212,6 +222,8 @@
     if (th === "missing" && t.path) missing[t.path] = 1;
     var miss = t.path && missing[t.path] ? '<div class="b-miss"><b>File missing</b><small>It was moved or deleted</small><span><button type="button" data-miss="find" data-mid="' + t.id + '">Find it</button><button type="button" data-miss="rm" data-mid="' + t.id + '">Remove</button></span></div>' : "";
     var pic = th && th !== "missing" ? '<div class="b-pic"><img data-p="' + esc(t.path) + '" src="' + th + '" alt=""></div>' : '<div class="b-empty">' + (th === "missing" ? "File moved or deleted" : "") + "</div>";
+    if (t.path && MADE[t.path] > 0) pic = pic.replace('<div class="b-pic">', '<div class="b-pic"><b class="b-made" title="' + MADE[t.path] + ' made from this in Focus view">' + MADE[t.path] + "</b>");
+    else if (t.path && MADE[t.path] === undefined) wantMade(t.path);
     pic = pic.replace('class="b-pic"', 'class="b-pic" style="height:' + shape(t)[1] + 'px"').replace('class="b-empty"', 'class="b-empty" style="height:' + shape(t)[1] + 'px"');
     var dim = t.w ? '<i class="e-m">' + t.w + " × " + t.h + "</i>" : "";   // Dec 2026: the size shows when the tile is picked
     var inf = !t.info ? (dim ? '<div class="b-info">' + dim + "</div>" : "") : '<div class="b-info"><b>' + esc(t.info.what || "") + '</b><i class="e-' + esc(t.info.eng || "local") + '">' + esc({ standard: "Standard", pro: "Pro" }[t.info.eng] || "Local") + "</i>" + (t.info.model ? '<i class="e-m">' + esc(t.info.model) + "</i>" : "") + dim +
@@ -401,6 +413,7 @@
     cv.style.backgroundSize = (22 * v.z) + "px " + (22 * v.z) + "px";
     cv.style.backgroundPosition = v.x + "px " + v.y + "px";
     root.querySelector("#b-zoom").textContent = Math.round(v.z * 100) + "%";
+    root.classList.toggle("b-zin", v.z > 1.001);
     if (menu && !menu.hidden && (menu.vx !== v.x || menu.vy !== v.y || menu.vz !== v.z)) menu.hidden = true;     // a right-click menu doesn't float off its picture
     if (acts && acts.x != null) {        // the tool list stays at the end of its line
       var ael = root.querySelector("#b-acts");
@@ -2202,7 +2215,7 @@
 
   var LOAD3D = {}, l3T = 0;
   function loading3d(path, f) { if (f == null) delete LOAD3D[path]; else LOAD3D[path] = f; clearTimeout(l3T); l3T = setTimeout(render, f == null ? 0 : 120); }
-  window.VSBoard = { loading3d: loading3d, load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
+  window.VSBoard = { loading3d: loading3d, load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, madeAgain: madeAgain, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
                      _state: function () { return B; }, _runs: function () { return RUNS; },
     isBoardUp: function (it) { return !!(it && (boardUps[upNorm(it.path)])); },
     unmarkUp: function (pa) { delete boardUps[upNorm(pa)]; },

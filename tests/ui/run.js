@@ -1666,6 +1666,12 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("From reference images shows @1 @2 and a slot for more", await p.evaluate(() => /@1/.test(document.querySelector('.b-node[data-nid="nA"] .ba-frs').textContent) && document.querySelectorAll('.b-node[data-nid="nA"] .ba-fr').length === 3), "");
     await p.click('.b-node[data-nid="nA"] [data-nr]'); await p.waitForTimeout(150);
     check("references are sent as refs", await p.evaluate(() => { const a = window.__anim; return a.mode === "refs" && a.refs.length === 2 && a.engine === "pro"; }), await p.evaluate(() => JSON.stringify(window.__anim)));
+    // Dec 2026 (11th): the tiny "made from this" number, only above 100%
+    await p.evaluate(() => { window.pywebview.api.studio_result_counts = (l) => Promise.resolve(Object.fromEntries(l.map((x) => [x, 3]))); window.VSBoard.madeAgain(); });
+    await p.waitForTimeout(600);
+    const mk = await p.evaluate(() => { const b = document.querySelector(".b-made"); if (!b) return "none"; const o1 = getComputedStyle(b).opacity;
+      document.getElementById("b-root") ; return b.textContent + "|" + o1; });
+    check("a tile shows how many were made from it (hidden at ≤100%)", /^3\|0$/.test(mk), mk);
     await p.close();
   }
   await browser.close();

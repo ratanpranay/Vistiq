@@ -2108,7 +2108,7 @@ class Studio:
                         "made": mtime * 1000, "text": meta.get("text", ""), "thumb": th})
         return out
 
-    def results_for(self, name):
+    def results_for(self, name, path=None):
         """Everything ever made from a picture (by its name), newest last: the strip
         under it always shows them all, also after a restart."""
         from . import imaging
@@ -2118,6 +2118,10 @@ class Studio:
         if not stem:
             return []
         out = []
+        try:
+            seen = self._as_seen(path) if path else None
+        except Exception:
+            seen = None
         for mtime, p in self._outputs():
             nm = os.path.basename(p)
             s2 = os.path.splitext(nm)[0]
@@ -2129,11 +2133,36 @@ class Studio:
             except Exception:
                 continue
             meta = _read_meta(p)
+            # Dec 2026 (11th): only what was made from THIS picture (board results share the sketch's name)
+            if path and os.path.normcase(os.path.abspath(p)) == os.path.normcase(os.path.abspath(path)):
+                continue
+            if path and meta.get("source") and not _same_src(meta.get("source"), path, seen):
+                continue
             out.append({"path": p, "name": nm, "w": w, "h": h, "thumb": self.thumb(p, mtime), "made": mtime * 1000,
                         "meta": {"text": meta.get("text", ""), "preset": meta.get("preset", ""), "source": meta.get("source", ""),
                                  "instant": bool(meta.get("instant")), "view": meta.get("view"),
                                  "refs": [{"use": r.get("use")} for r in (meta.get("refs") or [])]}})
         out.sort(key=lambda x: x["made"])
+        return out
+
+    def counts(self, paths):
+        """How many pictures were made from each of these (for the small number on board tiles)."""
+        want = {}
+        for q in paths or []:
+            try:
+                want[q] = self._as_seen(q)
+            except Exception:
+                want[q] = None
+        out = {q: 0 for q in (paths or [])}
+        for _m, p in self._outputs():
+            if kind_of(p) not in ("create", "reference"):
+                continue
+            src = _read_meta(p).get("source")
+            if not src:
+                continue
+            for q, sn in want.items():
+                if _same_src(src, q, sn):
+                    out[q] += 1
         return out
 
     def thumb(self, path, mtime):
@@ -2554,6 +2583,17 @@ def _add_lora(prompt, lora, strength):
     prompt["7"] = {"class_type": "LoraLoaderModelOnly",
                    "inputs": {"model": model, "lora_name": lora, "strength_model": round(float(strength), 2)}}
     prompt["40"]["inputs"]["model"] = ["7", 0]
+
+
+def _same_src(src, path, seen=None):
+    """Was a picture made from `path`? The source may be the picture itself or its flattened copy (docs/<hash>/flat.jpg)."""
+    a = os.path.normcase(os.path.abspath(src)); b = os.path.normcase(os.path.abspath(path))
+    if a == b:
+        return True
+    try:
+        return bool(seen) and a == os.path.normcase(os.path.abspath(seen))
+    except Exception:
+        return False
 
 
 def _strip_tags(stem):

@@ -331,6 +331,28 @@
       else if (k === "flip") flipView(v);
     });
   }
+  // Dec 2026 (11th): Image › Flip picture: really mirrors the picture and every layer (the view flip on F1 / F2
+  // only checks proportions). The picture is mirrored onto a layer just above it; the original stays, hidden.
+  function flipImage(v) {
+    if (!doc || !fit) return;
+    var d = doc, hz = v !== "fv";
+    function mirror(c) {
+      var t = document.createElement("canvas"); t.width = c.width; t.height = c.height; var g = t.getContext("2d");
+      g.translate(hz ? c.width : 0, hz ? 0 : c.height); g.scale(hz ? -1 : 1, hz ? 1 : -1); g.drawImage(c, 0, 0);
+      var x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.drawImage(t, 0, 0);
+    }
+    d.layers.forEach(function (L) { if (L.kind !== "base" && L.canvas && !L.three) mirror(L.canvas); });
+    if (d.base.visible) {
+      var base = fit.querySelector(".sk-base"), act = d.active;
+      d.active = "base";
+      var L = addLayer(d, "Picture (flipped)", true); L.image = true;
+      L.canvas.getContext("2d").drawImage(base, 0, 0, d.w, d.h); mirror(L.canvas);
+      L.canvas.className = "sk-layer"; fit.appendChild(L.canvas);
+      d.base.visible = false; d.active = act || L.id;
+    }
+    order(); panel(); thumbs(); scheduleSave();
+    V().toast("Picture flipped " + (hz ? "horizontally" : "vertically"));
+  }
   function flipView(v) { if (v === "fh") T.flipH = !T.flipH; else T.flipV = !T.flipV; V().layout(); refreshBars(); }
 
   // -------------------------------------------------------------------- colour
@@ -1295,6 +1317,10 @@
     if (ed) {
       var full = flatten(d), t = document.createElement("canvas"), w = Math.min(2048, d.w), h = Math.round(w * d.h / d.w);
       t.width = w; t.height = h; t.getContext("2d").drawImage(full, 0, 0, w, h); flat = t.toDataURL("image/jpeg", 0.88);
+      // Dec 2026 (11th): the strip's "Original" shows the picture as it is now (e.g. after a flip)
+      var sm = document.createElement("canvas"), sw = Math.min(480, d.w); sm.width = sw; sm.height = Math.round(sw * d.h / d.w);
+      sm.getContext("2d").drawImage(full, 0, 0, sm.width, sm.height); d.src.edited = sm.toDataURL("image/jpeg", 0.85);
+      if (V().S.create && V().S.create.src && V().S.create.src.path === d.src.path) { V().S.create.src.edited = d.src.edited; V().render(); }
     }
     var data = { w: d.w, h: d.h, active: d.active, flat: flat, groups: d.groups || {},
       layers: d.layers.map(function (L) {
@@ -1392,6 +1418,7 @@
     importedBrushes: function () { return Object.keys(TIPS).map(function (k) { return TIPS[k]; }); }, addTip: addTip, tipFromSelection: tipFromSelection,
     tipInfo: function (k) { return TIPS[k] || null; }, saveTips: saveTips, delTip: function (k) { delete TIPS[k]; saveTips(); if (T.brush === k) { T.brush = "sketch"; keep("brush", "sketch"); } },
     setBrush: function (k) { if (TIPS[k] && T.brush !== k) { T.sizes.brush = Math.max(2, Math.min(300, Math.round(TIPS[k].size))); keep("sizes", T.sizes); } T.brush = k; try { localStorage.setItem("sk.brush", JSON.stringify(k)); } catch (e) {} setTool("brush"); },
+    flipImage: flipImage,
     layerChanged: function (L) { if (doc && doc.layers.indexOf(L) >= 0) thumbs(); else Object.keys(docs).forEach(function (k) { if (docs[k].layers.indexOf(L) >= 0) scheduleSave(docs[k]); }); },
     add3d: add3d, add3dFrom: add3dFrom, docOf: function (L) { var r = null; Object.keys(docs).forEach(function (k) { if (docs[k].layers.indexOf(L) >= 0) r = docs[k]; }); return r; },
     undo: undo, redo: redo, sample: function (x, y) { return sample(x, y); }
