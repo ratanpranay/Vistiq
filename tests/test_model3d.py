@@ -68,3 +68,12 @@ class GoogleOutOfCredit(unittest.TestCase):
             self.assertEqual(online.family({"nb_key": "g"}), "nb")          # no MuAPI key: stays on Google
         finally:
             online.GOOGLE_OUT[0] = False
+
+
+def test_night_outside_uses_ambient_light_not_led_lines():
+    from app.vistiq import studio
+    for kind in ("product", "exterior", "any"):
+        for t in studio.light_texts("night", kind, 3):
+            assert "light lines" not in t.replace("NO glowing LED lines", "")
+            assert "ambient light" in t and "NO glowing LED lines" in t
+    assert any("light lines" in t for t in studio.light_texts("night", "interior", 3))     # the cabin keeps its ambient strips

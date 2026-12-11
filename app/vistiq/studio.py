@@ -2429,8 +2429,8 @@ LIGHT_PRESETS = {
                           "door panels, dashboard, console and footwells; the light lines themselves glow brightly and are clearly visible, and "
                           "their coloured light spills and bounces softly onto the nearby panels, seats and floor. Glowing displays. No spotlights "
                           "and no lamps shining on the seats; deep soft shadows elsewhere",
-              "exterior": "night, dark surroundings, headlights and tail lights switched on and glowing, street lights bouncing off the paint, crisp reflections",
-              "any": "night, dark surroundings, glowing light lines clearly visible, their light bouncing softly off the nearby surfaces, deep soft shadows"},
+              "exterior": "night photograph outdoors: a dark night sky and a softly blurred city skyline or distant lights far behind. The design is lit only by real ambient light from the scene (distant street lamps, city glow, a low light skimming across the ground) that falls on the body and brings out its real shapes, surfaces, colour and panel lines with soft highlights and deep but readable shadows; a gentle rim light traces the silhouette. Add NO glowing LED lines, neon strips, light trails or outlines on the product that are not in the picture, and no new lights on it; only lights it already has may glow. Headlights and tail lights may be on and glowing",
+              "any": "night photograph outdoors: a dark night sky and a softly blurred city skyline or distant lights far behind. The design is lit only by real ambient light from the scene (distant street lamps, city glow, a low light skimming across the ground) that falls on the body and brings out its real shapes, surfaces, colour and panel lines with soft highlights and deep but readable shadows; a gentle rim light traces the silhouette. Add NO glowing LED lines, neon strips, light trails or outlines on the product that are not in the picture, and no new lights on it; only lights it already has may glow"},
 }
 # "Make it juicy" (Dec 2026): a car designer's presentation render (BMW / VW design-studio boards), not a photo.
 # Dec 2026: the first version put too much weight on light and the design got lost; now the design
@@ -2462,6 +2462,13 @@ LIGHT_MOODS = ["soft", "strong, high contrast", "gentle", "dramatic"]
 LIGHT_VARY = {
     ("night", "interior"): ["cool blue light lines", "warm amber light lines", "orange-red light lines", "purple light lines",
                             "teal-green light lines", "warm white light lines, a deep blue dusk on the horizon"],
+    # Dec 2026 (11th): outside at night: what lights the design changes, never added LED lines
+    ("night", "exterior"): ["a distant city skyline behind, cool street light from the left", "a wet road reflecting distant warm street lamps",
+                            "soft moonlight from above and city glow behind", "a low street lamp from the right skimming across the body",
+                            "an empty runway with a line of distant lights low behind"],
+    ("night", "any"): ["a distant city skyline behind, cool street light from the left", "a wet road reflecting distant warm street lamps",
+                       "soft moonlight from above and city glow behind", "a low street lamp from the right skimming across the body",
+                       "an empty runway with a line of distant lights low behind"],
     ("golden", "interior"): ["the sun ahead through the windscreen", "the sun low on the left", "the sun low on the right",
                              "the sun behind, back-lighting the seats", "the sun high and to the side, beams falling across the seats"],
     ("sunset", "interior"): ["the sun ahead on the horizon", "the sun to the left", "the sun to the right", "the sun just set, a glowing horizon"],
@@ -2499,7 +2506,8 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
     p = LIGHT_PRESETS.get(key) or LIGHT_PRESETS["golden"]
     k = kind if kind in ("interior", "exterior") else ("exterior" if kind == "product" else "any")
     base = p.get(k)
-    vary = LIGHT_VARY.get((key, "interior"))
+    # Dec 2026 (11th): was always the interior list, so a bike at night got "blue light lines" drawn on it
+    vary = LIGHT_VARY.get((key, k)) or (None if key == "night" else LIGHT_VARY.get((key, "interior")))
     more = " ".join((more or "").split()).rstrip(".")
     n = max(1, n)
     suns, scenes = rnd.sample(SUN_SIDES, min(n, len(SUN_SIDES))), rnd.sample(SCENES, min(n, len(SCENES)))
