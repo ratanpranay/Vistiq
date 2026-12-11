@@ -70,10 +70,11 @@ class GoogleOutOfCredit(unittest.TestCase):
             online.GOOGLE_OUT[0] = False
 
 
-def test_night_outside_uses_ambient_light_not_led_lines():
+def test_night_is_a_soft_glow_never_led_lines_for_anything():
     from app.vistiq import studio
-    for kind in ("product", "exterior", "any"):
-        for t in studio.light_texts("night", kind, 3):
-            assert "light lines" not in t.replace("NO glowing LED lines", "")
-            assert "ambient light" in t and "NO glowing LED lines" in t
-    assert any("light lines" in t for t in studio.light_texts("night", "interior", 3))     # the cabin keeps its ambient strips
+    for kind in ("interior", "exterior", "product", "architecture", "any"):
+        for t in studio.light_texts("night", kind, 5):
+            low = t.lower().replace("never draw glowing led lines, neon strips, light lines", "")
+            assert "light lines" not in low and "light strips" not in low and "street lamp" not in low
+            assert "soft ambient glow" in t
+    assert "strips" not in studio.LIGHT_NIGHT.replace("neon strips", "")

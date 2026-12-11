@@ -260,7 +260,7 @@
     ["light", "Lighting", "On a render or photo. The design and materials stay; only the light changes.", [
       ["Golden hour", "warm golden hour sunlight from the side, long soft shadows", KEEP_LOOK],
       ["Soft overcast", "soft overcast daylight, even light, no hard shadows", KEEP_LOOK],
-      ["Night", "night, lit only by real ambient light from the scene (distant street lamps, city glow) falling on the design and showing its shapes; no added LED lines, neon strips or light trails", KEEP_LOOK],
+      ["Night", "night: dark scene, a soft ambient glow from no visible source gently lights the design and its shapes; no LED lines, neon strips, light lines or lamps added", KEEP_LOOK],
       ["Studio key light", "studio lighting, large soft key light, gentle rim light, dark background", KEEP_LOOK],
       ["Bright and airy", "bright, airy daylight, every surface clearly visible", KEEP_LOOK]
     ]],

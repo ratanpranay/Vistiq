@@ -1641,7 +1641,7 @@ class Studio:
             # then draws that idea. Exact changes (a material, a colour, remove this) go to the model as typed.
             briefs = []
             uw_ = (job.get("said") or job.get("text") or "").strip()
-            if (uw_ and DESIGN_WORDS.search(uw_) and not job.get("instant") and not job.get("view") and not refs
+            if (uw_ and DESIGN_WORDS.search(uw_) and not job.get("light_vary") and not job.get("instant") and not job.get("view") and not refs
                     and sys.platform != "darwin" and lab.get("imagine", True)):
                 briefs = self._briefs(work_path, uw_, n, say)
                 if briefs:
@@ -1670,7 +1670,7 @@ class Studio:
                 # new materials, a change in a selection) go to FLUX.2 Klein 9B exactly as in the user's own
                 # graph, his words as typed. Design requests (imagine, redesign) and 3D views keep their engines.
                 if (sys.platform != "darwin" and studio.workflow_ready(s) and lab.get("workflow", True) and mode == "create"
-                        and uw_ and not DESIGN_WORDS.search(uw_) and not job.get("view") and not job.get("instant")
+                        and uw_ and (job.get("light_vary") or not DESIGN_WORDS.search(uw_)) and not job.get("view") and not job.get("instant")
                         and not refs and not reframe):
                     wtext = " ".join(studio.clean_prompt(briefs[v % len(briefs)] if briefs else uw_).split())
                     if (job.get("preset") or "") == "sketch" and not re.search(r"\b(sketch|render|photo)", wtext, re.I):
@@ -1781,7 +1781,7 @@ class Studio:
                     if real and job.get("instant"):      # Anything2Real's own wording first
                         text = "Change picture 1 to a realistic photograph. " + text
                     tv = text
-                    use_fibo = bool(uw_ and DESIGN_WORDS.search(uw_) and studio.fibo_ready(s) and not job.get("view")
+                    use_fibo = bool(uw_ and DESIGN_WORDS.search(uw_) and not job.get("light_vary") and studio.fibo_ready(s) and not job.get("view")
                                     and not job.get("instant") and len(imgs) <= 2 and lab.get("fibo", True))
                     if briefs:                     # this variation's design idea in place of the short request
                         ws = " ".join(studio.clean_prompt(uw_).split()).rstrip(".")

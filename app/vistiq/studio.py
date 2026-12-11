@@ -1963,13 +1963,8 @@ LIGHT_INT = ("Photographed like a car maker's interior press photo on a bright o
              "shadows; leather and satin surfaces show broad, soft highlights along their curves; ambient "
              "lighting strips are visible but subtle in daylight; colours clean and true to the materials. "
              "Airy, calm, high-key, ultra-clean.")
-LIGHT_NIGHT = ("Photographed like a car maker's interior press photo at night: the cabin is lit mainly by its "
-               "own lights. Glowing ambient light strips along the dashboard and doors cast soft coloured light "
-               "onto the surfaces next to them, warm white footwell lights pool on the floor mats and the lower "
-               "console, the screens glow; everything else falls off smoothly into deep, soft shadow; the "
-               "windows and glass roof are dark, showing a night sky and distant city lights; light surfaces "
-               "pick up gentle reflections of the ambient colour. Low-key, no harsh contrast, true material "
-               "colours. Calm, premium, ultra-clean.")
+NIGHT_GLOW = ("Night mode: the scene is dark, and a soft ambient glow gently lights the design out of the darkness, like a premium launch photo at night: broad, diffuse, indirect light from no visible source wraps softly over the surfaces, picking out the main shapes, curves, colour and panel lines with smooth gradients and gentle highlights, while everything else falls off into deep, soft shadow. Never draw glowing LED lines, neon strips, light lines, outlines, light trails or tubes on or around the design, and add no lamps or light fixtures; only lights the design already has (headlights, screens) may glow, softly. The design stays clearly readable, true colours, not murky.")
+LIGHT_NIGHT = NIGHT_GLOW + " The windows are dark."   # Dec 2026 (11th): no light strips at night, anywhere
 # Interiors burnt with "rich contrast" in the closing line; they get a cleaner one.
 CLEAN = "A professional photograph: crisp sharp focus, true-to-life colours, detailed real materials and textures."
 LIGHT_EXT = ("Photographed like a car maker's press photo in a large minimalist photo studio: smooth light-grey "
@@ -2425,12 +2420,9 @@ LIGHT_PRESETS = {
     "city": {"interior": "dusk in the city, city lights outside the windows, colourful reflections on glossy surfaces, ambient light strips glowing in the cabin",
              "exterior": "cityscape at dusk, city lights and neon reflected in the paint and glass, glowing wet street",
              "any": "city lights at dusk, colourful reflections on glossy surfaces, soft ambient glow"},
-    "night": {"interior": "night: a dark, moody cabin with a dark night sky and stars outside the windows. Thin ambient light lines run along the "
-                          "door panels, dashboard, console and footwells; the light lines themselves glow brightly and are clearly visible, and "
-                          "their coloured light spills and bounces softly onto the nearby panels, seats and floor. Glowing displays. No spotlights "
-                          "and no lamps shining on the seats; deep soft shadows elsewhere",
-              "exterior": "night photograph outdoors: a dark night sky and a softly blurred city skyline or distant lights far behind. The design is lit only by real ambient light from the scene (distant street lamps, city glow, a low light skimming across the ground) that falls on the body and brings out its real shapes, surfaces, colour and panel lines with soft highlights and deep but readable shadows; a gentle rim light traces the silhouette. Add NO glowing LED lines, neon strips, light trails or outlines on the product that are not in the picture, and no new lights on it; only lights it already has may glow. Headlights and tail lights may be on and glowing",
-              "any": "night photograph outdoors: a dark night sky and a softly blurred city skyline or distant lights far behind. The design is lit only by real ambient light from the scene (distant street lamps, city glow, a low light skimming across the ground) that falls on the body and brings out its real shapes, surfaces, colour and panel lines with soft highlights and deep but readable shadows; a gentle rim light traces the silhouette. Add NO glowing LED lines, neon strips, light trails or outlines on the product that are not in the picture, and no new lights on it; only lights it already has may glow"},
+    "night": {"interior": NIGHT_GLOW + " The windows are dark, a deep night sky outside.",
+              "exterior": NIGHT_GLOW + " Dark surroundings.",
+              "any": NIGHT_GLOW + " Dark surroundings."},
 }
 # "Make it juicy" (Dec 2026): a car designer's presentation render (BMW / VW design-studio boards), not a photo.
 # Dec 2026: the first version put too much weight on light and the design got lost; now the design
@@ -2460,15 +2452,10 @@ LIGHT_MOODS = ["soft", "strong, high contrast", "gentle", "dramatic"]
 # What changes from one variation to the next, per preset (Nov 2026, from the person's reference pictures):
 # the sun's place for golden hour and sunset, the view outside for bright and airy, the ambient colour at night.
 LIGHT_VARY = {
-    ("night", "interior"): ["cool blue light lines", "warm amber light lines", "orange-red light lines", "purple light lines",
-                            "teal-green light lines", "warm white light lines, a deep blue dusk on the horizon"],
-    # Dec 2026 (11th): outside at night: what lights the design changes, never added LED lines
-    ("night", "exterior"): ["a distant city skyline behind, cool street light from the left", "a wet road reflecting distant warm street lamps",
-                            "soft moonlight from above and city glow behind", "a low street lamp from the right skimming across the body",
-                            "an empty runway with a line of distant lights low behind"],
-    ("night", "any"): ["a distant city skyline behind, cool street light from the left", "a wet road reflecting distant warm street lamps",
-                       "soft moonlight from above and city glow behind", "a low street lamp from the right skimming across the body",
-                       "an empty runway with a line of distant lights low behind"],
+    # Dec 2026 (11th): night varies only the glow's colour and direction, never lines or lamps
+    ("night", "interior"): ["a cool blue-grey glow from the left", "a warm amber glow from the right", "a neutral soft glow from above", "a cool glow from behind, a soft rim along the silhouette", "a warm low glow from the front"],
+    ("night", "exterior"): ["a cool blue-grey glow from the left", "a warm amber glow from the right", "a neutral soft glow from above", "a cool glow from behind, a soft rim along the silhouette", "a warm low glow from the front"],
+    ("night", "any"): ["a cool blue-grey glow from the left", "a warm amber glow from the right", "a neutral soft glow from above", "a cool glow from behind, a soft rim along the silhouette", "a warm low glow from the front"],
     ("golden", "interior"): ["the sun ahead through the windscreen", "the sun low on the left", "the sun low on the right",
                              "the sun behind, back-lighting the seats", "the sun high and to the side, beams falling across the seats"],
     ("sunset", "interior"): ["the sun ahead on the horizon", "the sun to the left", "the sun to the right", "the sun just set, a glowing horizon"],
@@ -2507,7 +2494,7 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
     k = kind if kind in ("interior", "exterior") else ("exterior" if kind == "product" else "any")
     base = p.get(k)
     # Dec 2026 (11th): was always the interior list, so a bike at night got "blue light lines" drawn on it
-    vary = LIGHT_VARY.get((key, k)) or (None if key == "night" else LIGHT_VARY.get((key, "interior")))
+    vary = LIGHT_VARY.get((key, k)) or LIGHT_VARY.get((key, "interior"))
     more = " ".join((more or "").split()).rstrip(".")
     n = max(1, n)
     suns, scenes = rnd.sample(SUN_SIDES, min(n, len(SUN_SIDES))), rnd.sample(SCENES, min(n, len(SCENES)))
