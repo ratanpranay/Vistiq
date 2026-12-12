@@ -650,7 +650,7 @@
   var TOOLS = [
     ["refine", "✎", "Refine", "words · an area", "change"], ["relight", "☀", "Relight", "", "change"],
     ["variations", "✦", "Variations", "new designs", "change"], ["mix", "◐", "Mix", "2–4 pictures · Q", "change"],
-    ["3d", "⬡", "3D views", "", "make"], ["animate", "▶", "Animate", "video", "make"], ["upscale", "↑", "Upscale", "", "make"],
+    ["3d", "⬡", "3D view", "", "make"], ["animate", "▶", "Animate", "video", "make"], ["upscale", "↑", "Upscale", "", "make"],
     ["ps", "Ps", "Send to Photoshop", "", "do"], ["open", "⤢", "Open in Create", "", "do"]
   ];
   // Studio words these into interior or exterior lighting, a different light direction for each variation.
@@ -1057,6 +1057,7 @@
     return h;
   }
   // the same panel inside Focus view (shell.js): one state object, its own handlers
+  window.VSLights = LIGHTS;     // Focus view's Relight uses the same presets (Dec 2026, 12th)
   window.VSVary = { html: varyHTML, texts: varyTexts, colours: vColoursOf, splits: VSPLITS, cols: vCols, split: vSplit };
   function vDark(hex) { var h = (hex || "#888").replace("#", ""); return (parseInt(h.substr(0, 2), 16) * 0.3 + parseInt(h.substr(2, 2), 16) * 0.59 + parseInt(h.substr(4, 2), 16) * 0.11) < 140; }
   // the main colours of a picture, biggest area first (a quick 4-colour sort of a small copy)
@@ -1257,7 +1258,7 @@
     var vars = '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars) + "</div>";
     if (n.kind === "refine") {
       body = insHTML(n) + refsHTML(n) + ntArea(n, 3, "What to change, e.g. tan leather seats, matte black wheels" + (insOf(n).length > 1 ? " · type @ for a picture" : "")) + vars;
-      label = "Refine"; can = true;   // Dec 2026: never muted; empty words are asked for on click
+      label = n.mix ? "Mix" : "Refine"; can = true;   // Dec 2026: never muted; empty words are asked for on click
     } else if (n.kind === "relight") {
       body = insHTML(n) + refsHTML(n) + '<div class="bn-chips">' + LIGHTS.map(function (l) { return '<button type="button" data-nl="' + l[0] + '"' + (n.light === l[0] ? ' class="on"' : "") + ">" + l[1] + "</button>"; }).join("") + "</div>" +
         ntArea(n, 2, "Anything more (optional)") + vars;

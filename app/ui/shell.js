@@ -252,12 +252,13 @@
 
 
   // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
-  var MODES = [["words", "Render"], ["relight", "Relight"], ["vary", "Variations"], ["3d", "3D view"], ["upscale", "Upscale"]];
+  // Dec 2026 (12th): the same tools as the board's windows (Animate stays on the board)
+  var MODES = [["words", "Render"], ["refine", "Refine"], ["relight", "Relight"], ["vary", "Variations"], ["mix", "Mix"], ["3d", "3D view"], ["upscale", "Upscale"]];
   // Dec 2026 (12th): Variations in Focus view: the board's own panel (Form mixer · Colour roles), same state shape
   var vst = (function () { try { return JSON.parse(localStorage.getItem("vs.vary") || "null") || { vars: 2 }; } catch (x) { return { vars: 2 }; } })();
   function vkeep() { try { localStorage.setItem("vs.vary", JSON.stringify(vst)); } catch (x) {} }
   var LIGHTS = ["Make it juicy", "Golden hour", "Soft overcast", "Night", "Studio key light", "Blue hour", "Harsh noon sun"];
-  var mode = "", light = "Golden hour", upx = "2x", v3 = "front-left", h3 = "eye", l3 = "normal";
+  var mode = "", light = "golden", upx = "2x", v3 = "front-left", h3 = "eye", l3 = "normal";
   var VIEWS3 = [["front-left", "Front ¾ L"], ["front", "Front"], ["front-right", "Front ¾ R"], ["left", "Side L"], ["right", "Side R"], ["rear-left", "Rear ¾ L"], ["rear", "Rear"], ["rear-right", "Rear ¾ R"]];
   function aiSetup() {
     var pc = $("p-create"); if (!pc || pc.querySelector("#vs-caret")) return;
@@ -310,9 +311,11 @@
   function setMode(m) {
     mode = m; var rail = document.querySelector("#p-create .s-rail"); if (rail) rail.setAttribute("data-mode", m);
     // the heading says which tool, like the board windows' titles (Dec 2026, 12th)
-    var h3 = rail && rail.querySelector(".s-rh h3"); if (h3) h3.textContent = { relight: "Relight", vary: "Variations", "3d": "3D view", upscale: "Upscale", remove: "Remove" }[m] || "Create";
+    var h3 = rail && rail.querySelector(".s-rh h3"); if (h3) h3.textContent = { refine: "Refine", mix: "Mix", relight: "Relight", vary: "Variations", "3d": "3D view", upscale: "Upscale", remove: "Remove" }[m] || "Create";
     var md = $("vs-mode"); md.hidden = !m; paintMode();
     var mr = $("vs-mrun"); if (mr) mr.hidden = !m;
+    var ct = $("c-text"); if (ct) { if (ct.dataset.ph0 == null) ct.dataset.ph0 = ct.placeholder || "";
+      ct.placeholder = m === "refine" ? "What to change, e.g. tan leather seats, matte black wheels" : m === "mix" ? "What to take from each, e.g. the shape of @1 with the colours of @2" : ct.dataset.ph0; }
     if (m) { var sc = md.closest(".s-rail-body"); if (sc) sc.scrollTop = 0; }
   }
   function paintMode() {
@@ -321,16 +324,18 @@
     // Dec 2026: a clear header with a Back button (the old small ‹ was easy to miss)
     // Dec 2026: no header: the split button below says which tool it is, and its ▾ switches (Render goes back)
     var head = "", h = "";
-    if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips">' + LIGHTS.map(function (x) { return '<button type="button" data-light="' + x + '"' + (x === light ? ' class="on"' : "") + ">" + x + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
-    else if (mode === "upscale") h = '<div class="s-label">Size</div><div class="vs-chips">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + '</div><p class="s-hint">Local upscales on your PC. Standard and Pro also enhance detail.</p>';
+    if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips vs-bchips">' + (window.VSLights || []).map(function (x) { return '<button type="button" data-light="' + x[0] + '"' + (x[0] === light ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
+    else if (mode === "upscale") h = '<div class="s-label">Size</div><div class="vs-chips vs-bchips">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + '</div><p class="s-hint">Local upscales on your PC. Standard and Pro also enhance detail.</p>';
     else if (mode === "3d") h = nav3();
     else if (mode === "vary" && window.VSVary) {
       var r0 = (V().S.create.refs || [])[0];
       h = '<div class="vs-vary">' + window.VSVary.html(vst, { pic2: r0 && r0.preview ? { id: "ref", label: "the first reference" } : null, hint: "Add a reference picture to take its colours" }) + "</div>";
     }
+    else if (mode === "refine") h = '<p class="s-hint">Type what to change. Add references to take a material, colour or shape from them: name them @2, @3… in the words.</p>';
+    else if (mode === "mix") h = '<p class="s-hint">Add 1–3 more pictures as references, then say what to take from each, e.g. the shape of @1 with the colours of @2.</p>';
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
     md.innerHTML = head + h;
-    var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", vary: "Generate", "3d": "3D View (beta)", upscale: "Upscale" }[mode] || "";
+    var mr = $("vs-mrun"); if (mr) mr.textContent = { refine: "Refine", mix: "Mix", relight: "Relight", vary: "Generate", "3d": "3D View (beta)", upscale: "Upscale" }[mode] || "";
   }
   // Dec 2026: one navigator: a top-view car, the 8 outside views round it, 3 inside spots with their cones,
   // height on the left, lens at the bottom.
@@ -446,8 +451,14 @@
   });
   function runMode() {
     var g = $("c-go");
-    if (mode === "relight" && light === "Make it juicy") { V().job("c", { light: "juicy", light_more: (($("vs-more") || {}).value || "").trim(), text: "", preset: "", instant: false }); return; }
-    if (mode === "relight") { var more = ($("vs-more") || {}).value || ""; txt("Relight the scene: " + light.toLowerCase() + (more ? ", " + more : "") + ". Keep the design, materials and camera exactly the same."); if (g && !g.disabled) g.click(); }
+    // Dec 2026 (12th): the board's presets and wording (soft ambient glow at night, a different light per variation)
+    if (mode === "relight") { V().job("c", { light: light, light_more: (($("vs-more") || {}).value || "").trim(), text: "", preset: "", instant: false }); }
+    else if (mode === "refine" || mode === "mix") {
+      var tv = (($("c-text") || {}).value || "").trim();
+      if (!tv) { var ta = $("c-text"); if (ta) ta.focus(); V().toast(mode === "mix" ? "Say what to take from each picture first" : "Type what to change first"); return; }
+      if (mode === "mix" && !(V().S.create.refs || []).length) { V().toast("Add at least one more picture as a reference"); return; }
+      if (g && !g.disabled) g.click();
+    }
     else if (mode === "remove") { txt("Remove the selected object and fill the area naturally so it matches its surroundings. Keep everything else exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "upscale") { var u = $("c-up"); if (u && !u.disabled) u.click(); }
     else if (mode === "vary") {

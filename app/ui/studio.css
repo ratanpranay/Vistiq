@@ -2292,3 +2292,12 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .vs-vary .vc-tg{background:#f1f1f6}.vs-vary .vc-tg.on{background:#7b6cf6;color:#fff}
 .vs-vary .vc-chips button{background:#f3f3f7}.vs-vary .vc-chips button.on{background:#1b1b25;color:#fff}
 .vs-vary .vc-from{border:1px dashed #c9c2fb;background:#fff;color:#5a4be6}
+/* Dec 2026 (12th): Focus view tools match the board windows */
+.s-rail[data-mode=refine] #c-look-w,.s-rail[data-mode=mix] #c-look-w,.s-rail[data-mode=vary] #c-look-w{display:none!important}
+.s-rail[data-mode=vary] .s-opts{display:none!important}
+.s-rail[data-mode=vary] #c-engt [data-ce=""]{display:none!important}
+#p-create .s-rail[data-tab=ai][data-mode]:not([data-mode=""]) .s-rail-body{justify-content:flex-start;gap:16px!important}
+#vs-mode .vs-bchips button{border:0;background:#f3f2f8;color:#555;border-radius:20px;padding:6px 12px}
+#vs-mode .vs-bchips button.on{background:#6d5df5;color:#fff;border:0}
+.s-rail[data-mode=relight] #c-look-w{display:none!important}
+.s-rail[data-mode=upscale] #c-look-w,.s-rail[data-mode=upscale] .s-opts,.s-rail[data-mode="3d"] #c-look-w{display:none!important}
