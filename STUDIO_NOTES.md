@@ -1,3 +1,12 @@
+## 0.9.32
+- Board: tool windows in a selection move and copy along with the pictures.
+- Right-click → Export to: copy the selection to a project, or move it to a new one.
+- Zoom out down to 2%.
+- @2, @3, @4 only become tags when that slot has a picture.
+- A small × on Local placeholders cancels the run.
+- Focus view: Refine is the main tool (empty words = Instant render); menu has Relight, Variations, 3D view, Upscale.
+- Focus view: no references for Variations, no 3D button next to Photoshop, clearer Form / Colour tabs.
+
 ## 0.9.31
 - Variations sliders no longer stick to the bottom while dragging.
 - Form and Colour choices now update straight away.
