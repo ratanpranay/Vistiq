@@ -2349,3 +2349,5 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 #p-create:has(.s-rail[data-mode=upscale]) #c-view .s-fit{cursor:none}
 #c-view .s-fit{position:relative}
 #p-create:has(.s-rail[data-mode=upscale]) .sk-ring,#p-create:has(.s-rail[data-mode=upscale]) .s-ring,#p-create:has(.s-rail[data-mode=upscale]) .s-pring{display:none!important}
+#c-view .up-glass{width:256px;height:256px;margin:-128px}
+#c-view .up-glass .ug-tag{font-size:12px;bottom:16px}

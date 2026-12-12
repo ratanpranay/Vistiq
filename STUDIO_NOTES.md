@@ -1,5 +1,12 @@
 # Vistiq Studio (test build)
 
+## 0.9.30
+- Focus view has the same tools as the board: Refine, Relight, Variations, 3D view, Upscale (Animate stays on the board). Mix is part of Refine now: add more pictures and name them @2, @3…
+- Focus view's Relight uses the board's presets and wording.
+- Focus view's panel: the heading names the tool; Variations · Size, Engine, Export / Photoshop / 3D and the button stay in the same place for every tool; 4K is no longer cut off; even spacing.
+- Upscale: a magnifier. Hover the picture (board) or the canvas (Focus view) to see that spot upscaled; hold the mouse down to see the old one. Made with the Local upscaler, free.
+- Variations' count is called Variations everywhere.
+
 ## 0.9.29
 - New Variations (online). Form: a mixer with three faders, Expression · Surface · Detail, 5 steps each (middle = as it is). Click an end word to pick its pair (Dynamic ↕ Stable, Light ↕ Heavy, Sharp ↕ Soft, Geometric ↕ Organic, Complex ↕ Simple, Dense ↕ Airy…). Vistiq writes the instruction for you about "this design", so it works for any kind of design; several results each lean a step differently.
 - Variations · Colour: roles instead of parts. Primary, secondary, accent (and an optional glow for the design's own lights), a balance you drag (or Mono / Classic 70·20·10 / Two-tone / Pop accent), named palettes, colours taken from a second picture, drag swatches to swap roles, click one to change it, and a finish.
