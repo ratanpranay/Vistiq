@@ -1,3 +1,11 @@
+## 0.9.31
+- Variations sliders no longer stick to the bottom while dragging.
+- Form and Colour choices now update straight away.
+- Each slider has one word menu (top word).
+- Add your own word pairs and colour palettes: save, rename, × delete. They show in every project.
+- Results show their Form or Colour preset under the tile.
+- Colour palettes open faster and show their colours in the menu.
+
 # Vistiq Studio (test build)
 
 ## 0.9.30
