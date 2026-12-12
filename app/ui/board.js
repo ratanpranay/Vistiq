@@ -407,6 +407,13 @@
     tiles.forEach(function (t) { call("studio_image", t.path).then(function (info) { var im = el.querySelector('img[data-p="' + CSS.escape(t.path) + '"]'); if (im && info && info.preview) im.src = info.preview; }); });
     el.addEventListener("click", function (e) { if (e.target === el || e.target.closest(".x")) el.remove(); });
   }
+  // Dec 2026: where the world's 0,0 is on screen, measured from the world itself
+  function org() { var cv = root.querySelector("#b-cv"), r = cv.getBoundingClientRect(), w = world, x = r.left, y = r.top;
+    if (w && w.offsetParent) { var wr = w.getBoundingClientRect(), t = getComputedStyle(w).transform;
+      var m = t && t !== "none" ? new DOMMatrixReadOnly(t) : null;
+      // the world's own box (untransformed) starts at its offset inside the canvas
+      x = r.left + w.offsetLeft + cv.clientLeft - cv.scrollLeft; y = r.top + w.offsetTop + cv.clientTop - cv.scrollTop; }
+    return { left: x, top: y }; }
   function applyView() {
     var v = B.view;
     world.style.transform = "translate(" + v.x + "px," + v.y + "px) scale(" + v.z + ")";
@@ -519,7 +526,7 @@
   document.addEventListener("drop", function (e) {
     if (!root || !VS() || VS().S.page !== "board" || !e.dataTransfer) return;
     // where it was dropped (Dec 2026: pictures used to land on the right whatever the spot)
-    var v = B.view, rr = root.getBoundingClientRect();
+    var v = B.view, rr = org();
     dropAt = { x: (e.clientX - rr.left - v.x) / v.z, y: (e.clientY - rr.top - v.y) / v.z, at: Date.now(), n: 0 };
     var fl = [].slice.call(e.dataTransfer.files || [], 0, 20);
     if (!fl.length) {        // Mac (Dec 2026): the app's window can hide the files from the page; show one loading tile per item anyway
@@ -1528,7 +1535,7 @@
       ids[n.id] = 1;
       var h = nodeHTML(n), el = box.querySelector('[data-nid="' + n.id + '"]');
       if (el && el.getAttribute("data-h") === h) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; return; }
-      if (el && el.querySelector(".vs-sel-open")) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; return; }   // a dropdown is open in it: redraw after
+      if (el && (el.querySelector(".vs-sel-open") || (document.activeElement && document.activeElement.type === "color" && el.contains(document.activeElement)))) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; return; }   // a dropdown is open in it: redraw after
       var foc = document.activeElement, keep = foc && el && el.contains(foc) && foc.tagName === "TEXTAREA" ? [foc.selectionStart, foc.selectionEnd] : null;
       var tmp = document.createElement("div"); tmp.innerHTML = h; var nu = tmp.firstChild; nu.setAttribute("data-h", h);
       if (el) el.replaceWith(nu); else box.appendChild(nu);
@@ -2547,7 +2554,7 @@
         var qx = e.clientX - portDrag.sx, qy = e.clientY - portDrag.sy;
         if (!portDrag.moved && Math.abs(qx) + Math.abs(qy) < 5) return;
         portDrag.moved = true;
-        var rr = root.getBoundingClientRect(), vv = B.view, s0 = portDrag.t;
+        var rr = org(), vv = B.view, s0 = portDrag.t;      // the canvas, as zoom uses (root included the top bar)
         var ex = (e.clientX - rr.left - vv.x) / vv.z, ey = (e.clientY - rr.top - vv.y) / vv.z;
         // Near a tool window, the line snaps onto its input (the window lights up).
         var sn = null;
@@ -2674,7 +2681,11 @@
       drag = null; cv.classList.remove("grab");
       try { cv.releasePointerCapture(e.pointerId); } catch (x) {}
     });
+    [root, cv].forEach(function (el) { el.addEventListener("scroll", function () { if (el.scrollTop || el.scrollLeft) { el.scrollTop = 0; el.scrollLeft = 0; } }); });
     cv.addEventListener("wheel", function (e) {
+      // Dec 2026: a list that scrolls (palettes, word pairs) takes the wheel, not the board
+      var sl = !e.ctrlKey && e.target.closest && e.target.closest(".vf-list,.vc-list,.vs-sel-list");
+      if (sl && sl.scrollHeight > sl.clientHeight + 1) { e.stopPropagation(); return; }
       e.preventDefault();
       var r = cv.getBoundingClientRect(), v = B.view;
       var now = Date.now(), mouse = !e.ctrlKey && now >= (padUntil || 0) && Math.abs(e.deltaX) < 1 &&
@@ -2682,7 +2693,7 @@
       if (!e.ctrlKey && !mouse) padUntil = now + 350;      // a touchpad slide, glide included, stays a pan
       if (e.ctrlKey || mouse) {
         var z = Math.max(0.02, Math.min(10, v.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
-        var mx = e.clientX - r.left, my = e.clientY - r.top;
+        var o0 = org(), mx = e.clientX - o0.left, my = e.clientY - o0.top;
         v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z;
       } else { v.x -= e.deltaX; v.y -= e.deltaY; }        // trackpad: two fingers pan
       applyView(); save();
@@ -2693,7 +2704,7 @@
     cv.addEventListener("gesturechange", function (e) {
       e.preventDefault();
       var r = cv.getBoundingClientRect(), v = B.view, f = e.scale / gz; gz = e.scale;
-      var z = Math.max(0.02, Math.min(10, v.z * f)), mx = e.clientX - r.left, my = e.clientY - r.top;
+      var z = Math.max(0.02, Math.min(10, v.z * f)), o1 = org(), mx = e.clientX - o1.left, my = e.clientY - o1.top;
       v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z; applyView(); save();
     });
     cv.addEventListener("gestureend", function (e) { e.preventDefault(); });
