@@ -1544,7 +1544,7 @@
           var lab = g.wait ? "Waiting" : g.first ? "Making…" : "Next";
           var sub = g.wait ? (g.r && !g.r.local ? (g.r.status || "Waiting to start") : "Queued for Local" + (eta ? " · takes about " + mmss(eta) : "")) :
             g.first ? esc((r.status || "Starting").replace(/ · \d+%$/, "").replace(/ · about \d+ s$/, "")) + " · " + mmss(el) + (eta > el + 2 ? " · about " + mmss(eta - el) + " left" : "") : "next in this run";
-          gh += '<div class="b-ghost' + (g.wait ? " wait" : "") + '" data-gn="' + n.id + '" data-gr="' + r.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' + lab + (r.eng ? " · " + (r.eng === "pro" ? "Pro" : "Standard") : " · Local") + "</span></div>" +
+          gh += '<div class="b-ghost' + (g.wait ? " wait" : "") + '" data-gn="' + n.id + '" data-gr="' + r.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' + lab + (r.eng ? " · " + (r.eng === "pro" ? "Pro" : "Standard") : " · Local") + "</span>" + (r.local ? '<button type="button" class="bg-x" data-gx="' + r.id + '" title="Cancel this Local run">×</button>' : "") + "</div>" +
             '<div class="bg-ph" style="height:' + g.h + 'px"><span>' + sub + "</span>" + (g.first ? '<i style="width:' + Math.round((r.frac || 0) * 100) + '%"></i>' : "") + "</div></div>";
           return;
         }
@@ -1667,8 +1667,8 @@
     el.querySelector("i").onclick = function () { el.classList.remove("on"); };
     clearTimeout(offNote.tm); offNote.tm = setTimeout(function () { el.classList.remove("on"); }, 9000);
   }
-  function nodeText(n) {
-    var w = MULTI[n.kind] ? atClean(n, n.text) : (n.text || "").trim();
+  function nodeText(n, src) {
+    var w = MULTI[n.kind] ? atClean(src || n, n.text) : (n.text || "").trim();
     if (n.kind === "refine") return w;
     if (n.kind === "relight") { var l = LIGHTS.filter(function (x) { return x[0] === n.light; })[0] || LIGHTS[2]; return l[2] + (w ? ", " + w : ""); }
     if (n.kind === "variations") return varyTexts(n, 1)[0];
@@ -1707,7 +1707,7 @@
   function wordsRun(n0) {
     var V = VS(), t = byId(insOf(n0)[0]);
     if (!t || !t.path) { V.toast("The picture for this is gone from the board."); return; }
-    var m = Object.assign({ kind: n0.kind }, runSet(n0)), text = nodeText(m);
+    var m = Object.assign({ kind: n0.kind }, runSet(n0)), text = nodeText(m, n0);
     if (n0.kind === "refine" && !text) { V.toast("Type what to change first"); return; }
     var oo = V.S.status && V.S.status.online, eng = oo && oo.on ? nodeEngine(m) : "";
     if (n0.kind === "variations" && !eng) { V.toast("Variations runs online: add a Google or MuAPI key in Settings"); return; }
@@ -1831,7 +1831,7 @@
       return;
     }
     if (p.job || runNode) { queueNode(n); return; }
-    var text = nodeText(m);
+    var text = nodeText(m, n);
     if (n.kind === "refine" && !text) { V.toast("Type what to change first"); return; }
     hook(); runNode = n; n.busy = true; n.frac = 0; n.got = 0; n.status = "Starting"; n.job = null; n.seen = false; n.wait = 0;
     B.selNode = n.id; planRun(n, m.vars || 1); render();
@@ -2471,6 +2471,12 @@
           drag = { t: null, group: selGroup(), sx: e.clientX, sy: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId); return;
         }
         if (nd) { drag = { node: nd, sx: e.clientX, sy: e.clientY, x: nd.x, y: nd.y, moved: false }; cv.setPointerCapture(e.pointerId); }
+        return;
+      }
+      var gx = e.button === 0 && e.target.closest("[data-gx]");
+      if (gx) {                      // Dec 2026: cancel a Local run (made by mistake); online runs can't be stopped
+        var xr = RUNS.filter(function (x) { return x.id === gx.getAttribute("data-gx"); })[0];
+        if (xr) { if (xr.state === "run") call("studio_cancel"); runEnd(xr, ""); VS().toast("Cancelled"); }
         return;
       }
       var gst = e.button === 0 && e.target.closest(".b-ghost");

@@ -2384,3 +2384,6 @@ div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:
 .b-xnew{display:flex;gap:6px;padding:4px 8px 8px}
 .b-xnew input{flex:1;min-width:0;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px;font:inherit}
 .b-xnew button{border:0;border-radius:8px;background:#6b5cff;color:#fff;padding:6px 12px;font:inherit;cursor:pointer}
+.b-ghost .b-h{position:relative}
+.b-ghost .bg-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:0;border-radius:50%;background:rgba(107,92,255,.12);color:#6b5cff;font-size:14px;line-height:20px;padding:0;cursor:pointer}
+.b-ghost .bg-x:hover{background:#6b5cff;color:#fff}

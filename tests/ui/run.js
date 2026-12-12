@@ -433,6 +433,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("a Standard run starts at once, beside the Local one", await p.evaluate(() => { const R = window.VSBoard._runs(); return R.length === 3 && R[2].state === "run" && R[2].eng === "standard" && R[1].state === "wait" && window.__lastJob.engine === "standard"; }),
       await p.evaluate(() => JSON.stringify(window.VSBoard._runs().map((r) => [r.state, r.eng]))));
     if (process.env.WSHOT) { await p.evaluate(() => window.VSBoard.fit && window.VSBoard.fit()); await p.waitForTimeout(150); await p.screenshot({ path: process.env.WSHOT + "/board_runs.png" }); }
+    await p.evaluate(() => { window.__cx = 0; window.pywebview.api.studio_cancel = () => { window.__cx++; return Promise.resolve(true); }; });
+    { const n0 = await p.evaluate(() => window.VSBoard._runs().length), hasX = await p.evaluate(() => !!document.querySelector(".b-ghost.wait [data-gx]"));
+      if (hasX) { await p.click(".b-ghost.wait [data-gx]"); await p.waitForTimeout(200); }
+      check("a Local placeholder has a small × that cancels its run", hasX && await p.evaluate((n0) => window.VSBoard._runs().length === n0 - 1, n0), n0 + " " + hasX); }
     await p.evaluate(() => { const R = window.VSBoard._runs(); R.splice(1); const n = window.VSBoard._state().nodes[0]; n.vars = 2; n.engine = ""; window.VS.S.status.online = null; window.VSBoard.render(); });
     // removing a tile takes its tool windows with it; Ctrl Z brings both back
     await p.evaluate(() => { const st = window.VSBoard._state(); window.__nb = st.nodes.slice(); window.__busy = st.nodes.map((n) => n.busy); st.nodes.forEach((n) => { n.busy = false; }); st.sel = st.nodes[0].from; st.nodeLast = false; window.VSBoard.render(); });
