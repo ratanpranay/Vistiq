@@ -1105,7 +1105,7 @@
       var pic2 = o && "pic2" in o ? o.pic2 : (insOf(n)[1] && byId(insOf(n)[1]));
       var sw = function (cs) { return '<span class="vc-sw">' + cs.slice(0, 4).map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") + "</span>"; };
       h += '<div class="bn-lab vc-lab">Palette</div><div class="vc-pal' + (n.cpopen ? " open" : "") + '"><button type="button" class="vc-pbtn" data-vcpo>' + sw(c) + "<b>" + esc(vPalName(n)) + "</b></button>" + palList(n) + "</div>" +
-        (pic2 ? '<button type="button" class="vc-from" data-vcfrom="' + pic2.id + '">⌖ Take colours from ' + (pic2.label || "@2") + "</button>" : '<div class="vc-hint">' + ((o && o.hint) || "Connect a second picture to take its colours") + "</div>");
+        (pic2 ? '<button type="button" class="vc-from" data-vcfrom="' + pic2.id + '">⌖ Take colours from ' + (pic2.label || "@2") + "</button>" : o && o.hint === "" ? "" : '<div class="vc-hint">' + ((o && o.hint) || "Connect a second picture to take its colours") + "</div>");
       h += '<div class="bn-lab vc-lab">Roles <small>drag to swap · click to change</small></div><div class="vc-roles">' + VROLES.map(function (r, i) {
         var off = i === 3 && !n.cglow;
         return '<div class="vc-role' + (off ? " off" : "") + '"><label class="vc-s" draggable="true" data-vcr="' + i + '" style="background:' + c[i] + '"><input type="color" value="' + c[i] + '" data-vcc="' + i + '"></label>' +

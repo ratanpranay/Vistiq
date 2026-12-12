@@ -253,7 +253,7 @@
 
   // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
   // Dec 2026 (12th): the same tools as the board's windows (Animate stays on the board)
-  var MODES = [["words", "Render"], ["refine", "Refine"], ["relight", "Relight"], ["vary", "Variations"], ["3d", "3D view"], ["upscale", "Upscale"]];
+  var MODES = [["refine", "Refine"], ["relight", "Relight"], ["vary", "Variations"], ["3d", "3D view"], ["upscale", "Upscale"]];
   // Dec 2026 (12th): Variations in Focus view: the board's own panel (Form mixer · Colour roles), same state shape
   var vst = (function () { try { return JSON.parse(localStorage.getItem("vs.vary") || "null") || { vars: 2 }; } catch (x) { return { vars: 2 }; } })();
   function vkeep() { try { localStorage.setItem("vs.vary", JSON.stringify(vst)); } catch (x) {} }
@@ -307,18 +307,16 @@
   }
   function txt(v) { var t = $("c-text"); if (!t) return; t.value = v; t.dispatchEvent(new Event("input", { bubbles: true })); }
   function pick(m) {
-    if (m === "words") { setMode(""); var t = $("c-text"); if (t) t.focus(); }
-    else if (m === "instant") { setMode(""); txt(""); var g = $("c-go"); if (g && !g.disabled) g.click(); }
-    else setMode(m);
+    setMode(m === "words" || m === "instant" || m === "refine" ? "" : m);
   }
   function setMode(m) {
     mode = m; var rail = document.querySelector("#p-create .s-rail"); if (rail) rail.setAttribute("data-mode", m);
     // the heading says which tool, like the board windows' titles (Dec 2026, 12th)
-    var h3 = rail && rail.querySelector(".s-rh h3"); if (h3) h3.textContent = { refine: "Refine", mix: "Mix", relight: "Relight", vary: "Variations", "3d": "3D view", upscale: "Upscale", remove: "Remove" }[m] || "Create";
+    var h3 = rail && rail.querySelector(".s-rh h3"); if (h3) h3.textContent = { refine: "Refine", mix: "Mix", relight: "Relight", vary: "Variations", "3d": "3D view", upscale: "Upscale", remove: "Remove" }[m] || "Refine";
     var md = $("vs-mode"); md.hidden = !m; paintMode();
     var mr = $("vs-mrun"); if (mr) mr.hidden = !m;
     var ct = $("c-text"); if (ct) { if (ct.dataset.ph0 == null) ct.dataset.ph0 = ct.placeholder || "";
-      ct.placeholder = m === "refine" ? "What to change, e.g. tan leather seats, matte black wheels" : m === "mix" ? "What to take from each, e.g. the shape of @1 with the colours of @2" : ct.dataset.ph0; }
+      ct.placeholder = m === "refine" || !m ? "What to change, e.g. tan leather seats, matte black wheels" : m === "mix" ? "What to take from each, e.g. the shape of @1 with the colours of @2" : ct.dataset.ph0; }
     if (m) { var sc = md.closest(".s-rail-body"); if (sc) sc.scrollTop = 0; }
   }
   function paintMode() {
@@ -337,7 +335,7 @@
     }    else if (mode === "3d") h = nav3();
     else if (mode === "vary" && window.VSVary) {
       var r0 = (V().S.create.refs || [])[0];
-      h = '<div class="vs-vary">' + window.VSVary.html(vst, { noCount: true, pic2: r0 && r0.preview ? { id: "ref", label: "the first reference" } : null, hint: "Add a reference picture to take its colours" }) + "</div>";
+      h = '<div class="vs-vary">' + window.VSVary.html(vst, { noCount: true, pic2: null, hint: "" }) + "</div>";
     }
     else if (mode === "refine") h = '<p class="s-hint">Type what to change. Add more pictures as references to take a material, colour or shape from them: name them @2, @3… e.g. tan leather like @2.</p>';
     else if (mode === "mix") h = '<p class="s-hint">Add 1–3 more pictures as references, then say what to take from each, e.g. the shape of @1 with the colours of @2.</p>';

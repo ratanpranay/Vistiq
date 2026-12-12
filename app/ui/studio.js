@@ -2080,7 +2080,7 @@
     $(id + "-cancel").hidden = !busy;
     $(id + "-fill").style.width = busy ? Math.round(varFrac(p) * 100) + "%" : "0";
     var inst = id === "c" && !painter.any && instantMode(p);
-    var label = id === "c" ? (painter.any ? "Change selected area" : inst ? "Instant render" : "Create") : "Transfer";
+    var label = id === "c" ? (painter.any ? "Change selected area" : "Refine") : "Transfer";
     var qn = (p.queue || []).length;
     var gl = $(id + "-golabel"), gh = busy ? (id === "c" ? "Queue another" + (qn ? " · " + qn + " waiting" : "") : esc(p.stage || "Working")) : esc(label);
     $(id + "-go").title = inst ? "A studio-quality CGI render that follows your sketch as it is. Words, if you add them, set the scene." : "";
