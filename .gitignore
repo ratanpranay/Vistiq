@@ -6,3 +6,4 @@ dist/
 vistiq-app.zip
 .venv/
 node_modules/
+tests/ui/*.png
