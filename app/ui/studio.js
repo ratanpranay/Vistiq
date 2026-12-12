@@ -3559,7 +3559,7 @@
   function open(sel) {
     close(); owner = sel; sel.classList.add("vs-sel-open");
     var nd = sel.closest("[data-nid]"), attr = [].slice.call(sel.attributes).filter(function (a) { return /^data-/.test(a.name); })[0];
-    var key = attr ? (nd ? '[data-nid="' + nd.getAttribute("data-nid") + '"] ' : "") + "[" + attr.name + "]" : null;
+    var key = attr ? (nd ? '[data-nid="' + nd.getAttribute("data-nid") + '"] ' : "") + "[" + attr.name + (attr.value ? '="' + attr.value + '"' : "") + "]" : null;
     pop = document.createElement("div"); pop.className = "vs-selpop";
     [].slice.call(sel.options).forEach(function (o, i) {
       var b = document.createElement("button"); b.type = "button";
@@ -3571,7 +3571,8 @@
         e.stopPropagation();
         if (!document.contains(sel) && key) { var again = document.querySelector(key); if (again) sel = again; }   // redrawn meanwhile (board windows update while running)
         sel.selectedIndex = i;
-        sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); close();
+        close();     // first, so the window it sits in can redraw with the new choice (Dec 2026, 12th)
+        sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true }));
       });
       pop.appendChild(b);
     });

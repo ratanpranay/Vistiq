@@ -39,6 +39,12 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   // pick another pair for Surface, push it one step up
   await p.selectOption(N + ' select[data-vfp="1"] >> nth=0', "3"); await p.waitForTimeout(100);
   check("an end word picks a pair: Surface is now Geometric ↕ Organic", await p.evaluate((N) => { const k = document.querySelectorAll(N + " .vf")[1].querySelectorAll(".vf-kw"); return k[0].textContent.startsWith("Geometric") && k[1].textContent.startsWith("Organic"); }, N), "");
+  // through Vistiq's own dropdown, as a person does it: click the end word, pick a pair
+  await p.click(N + ' select[data-vfp="2"] >> nth=0'); await p.waitForTimeout(150);
+  await p.click('.vs-selpop .vs-selopt >> nth=1'); await p.waitForTimeout(150);
+  check("picking a pair from Vistiq's dropdown changes the words at once (Detail → Dense ↕ Airy)", await p.evaluate((N) => { const k = document.querySelectorAll(N + " .vf")[2].querySelectorAll(".vf-kw"); return k[0].textContent.startsWith("Dense") && k[1].textContent.startsWith("Airy"); }, N),
+    await p.evaluate((N) => [...document.querySelectorAll(N + " .vf")[2].querySelectorAll(".vf-kw")].map((x) => x.textContent.slice(0, 12)).join("|"), N));
+  await p.click(N + ' select[data-vfp="2"] >> nth=0'); await p.waitForTimeout(150); await p.click('.vs-selpop .vs-selopt >> nth=0'); await p.waitForTimeout(150);
   let t1 = await tr(1); await p.mouse.click(t1[0], t1[1] + t1[2] * 0.25); await p.waitForTimeout(100);
   await p.screenshot({ path: "vary_form.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: r.height + 16 }; }, N) });
   await p.click(N + " [data-nr]"); await p.waitForTimeout(400);
