@@ -1059,32 +1059,68 @@
   // the same panel inside Focus view (shell.js): one state object, its own handlers
   window.VSLights = LIGHTS;     // Focus view's Relight uses the same presets (Dec 2026, 12th)
   window.VSVary = { html: varyHTML, texts: varyTexts, colours: vColoursOf, splits: VSPLITS, cols: vCols, split: vSplit };
-  // Upscale's zoomed-in check (Dec 2026, 12th): the whole picture; hover shows a small magnifier, a click makes
-  // that spot with the Local upscaler (free) and shows it as it is now and after.
-  var PEEK = {};
-  function peekPair(pk, scale) {
-    var lab = scale === "max" ? "Max" : (scale || "2") + "×";
-    if (!pk) return "";
-    if (pk.state === "run") return '<div class="up-ba"><div class="up-wait">Making that spot at ' + lab + "…</div></div>";
-    if (pk.state === "err") return '<div class="up-ba"><div class="up-wait err">' + esc(pk.error) + "</div></div>";
-    return '<div class="up-ba"><figure><img src="' + pk.before + '" alt=""><figcaption>Now</figcaption></figure><figure><img src="' + pk.after + '" alt=""><figcaption>After ' + lab + "</figcaption></figure></div>";
+  // Upscale's magnifier (Dec 2026, 12th): over the picture the cursor is a round glass showing that spot upscaled
+  // (made with the Local upscaler, free; until it's ready the glass shows the picture enlarged); hold the mouse
+  // button down to see the old, low-res spot. Results are kept per spot and size, so moving back is instant.
+  var LCACHE = {};
+  function lensAttach(box, info) {
+    if (box.__lens) return box.__lens;
+    var el = document.createElement("div"); el.className = "up-glass"; el.innerHTML = '<i class="ug-img"></i><em class="ug-tag"></em><b class="ug-spin"></b>';
+    box.appendChild(el);
+    var st = { u: -1, v: -1, old: false, tm: 0, inside: false };
+    function key(u, v) { var i = info(); return i.path + "|" + i.scale + "|" + Math.round(u * 24) + "|" + Math.round(v * 24); }
+    function paint() {
+      var i = info(), img = box.querySelector("img"); if (!img) return;
+      el.hidden = !st.inside;
+      if (!st.inside) return;
+      var r = img.getBoundingClientRect(), br = box.getBoundingClientRect();
+      el.style.left = (r.left - br.left + st.u * r.width) + "px"; el.style.top = (r.top - br.top + st.v * r.height) + "px";
+      var c = LCACHE[key(st.u, st.v)], im = el.querySelector(".ug-img"), tag = el.querySelector(".ug-tag");
+      var lab = i.scale === "max" ? "Max" : (i.scale || "2") + "×";
+      if (c && c.after) {
+        im.style.backgroundImage = 'url("' + (st.old ? c.before : c.after) + '")'; im.style.backgroundSize = "cover"; im.style.backgroundPosition = "center";
+        tag.textContent = st.old ? "Now" : "After " + lab; el.classList.remove("wait");
+      } else {
+        // the picture enlarged until the upscaled spot is ready
+        var Z = 4, G = el.offsetWidth || 120;
+        im.style.backgroundImage = 'url("' + img.src + '")'; im.style.backgroundSize = (r.width * Z) + "px " + (r.height * Z) + "px";
+        im.style.backgroundPosition = (G / 2 - st.u * r.width * Z) + "px " + (G / 2 - st.v * r.height * Z) + "px";
+        tag.textContent = c && c.error ? c.error : st.old ? "Now" : "Making " + lab + "…"; el.classList.toggle("wait", !(c && c.error));
+      }
+    }
+    function want() {
+      clearTimeout(st.tm);
+      st.tm = setTimeout(function () {
+        var i = info(), k = key(st.u, st.v); if (!i.path || LCACHE[k]) return;
+        LCACHE[k] = { busy: true };
+        var u = Math.round(st.u * 24) / 24, v = Math.round(st.v * 24) / 24;
+        (VS().api() || {}).studio_upscale_peek(i.path, u, v, i.scale || "2").then(function (r) {
+          LCACHE[k] = r && r.after ? { before: r.before, after: r.after } : { error: (r && r.error) || "Couldn't make it" };
+          if (r && r.error && /busy/.test(r.error)) delete LCACHE[k];       // try again later
+          paint();
+        });
+      }, 250);
+    }
+    box.addEventListener("pointermove", function (e) {
+      var img = box.querySelector("img"); if (!img) return; var r = img.getBoundingClientRect();
+      var u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+      st.inside = u >= 0 && u <= 1 && v >= 0 && v <= 1; st.u = Math.max(0, Math.min(1, u)); st.v = Math.max(0, Math.min(1, v));
+      paint(); if (st.inside) want();
+    });
+    box.addEventListener("pointerleave", function () { st.inside = false; st.old = false; paint(); });
+    box.addEventListener("pointerdown", function (e) { if (e.button !== 0 || !st.inside) return; e.preventDefault(); e.stopPropagation(); st.old = true; paint(); }, true);
+    window.addEventListener("pointerup", function () { if (st.old) { st.old = false; paint(); } });
+    box.__lens = { paint: paint };
+    return box.__lens;
   }
   function peekHTML(n) {
     var t = byId(insOf(n)[0]), th = t && thumbOf(t.path); if (!th) return "";
     var k = n.scale === "max" ? 4 : +(n.scale || 2), out = t.w ? (n.scale === "max" ? "up to the largest size" : Math.round(t.w * k) + " × " + Math.round(t.h * k)) : "";
-    var pk = PEEK[n.id], mk = pk && pk.u != null ? '<i class="up-mark" style="left:' + (pk.u * 100) + "%;top:" + (pk.v * 100) + '%"></i>' : "";
-    return '<div class="up-pv" data-uppv="' + n.id + '"><img src="' + th + '" alt="" draggable="false">' + mk + '<b class="up-lens"></b></div>' +
-      (out ? '<div class="up-out">' + t.w + " × " + t.h + " → <b>" + out + "</b></div>" : "") + peekPair(pk, n.scale) + '<div class="up-note">Click the picture to see a zoomed-in detail</div>';
+    return '<div class="up-pv" data-uppv="' + n.id + '"><img src="' + th + '" alt="" draggable="false"></div>' +
+      (out ? '<div class="up-out">' + t.w + " × " + t.h + " → <b>" + out + "</b></div>" : "") + '<div class="up-note">Hover the picture to see it upscaled · hold the mouse down for the old one</div>';
   }
-  function peekRun(n, u, v) {
-    var t = byId(insOf(n)[0]); if (!t || !t.path) return;
-    var pk = PEEK[n.id] = { state: "run", u: u, v: v, scale: n.scale || "2" }; renderNodes();
-    call("studio_upscale_peek", t.path, u, v, n.scale || "2").then(function (r) {
-      if (PEEK[n.id] !== pk) return;
-      PEEK[n.id] = r && r.after ? { state: "done", before: r.before, after: r.after, u: u, v: v, scale: pk.scale } : { state: "err", error: (r && r.error) || "Couldn't make the preview", u: u, v: v };
-      renderNodes();
-    });
-  }
+  function peekPair() { return ""; }
+  window.VSLens = { attach: lensAttach };
   window.VSPeek = { pair: peekPair };
   function vDark(hex) { var h = (hex || "#888").replace("#", ""); return (parseInt(h.substr(0, 2), 16) * 0.3 + parseInt(h.substr(2, 2), 16) * 0.59 + parseInt(h.substr(4, 2), 16) * 0.11) < 140; }
   // the main colours of a picture, biggest area first (a quick 4-colour sort of a small copy)
@@ -1992,16 +2028,12 @@
       if (d.n.kf.some(function (o, j) { return j !== d.i && Math.round(o.f * dur) === d.sec; })) { renderNodes(); return; }
       snap(); k.f = d.sec / dur; d.n.kf.sort(function (x, y) { return x.f - y.f; }); kfSync(d.n); save(); renderNodes();
     });
-    root.addEventListener("mousemove", function (e) {
-      var pv = e.target.closest && e.target.closest("[data-uppv]"); if (!pv) return;
-      var r = pv.getBoundingClientRect(), l = pv.querySelector(".up-lens"); if (l) { l.style.left = (e.clientX - r.left) + "px"; l.style.top = (e.clientY - r.top) + "px"; }
+    // the Upscale window's magnifier, joined to each preview as it appears
+    root.addEventListener("pointerover", function (e) {
+      var pv = e.target.closest && e.target.closest("[data-uppv]"); if (!pv || pv.__lens) return;
+      var id = pv.getAttribute("data-uppv");
+      lensAttach(pv, function () { var n = nodeById(id), t = n && byId(insOf(n)[0]); return { path: t && t.path, scale: (n && n.scale) || "2" }; });
     });
-    root.addEventListener("click", function (e) {
-      var pv = e.target.closest && e.target.closest("[data-uppv]"); if (!pv) return;
-      e.stopPropagation();
-      var n = nodeById(pv.getAttribute("data-uppv")), im = pv.querySelector("img"); if (!n || !im) return;
-      var r = im.getBoundingClientRect(); peekRun(n, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
-    }, true);
     // Variations: faders (click or drag to a step), the balance dividers, the colour swatches
     root.addEventListener("pointerdown", function (e) {
       var tr = e.target.closest && e.target.closest("[data-vtr]"), dv = e.target.closest && e.target.closest("[data-vcdiv]");
@@ -2248,7 +2280,6 @@
           return;
         }
         else if (nb.hasAttribute("data-nv")) n.vars = +nb.getAttribute("data-nv");
-        else if (nb.hasAttribute("data-nu") && PEEK[n.id] && PEEK[n.id].u != null) { n.scale = nb.getAttribute("data-nu"); var pq = PEEK[n.id]; save(); peekRun(n, pq.u, pq.v); return; }
         else if (nb.hasAttribute("data-nl")) n.light = nb.getAttribute("data-nl");
         else if (nb.hasAttribute("data-n3")) n.view = nb.getAttribute("data-n3");
         else if (nb.hasAttribute("data-nh")) { n.height = nb.getAttribute("data-nh"); n.pitch = null; }

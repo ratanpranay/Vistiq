@@ -295,7 +295,7 @@
     md.addEventListener("click", function (e) {
       if (e.target.closest(".vs-mback")) { setMode(""); return; }
       var l = e.target.closest("[data-light]"); if (l) { light = l.getAttribute("data-light"); paintMode(); return; }
-      var u = e.target.closest("[data-ux]"); if (u) { upx = u.getAttribute("data-ux"); if (fpeek && fpeek.u != null) { fpeekRun(fpeek.u, fpeek.v); return; } paintMode(); return; }
+      var u = e.target.closest("[data-ux]"); if (u) { upx = u.getAttribute("data-ux"); paintMode(); return; }
       var a3 = e.target.closest("[data-v3]"); if (a3) { v3 = a3.getAttribute("data-v3"); paintMode(); return; }
       var b3 = e.target.closest("[data-h3]"); if (b3) { h3 = b3.getAttribute("data-h3"); paintMode(); return; }
       var c3 = e.target.closest("[data-l3]"); if (c3) { l3 = c3.getAttribute("data-l3"); paintMode(); return; }
@@ -333,8 +333,7 @@
       var src = V().S.create.src, mul = { "2x": 2, "4x": 4 }[upx], out = src && src.w ? (mul ? Math.round(src.w * mul) + " × " + Math.round(src.h * mul) : "up to the largest size") : "";
       h = '<div class="vs-up"><div class="vs-uprow"><span class="s-label">Size</span><span class="vs-seg">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + "</span></div>" +
         (out ? '<div class="vs-upout">' + (src.w + " × " + src.h) + " → <b>" + out + "</b></div>" : "") +
-        (window.VSPeek ? window.VSPeek.pair(fpeek, { "2x": "2", "4x": "4", Max: "max" }[upx]) : "") +
-        '<p class="up-note">Click the canvas to see a zoomed-in detail</p></div>';
+        '<p class="up-note">Hover the canvas to see it upscaled · hold the mouse down for the old one</p></div>';
     }    else if (mode === "3d") h = nav3();
     else if (mode === "vary" && window.VSVary) {
       var r0 = (V().S.create.refs || [])[0];
@@ -390,23 +389,13 @@
   }
   function navPick(svg, ev) { var b = navAngle(svg, ev); if (b && (b !== v3 || iv)) { v3 = b; iv = ""; paintMode(); } }
   window.VSNav = { html: navHTML, angle: navAngle, inside: INSIDE };
-  // Upscale in Focus view: a click on the picture makes that spot (Local, free) and shows it now / after
+  // Upscale in Focus view: the same magnifier on the canvas (hover = upscaled, hold the mouse down = the old one)
   var fpeek = null;
-  function fpeekRun(u, v) {
-    var src = V().S.create.src; if (!src || !src.path || !V().api) return;
-    var sc = { "2x": "2", "4x": "4", Max: "max" }[upx], pk = fpeek = { state: "run", u: u, v: v }; paintMode();
-    V().api().studio_upscale_peek(src.path, u, v, sc).then(function (r) {
-      if (fpeek !== pk) return;
-      fpeek = r && r.after ? { state: "done", before: r.before, after: r.after, u: u, v: v } : { state: "err", error: (r && r.error) || "Couldn't make the preview", u: u, v: v };
-      paintMode();
-    });
-  }
-  document.addEventListener("pointerdown", function (e) {
-    if (mode !== "upscale" || e.button !== 0 || !e.target.closest) return;
-    var fit = e.target.closest("#c-view .s-fit, #c-stage .s-fit"); if (!fit) return;
-    e.preventDefault(); e.stopPropagation();
-    var r = fit.getBoundingClientRect(); fpeekRun(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
-  }, true);
+  document.addEventListener("pointerover", function (e) {
+    if (mode !== "upscale" || !e.target.closest || !window.VSLens) return;
+    var fit = e.target.closest("#c-view .s-fit"); if (!fit || fit.__lens) return;
+    window.VSLens.attach(fit, function () { var src = V().S.create.src; return { path: src && src.path, scale: { "2x": "2", "4x": "4", Max: "max" }[upx] }; });
+  });
   // Variations in Focus view: the same clicks, drags and pickers as on the board
   function vredraw() { vkeep(); paintMode(); }
   document.addEventListener("click", function (e) {

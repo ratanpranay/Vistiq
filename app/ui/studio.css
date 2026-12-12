@@ -2336,3 +2336,16 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .up-note{font-size:11px;color:#7b6cf6;margin-top:4px}
 #vs-mode .up-ba img{border-radius:10px}#vs-mode .up-ba figcaption{font-size:11px}
 .s-rail[data-mode=upscale] ~ * .s-fit,#p-create:has(.s-rail[data-mode=upscale]) .s-fit{cursor:zoom-in}
+
+/* Dec 2026 (12th, v2): Upscale magnifier */
+.up-pv{cursor:none}
+.up-glass{position:absolute;width:128px;height:128px;margin:-64px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.45);overflow:hidden;pointer-events:none;z-index:5;background:#222}
+.up-glass[hidden]{display:none}
+.up-glass .ug-img{position:absolute;inset:0;background-repeat:no-repeat}
+.up-glass .ug-tag{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:600 10px/1 Inter,system-ui,sans-serif;font-style:normal;background:rgba(0,0,0,.65);color:#fff;border-radius:5px;padding:3px 6px;white-space:nowrap}
+.up-glass .ug-spin{display:none;position:absolute;top:10px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:ugs 0.8s linear infinite}
+.up-glass.wait .ug-spin{display:block}.up-glass.wait .ug-img{filter:blur(.6px)}
+@keyframes ugs{to{transform:rotate(360deg)}}
+#p-create:has(.s-rail[data-mode=upscale]) #c-view .s-fit{cursor:none}
+#c-view .s-fit{position:relative}
+#p-create:has(.s-rail[data-mode=upscale]) .sk-ring,#p-create:has(.s-rail[data-mode=upscale]) .s-ring,#p-create:has(.s-rail[data-mode=upscale]) .s-pring{display:none!important}
