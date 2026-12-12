@@ -1,0 +1,73 @@
+// Dec 2026 (12th): Variations · Form mixer (3 faders, 5 steps, pairs) and Colour roles. Run: node tests/ui/vary.js
+const path = require("path");
+const { chromium } = require("playwright");
+const { mock } = require("./mock");
+let failed = 0;
+function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? "" : "  -> " + d)); if (!ok) failed++; }
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 2 });
+  const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  await p.addInitScript(mock(true));
+  await p.goto("file:///" + path.resolve(__dirname, "../../app/ui/index.html")); await p.waitForTimeout(400);
+  await p.evaluate(() => {
+    const a = window.pywebview.api, boards = { A: { tiles: [{ id: "s1", kind: "image", path: "C:/a/seat.png", name: "seat.png", w: 1600, h: 1200, x: 0, y: 0 },
+      { id: "s2", kind: "image", path: "C:/a/ref.png", name: "ref.png", w: 1600, h: 1200, x: 0, y: 700 }],
+      nodes: [{ id: "n1", kind: "variations", x: 560, y: -40, ins: ["s1"], vars: 4 }] } };
+    a.studio_board_get = () => Promise.resolve(JSON.parse(JSON.stringify(boards.A)));
+    a.studio_board_save = (x) => { boards.A = JSON.parse(JSON.stringify(x)); return Promise.resolve(true); };
+    a.studio_image = (pth) => Promise.resolve({ path: pth, name: "seat.png", w: 1600, h: 1200, preview: window.__img });
+    a.studio_run = (j) => { window.__job = j; return Promise.resolve("j1"); };
+    const S = window.VS.S; S.status = Object.assign(S.status || {}, { local_ready: true, online: { on: true, has_key: true, limit: 10, usage: { n: 0, usd: 0 },
+      engines: { standard: { label: "Standard", usd: { "1K": 0.03, "2K": 0.05 }, credits: { "1K": 1, "2K": 1.5 } }, pro: { label: "Pro", usd: { "1K": 0.13, "2K": 0.13 }, credits: { "1K": 4, "2K": 4 } } } } });
+  });
+  await p.evaluate(() => window.VS.go("board")); await p.waitForTimeout(200);
+  await p.evaluate(() => window.VSBoard.load("A", "Seat", true)); await p.waitForTimeout(500);
+  await p.evaluate(() => window.VSBoard.render()); await p.waitForTimeout(300);
+  const N = '.b-node[data-nid="n1"]';
+  check("Variations opens on Form with three faders named Expression · Surface · Detail", await p.evaluate((N) => { const el = document.querySelector(N);
+    return el.querySelectorAll(".vf-tr").length === 3 && [...el.querySelectorAll(".vf-nm b")].map((x) => x.textContent).join() === "Expression,Surface,Detail"; }, N), "");
+  check("no Local engine for Variations (online only)", await p.evaluate((N) => !document.querySelector(N + ' [data-neng=""]') && !!document.querySelector(N + ' [data-neng="standard"].on'), N), "");
+  // drag the Expression fader to the top step (+2), click the Detail fader one step below middle (-1)
+  const tr = async (i) => p.evaluate(([N, i]) => { const r = document.querySelectorAll(N + " .vf-tr")[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top, r.height]; }, [N, i]);
+  let t0 = await tr(0); await p.mouse.move(t0[0], t0[1] + t0[2] * 0.5); await p.mouse.down(); await p.mouse.move(t0[0], t0[1] - 5, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(100);
+  let t2 = await tr(2); await p.mouse.click(t2[0], t2[1] + t2[2] * 0.75); await p.waitForTimeout(100);
+  check("faders snap to 5 steps: Expression +2, Detail -1", await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].fx)) === "[2,0,-1]", await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].fx)));
+  check("the purple line says what will be made, in plain words", /much more dynamic, simpler version of this design/.test(await p.textContent(N + " .vf-rec")), await p.textContent(N + " .vf-rec"));
+  // pick another pair for Surface, push it one step up
+  await p.selectOption(N + ' select[data-vfp="1"] >> nth=0', "3"); await p.waitForTimeout(100);
+  check("an end word picks a pair: Surface is now Geometric ↕ Organic", await p.evaluate((N) => { const k = document.querySelectorAll(N + " .vf")[1].querySelectorAll(".vf-kw"); return k[0].textContent.startsWith("Geometric") && k[1].textContent.startsWith("Organic"); }, N), "");
+  let t1 = await tr(1); await p.mouse.click(t1[0], t1[1] + t1[2] * 0.25); await p.waitForTimeout(100);
+  await p.screenshot({ path: "vary_form.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: r.height + 16 }; }, N) });
+  await p.click(N + " [data-nr]"); await p.waitForTimeout(400);
+  const j = await p.evaluate(() => window.__job);
+  check("Generate sends 4 different instructions, all about 'this design', online", !!j && j.vary_texts && j.vary_texts.length === 4 && new Set(j.vary_texts).size === 4 &&
+    j.vary_texts.every((t) => /this design/.test(t) && !/seat/i.test(t)) && /much more dynamic, more geometric, simpler/.test(j.vary_texts[0]) && j.engine === "standard", JSON.stringify(j && j.vary_texts));
+  // Colour
+  await p.click(N + ' [data-vm="colour"]'); await p.waitForTimeout(100);
+  check("Colour shows a palette, 4 roles and a 70·20·10 balance", await p.evaluate((N) => { const el = document.querySelector(N);
+    return el.querySelectorAll(".vc-role").length === 4 && [...el.querySelectorAll(".vc-bar div")].map((d) => d.textContent).join() === "70,20,10" && /Harbour Dusk/.test(el.querySelector(".vc-pal").textContent); }, N), "");
+  await p.selectOption(N + " select[data-vcpal]", "5"); await p.waitForTimeout(100);
+  await p.click(N + ' [data-vcsplit="two"]'); await p.waitForTimeout(100);
+  await p.click(N + " [data-vcglow]"); await p.waitForTimeout(100);
+  await p.click(N + ' [data-vcfin="gloss"]'); await p.waitForTimeout(100);
+  // drag the first divider to about 60
+  const bar = await p.evaluate((N) => { const r = document.querySelector(N + " .vc-bar").getBoundingClientRect(), d = document.querySelector(N + ' [data-vcdiv="0"]').getBoundingClientRect(); return [r.left, r.width, d.left + d.width / 2, d.top + d.height / 2]; }, N);
+  await p.mouse.move(bar[2], bar[3]); await p.mouse.down(); await p.mouse.move(bar[0] + bar[1] * 0.6, bar[3], { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(100);
+  check("dragging a divider changes the balance (adds up to 100)", await p.evaluate(() => { const s = window.VSBoard._state().nodes[0].csplit; return s[0] === 60 && s[0] + s[1] + s[2] === 100; }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].csplit)));
+  // swap primary and accent by dragging
+  await p.dragAndDrop(N + ' [data-vcr="0"]', N + ' [data-vcr="2"]'); await p.waitForTimeout(100);
+  check("dragging a swatch onto another swaps their roles", await p.evaluate(() => { const c = window.VSBoard._state().nodes[0].ccol; return !!c && c[0] === "#d9d9d9" && c[2] === "#b3121b"; }), await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].ccol)));
+  await p.screenshot({ path: "vary_colour.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: r.height + 16 }; }, N) });
+  await p.evaluate(() => { window.__job = null; });
+  await p.click(N + " [data-nr]"); await p.waitForTimeout(6800);      // (online runs start a few seconds apart)
+  const jc = await p.evaluate(() => window.__job);
+  check("Colour sends the roles with colour names, amounts, glow and finish", !!jc && /Recolour this design only/.test(jc.vary_texts[0]) && /about 60%/.test(jc.vary_texts[0]) && /\(#d9d9d9\)/.test(jc.vary_texts[0]) &&
+    /glow/.test(jc.vary_texts[0]) && /Gloss finish/.test(jc.vary_texts[0]) && new Set(jc.vary_texts).size === jc.vary_texts.length, JSON.stringify(jc && jc.vary_texts && jc.vary_texts[0]));
+  // take colours from a second picture
+  await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.ins = ["s1", "s2"]; window.VSBoard.render(); }); await p.waitForTimeout(200);
+  check("with a second picture connected, '⌖ Take colours from @2' shows", !!(await p.$(N + " [data-vcfrom]")), "");
+  check("no page errors", errs.length === 0, errs.join(" | "));
+  await b.close();
+  console.log(failed ? failed + " variations test(s) failed" : "all variations tests passed");
+  process.exit(failed ? 1 : 0);
+})();

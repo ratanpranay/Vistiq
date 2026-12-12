@@ -1,5 +1,11 @@
 # Vistiq Studio (test build)
 
+## 0.9.29
+- New Variations (online). Form: a mixer with three faders, Expression · Surface · Detail, 5 steps each (middle = as it is). Click an end word to pick its pair (Dynamic ↕ Stable, Light ↕ Heavy, Sharp ↕ Soft, Geometric ↕ Organic, Complex ↕ Simple, Dense ↕ Airy…). Vistiq writes the instruction for you about "this design", so it works for any kind of design; several results each lean a step differently.
+- Variations · Colour: roles instead of parts. Primary, secondary, accent (and an optional glow for the design's own lights), a balance you drag (or Mono / Classic 70·20·10 / Two-tone / Pop accent), named palettes, colours taken from a second picture, drag swatches to swap roles, click one to change it, and a finish.
+- Night: a soft ambient glow on the design for everything (cars inside and out, products, architecture). No LED lines, neon strips or lamps are added. Relight variations each get their own light.
+- Drawing: the eraser erases the picture itself (it becomes a Background layer), Alt-click picks a colour with any paint tool, Shift-drag / Shift-click draws straight lines.
+
 ## 0.9.28
 - Animate, new keyframe timeline (like Vizcom): pictures sit at their second (0s … End). Hover the ruler and click + to add a keyframe at that second; a picture you connect fills it. Drag a keyframe along to change its time. Duration is a slider (3–15 s on Pro).
 - A segment for each stretch between two pictures, with its own words ("0–3s Segment 1 …"); they're sent to the video model with their times.

@@ -646,7 +646,7 @@
   // tile, joined to it by a line, with only that tool's settings. Results land at the end of the line,
   // each with its own +, so the steps chain: photo → Refine → a result → 3D views.
   var NODE_W = 250;
-  function nodeW(n) { return n && n.kind === "animate" ? 300 : NODE_W; }     // Dec 2026 (11th): the timeline needs room
+  function nodeW(n) { return n && (n.kind === "animate" || n.kind === "variations") ? 300 : NODE_W; }     // Dec 2026 (11th): the timeline needs room
   var TOOLS = [
     ["refine", "✎", "Refine", "words · an area", "change"], ["relight", "☀", "Relight", "", "change"],
     ["variations", "✦", "Variations", "new designs", "change"], ["mix", "◐", "Mix", "2–4 pictures · Q", "change"],
@@ -943,6 +943,143 @@
     usd_s: { standard: { "480p": 0.17, "720p": 0.34, "1080p": 0.85 }, pro: { "480p": 0.157, "720p": 0.157, "1080p": 0.235 } } }; }
   function amode(n) { return n.amode === "refs" ? "refs" : "se"; }
   var VINFO = null;
+
+  // ── Variations (Dec 2026, 12th) ──────────────────────────────────────────────────────────────────────
+  // Form: a mixer of three faders (Expression · Surface · Detail), 5 steps each, middle = as it is. Each fader's
+  // two end words are a pair picked from a short list. Vistiq writes the instruction in the background and always
+  // says "this design", so it works for cars, products, architecture, footwear… With several results, each one
+  // nudges one fader a step, so they differ around the setting.
+  // Colour: roles instead of parts: primary / secondary / accent (+ an optional glow for the design's own lights),
+  // a balance (70·20·10 by default, or Mono / Two-tone / Pop accent), named palettes or one taken from a picture.
+  var VPAIRS = [
+    ["Expression", [["Dynamic", "Stable"], ["Light", "Heavy"], ["Asymmetrical", "Symmetrical"], ["Tall", "Short"], ["Wide", "Narrow"]]],
+    ["Surface", [["Sharp", "Soft"], ["Angular", "Rounded"], ["Faceted", "Smooth"], ["Geometric", "Organic"], ["Broken", "Flowing"]]],
+    ["Detail", [["Complex", "Simple"], ["Dense", "Airy"], ["Layered", "Monolithic"], ["Technical", "Pure"]]]];
+  var VCOMP = { light: "lighter", heavy: "heavier", tall: "taller", short: "shorter", wide: "wider", narrow: "narrower", sharp: "sharper",
+                soft: "softer", smooth: "smoother", dense: "denser", pure: "purer", simple: "simpler" };
+  var VPALS = [["Harbour Dusk", ["#1f3b4d", "#d8d2c4", "#e9864e", "#9fe3ff"]], ["Sand & Walnut", ["#c9b8a3", "#3c3a38", "#8a6a4a", "#ffd9a0"]],
+    ["Moss & Rust", ["#3d4a35", "#c9c1a8", "#a35b3a", "#ffe8b0"]], ["Monochrome", ["#2b2d30", "#c7c9cc", "#f2f2f0", "#ffffff"]],
+    ["Arctic", ["#e9eef2", "#8fa3b3", "#1d5fa8", "#bfe6ff"]], ["Racing Red", ["#b3121b", "#1c1c1e", "#d9d9d9", "#ff5a4f"]],
+    ["Terracotta", ["#c46a4a", "#efe3d3", "#2f4f4a", "#ffcf9a"]], ["Pop", ["#ffd23f", "#540d6e", "#ee4266", "#3bceac"]],
+    ["Midnight Gold", ["#14161c", "#2e3440", "#c9a227", "#ffe08a"]], ["Sage & Cream", ["#9caf88", "#f3eee2", "#4a5a40", "#fff4d6"]]];
+  var VSPLITS = [["mono", "Mono", [90, 7, 3]], ["classic", "Classic 70·20·10", [70, 20, 10]], ["two", "Two-tone 50·40·10", [50, 40, 10]], ["pop", "Pop accent", [65, 15, 20]]];
+  var VROLES = [["Primary", "the main surfaces"], ["Secondary", "second big area"], ["Accent", "small details"], ["Glow", "its own lights, screens · optional"]];
+  var VCNAMES = [["black", 20, 20, 22], ["charcoal", 54, 56, 60], ["dark grey", 90, 92, 96], ["grey", 140, 142, 146], ["light grey", 200, 202, 205], ["warm grey", 216, 210, 196], ["white", 245, 245, 243],
+    ["cream", 239, 228, 205], ["beige", 214, 196, 166], ["sand", 201, 184, 163], ["tan", 180, 140, 100], ["brown", 120, 80, 50], ["dark brown", 70, 50, 35],
+    ["red", 200, 30, 35], ["dark red", 120, 20, 25], ["burgundy", 100, 25, 45], ["orange", 233, 134, 78], ["terracotta", 196, 106, 74], ["rust", 163, 91, 58],
+    ["yellow", 255, 210, 63], ["gold", 201, 162, 39], ["olive", 110, 115, 60], ["moss green", 61, 74, 53], ["sage green", 156, 175, 136], ["green", 40, 150, 80],
+    ["teal", 30, 130, 130], ["mint", 160, 225, 200], ["sky blue", 150, 210, 240], ["ice blue", 190, 230, 255], ["blue", 30, 95, 170], ["navy", 25, 40, 75],
+    ["deep petrol blue", 31, 59, 77], ["purple", 90, 40, 130], ["lavender", 190, 170, 230], ["pink", 238, 66, 102], ["coral", 255, 110, 90], ["silver", 192, 195, 200], ["blush pink", 240, 190, 195]];
+  function vName(hex) {
+    var h = (hex || "#888888").replace("#", ""), r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16), best = null, bd = 1e9;
+    VCNAMES.forEach(function (c) { var d = (c[1] - r) * (c[1] - r) + (c[2] - g) * (c[2] - g) + (c[3] - b) * (c[3] - b); if (d < bd) { bd = d; best = c[0]; } });
+    return best + " (" + ("#" + h).toLowerCase() + ")";
+  }
+  function vPairs(n) { var fp = n.fp || [0, 0, 0]; return VPAIRS.map(function (g, i) { return g[1][Math.min(fp[i] || 0, g[1].length - 1)]; }); }
+  function vMore(w, k) { var l = w.toLowerCase(), c = VCOMP[l] || ("more " + l); return (Math.abs(k) > 1 ? (VCOMP[l] ? "much " : "much ") : "") + c; }
+  function vCols(n) { return (n.ccol && n.ccol.length === 4) ? n.ccol : VPALS[(n.cpal || 0) % VPALS.length][1]; }
+  function vSplit(n) { return n.csplit && n.csplit.length === 3 ? n.csplit : [70, 20, 10]; }
+  function formWords(fx, pairs) {
+    var bits = [];
+    fx.forEach(function (k, i) { if (!k) return; bits.push(vMore(k > 0 ? pairs[i][0] : pairs[i][1], k)); });
+    return bits;
+  }
+  function varyTexts(n, want) {
+    want = Math.max(1, want || 1);
+    var out = [];
+    if ((n.vm || "form") === "colour") {
+      var c = vCols(n), sp = vSplit(n), fin = n.cfin || "satin", glow = !!n.cglow;
+      var mono = sp[0] >= 85;
+      var base = "Recolour this design only. Keep every shape, line, proportion, material texture, the background, the camera and the lighting exactly as they are. " +
+        (mono ? "Make it tone-on-tone: " + vName(c[0]) + " on almost everything, with " + vName(c[1]) + " only on a few minor parts and " + vName(c[2]) + " on tiny details." :
+         "Primary colour " + vName(c[0]) + " on about " + sp[0] + "% of the design: its main, largest surfaces. Secondary colour " + vName(c[1]) + " on about " + sp[1] +
+         "%: the second largest areas. Accent colour " + vName(c[2]) + " on about " + sp[2] + "%: small details only.") +
+        (glow ? " Its own lights, screens and light strips (only the ones it already has) glow in " + vName(c[3]) + "." : "") +
+        " " + fin.charAt(0).toUpperCase() + fin.slice(1) + " finish on painted and coated surfaces.";
+      var alt = ["", " Variation: put the secondary colour on different areas than the obvious choice.", " Variation: use slightly deeper, richer shades of these colours.", " Variation: use slightly lighter, softer shades of these colours."];
+      for (var v = 0; v < want; v++) out.push(base + (v ? alt[v % alt.length] || alt[1] : ""));
+      return out;
+    }
+    var fx = (n.fx || [0, 0, 0]).slice(), pairs = vPairs(n);
+    for (var w = 0; w < want; w++) {
+      var f = fx.slice();
+      if (w > 0) { var i = (w - 1) % 3, d = (Math.floor((w - 1) / 3) % 2 ? -1 : 1) * (f[i] >= 2 ? -1 : 1); f[i] = Math.max(-2, Math.min(2, f[i] + d)); }
+      var bits = formWords(f, pairs);
+      out.push("Make a new design variation of this design: " + (bits.length ? bits.join(", ") : "a fresh take with the same character") +
+        ". Keep what it is and what it is for, its overall layout and size, its colours and materials, the camera view, the background and the lighting; only the form and shapes change" +
+        (bits.length ? ", by about that much" : ", subtly") + ". Make it a believable, well-resolved design." + (w ? " (Variation " + (w + 1) + ".)" : ""));
+    }
+    return out;
+  }
+  function varyLine(n) {
+    if ((n.vm || "form") === "colour") {
+      var c = vCols(n), sp = vSplit(n);
+      return sp[0] >= 85 ? "this design tone-on-tone in " + vName(c[0]).replace(/ \(.*/, "") :
+        "this design: " + vName(c[0]).replace(/ \(.*/, "") + " main surfaces, " + vName(c[1]).replace(/ \(.*/, "") + " second areas, " + vName(c[2]).replace(/ \(.*/, "") + " details" +
+        (n.cglow ? ", " + vName(c[3]).replace(/ \(.*/, "") + " glow" : "") + " · " + (n.cfin || "satin");
+    }
+    var b = formWords(n.fx || [0, 0, 0], vPairs(n));
+    return b.length ? "a " + b.join(", ") + " version of this design" : "a fresh take on this design (move a fader for more)";
+  }
+  function fader(n, i) {
+    var fx = n.fx || [0, 0, 0], k = fx[i] || 0, pr = vPairs(n)[i], top = (2 - k) * 25;
+    var ticks = [0, 25, 50, 75, 100].map(function (t, j) { return '<s data-vfx="' + i + ":" + (2 - j) + '" style="top:' + t + '%"></s>'; }).join("");
+    var fill = k ? '<i class="vf-fill" style="top:' + Math.min(top, 50) + "%;bottom:" + (100 - Math.max(top, 50)) + '%"></i>' : "";
+    var dd = function (end) { return '<label class="vf-kw">' + pr[end] + '<select data-vfp="' + i + '">' + VPAIRS[i][1].map(function (p2, j) {
+      return '<option value="' + j + '"' + (p2 === pr ? " selected" : "") + ">" + p2[0] + " ↕ " + p2[1] + "</option>"; }).join("") + "</select></label>"; };
+    return '<div class="vf">' + dd(0) + '<div class="vf-tr" data-vtr="' + i + '">' + ticks + fill + '<b class="vf-k" style="top:' + top + '%"></b></div>' + dd(1) + "</div>";
+  }
+  function varyHTML(n) {
+    var vm = n.vm || "form", h = seg("vm", [["form", "Form"], ["colour", "Colour"]], vm);
+    if (vm === "form") {
+      h += '<div class="vf-mix">' + [0, 1, 2].map(function (i) { return fader(n, i); }).join("") + "</div>";
+      h += '<div class="vf-nm">' + VPAIRS.map(function (g) { return "<b>" + g[0] + "</b>"; }).join("") + "</div>";
+    } else {
+      var c = vCols(n), sp = vSplit(n), cur = n.ccol ? -1 : (n.cpal || 0) % VPALS.length;
+      var pic2 = insOf(n)[1] && byId(insOf(n)[1]);
+      h += '<div class="bn-lab vc-lab">Palette</div><label class="vc-pal"><span class="vc-sw">' + c.slice(0, 4).map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") +
+        "</span><b>" + (cur < 0 ? "Your colours" : VPALS[cur][0]) + '</b><select data-vcpal><option value="-1"' + (cur < 0 ? " selected" : "") + ">Your colours</option>" +
+        VPALS.map(function (p2, j) { return '<option value="' + j + '"' + (cur === j ? " selected" : "") + ">" + p2[0] + "</option>"; }).join("") + "</select></label>" +
+        (pic2 ? '<button type="button" class="vc-from" data-vcfrom="' + pic2.id + '">⌖ Take colours from @2</button>' : '<div class="vc-hint">Connect a second picture to take its colours</div>');
+      h += '<div class="bn-lab vc-lab">Roles <small>drag to swap · click to change</small></div><div class="vc-roles">' + VROLES.map(function (r, i) {
+        var off = i === 3 && !n.cglow;
+        return '<div class="vc-role' + (off ? " off" : "") + '"><label class="vc-s" draggable="true" data-vcr="' + i + '" style="background:' + c[i] + '"><input type="color" value="' + c[i] + '" data-vcc="' + i + '"></label>' +
+          "<span><b>" + r[0] + "</b><small>" + r[1] + "</small></span>" +
+          (i < 3 ? "<em>" + sp[i] + "%</em>" : '<button type="button" class="vc-tg' + (n.cglow ? " on" : "") + '" data-vcglow>' + (n.cglow ? "On" : "Off") + "</button>") + "</div>"; }).join("") + "</div>";
+      h += '<div class="bn-lab vc-lab">Balance</div><div class="vc-bar" data-vcbar>' + [0, 1, 2].map(function (i) {
+        return '<div style="width:' + sp[i] + "%;background:" + c[i] + ";color:" + (vDark(c[i]) ? "#fff" : "#222") + '">' + sp[i] + "</div>"; }).join("") +
+        '<i data-vcdiv="0" style="left:' + sp[0] + '%"></i><i data-vcdiv="1" style="left:' + (sp[0] + sp[1]) + '%"></i></div>';
+      h += '<div class="vc-chips">' + VSPLITS.map(function (x) { var on = x[2].join() === sp.join(); return '<button type="button" data-vcsplit="' + x[0] + '"' + (on ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>";
+      h += '<div class="bn-row"><span>Finish</span>' + seg("vcfin", [["matte", "Matte"], ["satin", "Satin"], ["gloss", "Gloss"]], n.cfin || "satin") + "</div>";
+    }
+    h += '<div class="vf-rec"><small>Vistiq will make (you don\'t type this)</small>' + esc(varyLine(n)) + "</div>";
+    h += '<div class="bn-row"><span>How many</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars || 2) + "</div>";
+    return h;
+  }
+  function vDark(hex) { var h = (hex || "#888").replace("#", ""); return (parseInt(h.substr(0, 2), 16) * 0.3 + parseInt(h.substr(2, 2), 16) * 0.59 + parseInt(h.substr(4, 2), 16) * 0.11) < 140; }
+  // the main colours of a picture, biggest area first (a quick 4-colour sort of a small copy)
+  function vColoursOf(src, done) {
+    var im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = function () {
+      try {
+        var cv = document.createElement("canvas"), W = 48, H = Math.max(8, Math.round(48 * im.height / Math.max(1, im.width))); cv.width = W; cv.height = H;
+        var g = cv.getContext("2d"); g.drawImage(im, 0, 0, W, H); var d = g.getImageData(0, 0, W, H).data, px = [];
+        for (var q = 0; q < d.length; q += 4) px.push([d[q], d[q + 1], d[q + 2]]);
+        var cs = [px[0], px[Math.floor(px.length / 3)], px[Math.floor(2 * px.length / 3)], px[px.length - 1]].map(function (x) { return x.slice(); }), cnt = [0, 0, 0, 0];
+        for (var it = 0; it < 8; it++) {
+          var sum = cs.map(function () { return [0, 0, 0, 0]; });
+          px.forEach(function (p3) { var bi = 0, bd = 1e9; cs.forEach(function (c2, j) { var dd2 = (c2[0] - p3[0]) * (c2[0] - p3[0]) + (c2[1] - p3[1]) * (c2[1] - p3[1]) + (c2[2] - p3[2]) * (c2[2] - p3[2]); if (dd2 < bd) { bd = dd2; bi = j; } });
+            sum[bi][0] += p3[0]; sum[bi][1] += p3[1]; sum[bi][2] += p3[2]; sum[bi][3]++; });
+          cs = sum.map(function (s2, j) { return s2[3] ? [s2[0] / s2[3], s2[1] / s2[3], s2[2] / s2[3]] : cs[j]; }); cnt = sum.map(function (s2) { return s2[3]; });
+        }
+        var hx = function (c2) { return "#" + c2.map(function (v) { return ("0" + Math.round(v).toString(16)).slice(-2); }).join(""); };
+        var ord = [0, 1, 2, 3].sort(function (a, b) { return cnt[b] - cnt[a]; });
+        done(ord.map(function (j) { return hx(cs[j]); }));
+      } catch (e) { done(null); }
+    };
+    im.onerror = function () { done(null); };
+    im.src = src;
+  }
   // Dec 2026 (11th, v2): the timeline (like Vizcom). n.kf = [{f: 0..1, id|null}] in time order: the first picture is
   // the Start (0 s), the last the End; pictures between are keyframes at their time. Empty "+" slots wait for a picture.
   // A segment (words for that stretch) between each two pictures; n.segs keyed "idA>idB".
@@ -1124,8 +1261,7 @@
         ntArea(n, 2, "Anything more (optional)") + vars;
       label = "Relight";
     } else if (n.kind === "variations") {
-      body = insHTML(n) + refsHTML(n) + ntArea(n, 2, "Which part, or a direction (optional), e.g. the door handle, sportier") + vars;
-      label = "Make variations";
+      body = varyHTML(n); label = "Generate";
     } else if (n.kind === "3d") {
       // Nov 2026: a small navigator: drag the dot round the ring (or pick an angle), Advanced folded.
       // Dec 2026: the same navigator as in Create: outside views round a top-view car, Driver / Passenger / Rear inside
@@ -1143,7 +1279,7 @@
       // the engine as three tiles (Nov 2026: was a plain dropdown)
       var en = nodeEngine(n), up = n.kind === "upscale", k = up ? 1 : (n.vars || 1);
       var opts = [];
-      if (up || VS().S.status.local_ready) opts.push(["", "Local", up ? "Upscale · free" : "Free"]);
+      if (up || (VS().S.status.local_ready && n.kind !== "variations")) opts.push(["", "Local", up ? "Upscale · free" : "Free"]);    // Variations: online only
       ["standard", "pro"].forEach(function (e) {
         var fm = !up && oo.families && oo.families[(oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model];
         var cr = fm ? fm[e].credits * k : oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
@@ -1183,7 +1319,7 @@
     if (!oo || !oo.on) return "";
     if (n.kind === "upscale") return oo.engines[n.engine] ? n.engine : "";
     var e = n.engine != null ? n.engine : VS().engineNow();
-    if (!e && !VS().S.status.local_ready) e = "standard";
+    if (!e && (!VS().S.status.local_ready || n.kind === "variations")) e = "standard";
     return oo.engines[e] ? e : "";
   }
   function nodeEta(n) {
@@ -1403,12 +1539,12 @@
     var w = (n.text || "").trim();
     if (n.kind === "refine") return w;
     if (n.kind === "relight") { var l = LIGHTS.filter(function (x) { return x[0] === n.light; })[0] || LIGHTS[2]; return l[2] + (w ? ", " + w : ""); }
-    if (n.kind === "variations") return "imagine new design variations" + (w ? " of " + w : " of this design");
+    if (n.kind === "variations") return varyTexts(n, 1)[0];
     return w;
   }
   // A run asked for while Studio is busy waits its turn (Nov 2026), then starts by itself.
   // The settings a run uses, kept with each queued run, so the window can be changed while it works.
-  var RUNK = ["vars", "engine", "light", "view", "height", "pitch", "dist", "lens", "scale", "text"];
+  var RUNK = ["vars", "engine", "light", "view", "height", "pitch", "dist", "lens", "scale", "text", "vm", "fx", "fp", "ccol", "cpal", "cglow", "csplit", "cfin"];
   function runSet(n) { var o = {}; RUNK.forEach(function (k) { if (n[k] !== undefined) o[k] = n[k]; }); return o; }
   function queueNode(n, s) {
     B.q = (B.q || []).concat([{ id: n.id, s: s || runSet(n) }]); n.queued = (n.queued || 0) + 1;
@@ -1442,6 +1578,7 @@
     var m = Object.assign({ kind: n0.kind }, runSet(n0)), text = nodeText(m);
     if (n0.kind === "refine" && !text) { V.toast("Type what to change first"); return; }
     var oo = V.S.status && V.S.status.online, eng = oo && oo.on ? nodeEngine(m) : "";
+    if (n0.kind === "variations" && !eng) { V.toast("Variations runs online: add a Google or MuAPI key in Settings"); return; }
     var more = MULTI[n0.kind] ? insOf(n0).slice(1).map(function (id) { var k = byId(id); return k && k.path ? { path: k.path, use: "describe", desc: "" } : null; }).filter(Boolean) : [];
     var nIns = MULTI[n0.kind] ? insOf(n0).length : 1;
     if (MULTI[n0.kind]) more = more.concat(refsOf(n0).map(function (r) { return { path: r.path, use: "describe", desc: "" }; }));
@@ -1483,6 +1620,7 @@
         // @1–@4: the pictures joined by lines (picture 1 is the one worked on); @5–@8: the references after them
         var text = r.text.replace(/@([1-8])\b/g, function (m0, k) { k = +k; return k <= 4 ? "picture " + k : "picture " + (r.nIns + k - 4); });      // @1 is the picture worked on, @2… the references (as Nano Banana counts them)
         extra = Object.assign(extra, { text: text, variations: r.want });
+        if (r.n.kind === "variations") { var vt = varyTexts(m, r.want); extra = Object.assign(extra, { text: vt[0], vary_texts: vt }); }
         if (r.n.kind === "relight") extra = Object.assign(extra, { light: m.light || "golden", light_more: (m.text || "").trim() });
       }
       call("studio_run", V.boardJob(info, extra)).then(function (jid) {
@@ -1824,9 +1962,48 @@
       if (d.n.kf.some(function (o, j) { return j !== d.i && Math.round(o.f * dur) === d.sec; })) { renderNodes(); return; }
       snap(); k.f = d.sec / dur; d.n.kf.sort(function (x, y) { return x.f - y.f; }); kfSync(d.n); save(); renderNodes();
     });
+    // Variations: faders (click or drag to a step), the balance dividers, the colour swatches
+    root.addEventListener("pointerdown", function (e) {
+      var tr = e.target.closest && e.target.closest("[data-vtr]"), dv = e.target.closest && e.target.closest("[data-vcdiv]");
+      if (!tr && !dv) return;
+      var ne = e.target.closest(".b-node"), n = ne && nodeById(ne.getAttribute("data-nid")); if (!n) return;
+      e.preventDefault(); e.stopPropagation(); snap();
+      if (tr) {
+        var i = +tr.getAttribute("data-vtr"), set = function (ev) { var r = tr.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientY - r.top) / Math.max(1, r.height)));
+          var k = 2 - Math.round(f * 4); n.fx = (n.fx || [0, 0, 0]).slice(); if (n.fx[i] !== k) { n.fx[i] = k; var kb = tr.querySelector(".vf-k"); if (kb) kb.style.top = (2 - k) * 25 + "%"; } };
+        set(e);
+        var mv = function (ev) { set(ev); }, up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); save(); renderNodes(); };
+        document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+      } else {
+        var bar = dv.parentNode, j = +dv.getAttribute("data-vcdiv");
+        var mv2 = function (ev) { var r = bar.getBoundingClientRect(), pc = Math.round(Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100)) / 5) * 5, sp = vSplit(n).slice();
+          if (j === 0) { var a = Math.max(5, Math.min(100 - sp[2] - 5, pc)); sp[1] = sp[0] + sp[1] - a; sp[0] = a; }
+          else { var b2 = Math.max(sp[0] + 5, Math.min(95, pc)); sp[2] = 100 - b2; sp[1] = b2 - sp[0]; }
+          n.csplit = sp; var ds = bar.querySelectorAll("div"); for (var q = 0; q < 3; q++) { ds[q].style.width = sp[q] + "%"; ds[q].textContent = sp[q]; }
+          bar.querySelector('[data-vcdiv="0"]').style.left = sp[0] + "%"; bar.querySelector('[data-vcdiv="1"]').style.left = (sp[0] + sp[1]) + "%"; };
+        var up2 = function () { document.removeEventListener("pointermove", mv2); document.removeEventListener("pointerup", up2); save(); renderNodes(); };
+        document.addEventListener("pointermove", mv2); document.addEventListener("pointerup", up2);
+      }
+    }, true);
+    root.addEventListener("dragstart", function (e) { var s2 = e.target.closest && e.target.closest("[data-vcr]"); if (!s2) return; e.dataTransfer.setData("text/vcr", s2.getAttribute("data-vcr")); e.stopPropagation(); }, true);
+    root.addEventListener("dragover", function (e) { if (e.target.closest && e.target.closest("[data-vcr]") && [].indexOf.call(e.dataTransfer.types || [], "text/vcr") >= 0) { e.preventDefault(); e.stopPropagation(); } }, true);
+    root.addEventListener("drop", function (e) {
+      var s2 = e.target.closest && e.target.closest("[data-vcr]"); if (!s2) return; var from = e.dataTransfer.getData("text/vcr"); if (from === "") return;
+      e.preventDefault(); e.stopPropagation();
+      var n = nodeById(s2.closest(".b-node").getAttribute("data-nid")), a = +from, b = +s2.getAttribute("data-vcr"); if (!n || a === b) return;
+      snap(); var c = vCols(n).slice(), tmp = c[a]; c[a] = c[b]; c[b] = tmp; n.ccol = c; save(); renderNodes();
+    }, true);
+    root.addEventListener("input", function (e) {
+      var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-vcc")) return;
+      var n = nodeById(t.closest(".b-node").getAttribute("data-nid")); if (!n) return;
+      var c = vCols(n).slice(); c[+t.getAttribute("data-vcc")] = t.value; n.ccol = c; t.parentNode.style.background = t.value;
+    });
     root.addEventListener("change", function (e) {
       var t = e.target; if (!t.closest || !t.closest(".b-node")) return;
       var n = nodeById(t.closest(".b-node").getAttribute("data-nid")); if (!n) return;
+      if (t.hasAttribute("data-vfp")) { var fi = +t.getAttribute("data-vfp"); n.fp = (n.fp || [0, 0, 0]).slice(); n.fp[fi] = +t.value; save(); renderNodes(); return; }
+      if (t.hasAttribute("data-vcpal")) { var pv = +t.value; if (pv >= 0) { n.cpal = pv; n.ccol = null; } save(); renderNodes(); return; }
+      if (t.hasAttribute("data-vcc")) { save(); renderNodes(); return; }
       if (t.hasAttribute("data-nsel")) { var k = t.getAttribute("data-nsel"); n[k] = t.value; if (k === "aeng") n.amodel = ""; save(); renderNodes(); }
       else if (t.hasAttribute("data-ndur")) { n.dur = +t.value; save(); renderNodes(); }
     });
@@ -2019,6 +2196,16 @@
           }
           if (n.kind === "animate") { animRun(n); return; }
           nodeRun(n);
+        }
+        else if (nb.hasAttribute("data-vm")) n.vm = nb.getAttribute("data-vm");
+        else if (nb.hasAttribute("data-vcfin")) n.cfin = nb.getAttribute("data-vcfin");
+        else if (nb.hasAttribute("data-vcglow")) n.cglow = !n.cglow;
+        else if (nb.hasAttribute("data-vcsplit")) { var spx = VSPLITS.filter(function (x) { return x[0] === nb.getAttribute("data-vcsplit"); })[0]; if (spx) n.csplit = spx[2].slice(); }
+        else if (nb.hasAttribute("data-vcfrom")) {
+          var ft = byId(nb.getAttribute("data-vcfrom")), fsrc = ft && thumbOf(ft.path);
+          if (!fsrc) { VS().toast("That picture isn't ready yet"); return; }
+          vColoursOf(fsrc, function (cs) { if (!cs) { VS().toast("Couldn't read its colours"); return; } snap(); n.ccol = cs; save(); renderNodes(); VS().toast("Colours taken from @2 (biggest area = primary)"); });
+          return;
         }
         else if (nb.hasAttribute("data-nv")) n.vars = +nb.getAttribute("data-nv");
         else if (nb.hasAttribute("data-nl")) n.light = nb.getAttribute("data-nl");

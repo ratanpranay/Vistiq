@@ -1270,6 +1270,9 @@ class Studio:
                     t = re.sub(r"^Turn the camera \d+ degrees to the (left|right) and move it", "Put the camera", t)
                     t = re.sub(r"^Turn the camera \d+ degrees to the (left|right)", "Point the camera", t)
                 texts = [t]
+            elif job.get("vary_texts") and mask is None:
+                # Dec 2026 (12th): Variations (Form mixer / Colour roles): one written instruction per result
+                texts = [str(t) for t in job["vary_texts"] if str(t).strip()][:8] or [words]
             elif job.get("light"):
                 texts = studio.light_texts(job["light"], "", n, start=int(time.time()) % 6, more=job.get("light_more") or "", fill=True)
             elif job.get("instant") or (not words and (job.get("preset") or "") == "sketch"):
@@ -1319,7 +1322,7 @@ class Studio:
                 label = ("Variation %d of %d" % (v + 1, n) if n > 1 else "Creating") + " · " + label_e
                 say(label, v / n)
                 text = texts[v % len(texts)]
-                if n > 1 and len(texts) == 1 and not job.get("view"):
+                if n > 1 and len(texts) == 1 and not job.get("view") and not job.get("vary_texts"):
                     text += " (Variation %d: a different take.)" % (v + 1)
                 # Google gives no progress: move the bar by the time this engine usually takes
                 avg = dict(s.get("nb_avg") or {}).get(eng) or (40.0 if eng == "pro" else 30.0)
