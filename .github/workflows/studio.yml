@@ -60,6 +60,7 @@ jobs:
           node tests/ui/three.js
           node tests/ui/video_switch.js
           node tests/ui/vary.js
+          node tests/ui/peek.js
 
       - name: Package the app
         shell: pwsh

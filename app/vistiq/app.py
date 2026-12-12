@@ -1394,6 +1394,11 @@ class Api:
     def studio_thumbs(self, paths):
         return self._app.studio.thumbs(paths)
 
+    def studio_upscale_peek(self, path, u, v, scale):
+        """Dec 2026 (12th): Upscale's zoomed-in check: a small spot of the picture (around u, v, 0–1), as it is
+        now and upscaled with the Local upscaler. Free; only that spot is made."""
+        return self._app.upscale_peek(path, u, v, scale)
+
     def studio_to_upscale(self, path):
         path = self._app.studio.real_path(path)
         added = self._app.add([path])
@@ -1725,6 +1730,44 @@ class App:
             if i["status"] == "queued":
                 self.update(i, status="ready", stage="")
         self.emit("batch", {"state": "idle"})
+
+    def upscale_peek(self, path, u, v, scale):
+        import base64, io
+        from PIL import Image
+        try:
+            if self._model_in_use or getattr(self, "_peek_busy", False):
+                return {"error": "The upscaler is busy: try again in a moment."}
+            eng = self.engine
+            if not eng or eng.state != "ready":
+                return {"error": "The Local upscaler isn't ready yet."}
+            im = Image.open(path).convert("RGB")
+            W, H = im.size
+            k = 4 if str(scale).lower() in ("4", "4x", "max") else 2
+            side = max(48, min(W, H, 384 // k * 1))      # a spot that comes out about 384 px wide
+            cx, cy = int(float(u) * W), int(float(v) * H)
+            x0 = max(0, min(W - side, cx - side // 2)); y0 = max(0, min(H - side, cy - side // 2))
+            crop = im.crop((x0, y0, x0 + side, y0 + side))
+            folder = tempfile.mkdtemp(prefix="vistiq_peek_")
+            self._peek_busy = True
+            try:
+                cp = os.path.join(folder, "spot.png"); crop.save(cp)
+                model = models.resolve(self.settings.get("model"))
+                data = eng.upscale(cp, side, side, k, model, wf.CEILING)
+            finally:
+                self._peek_busy = False
+                shutil.rmtree(folder, ignore_errors=True)
+            after = Image.open(io.BytesIO(data)).convert("RGB")
+            before = crop.resize(after.size, Image.BICUBIC)
+
+            def url(img):
+                b = io.BytesIO(); img.save(b, "JPEG", quality=90)
+                return "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
+            return {"before": url(before), "after": url(after), "scale": k}
+        except EngineError as exc:
+            return {"error": str(exc)}
+        except Exception as exc:
+            log.exception("upscale peek failed")
+            return {"error": "Couldn't make the preview: %s" % exc}
 
     def _passes(self, item, passes, out_w, max_res, model, report, tuning, retry,
                 history, part_mp, detail):

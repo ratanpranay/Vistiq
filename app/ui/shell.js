@@ -295,7 +295,7 @@
     md.addEventListener("click", function (e) {
       if (e.target.closest(".vs-mback")) { setMode(""); return; }
       var l = e.target.closest("[data-light]"); if (l) { light = l.getAttribute("data-light"); paintMode(); return; }
-      var u = e.target.closest("[data-ux]"); if (u) { upx = u.getAttribute("data-ux"); paintMode(); return; }
+      var u = e.target.closest("[data-ux]"); if (u) { upx = u.getAttribute("data-ux"); if (fpeek && fpeek.u != null) { fpeekRun(fpeek.u, fpeek.v); return; } paintMode(); return; }
       var a3 = e.target.closest("[data-v3]"); if (a3) { v3 = a3.getAttribute("data-v3"); paintMode(); return; }
       var b3 = e.target.closest("[data-h3]"); if (b3) { h3 = b3.getAttribute("data-h3"); paintMode(); return; }
       var c3 = e.target.closest("[data-l3]"); if (c3) { l3 = c3.getAttribute("data-l3"); paintMode(); return; }
@@ -329,13 +329,13 @@
     var head = "", h = "";
     if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips vs-bchips">' + (window.VSLights || []).map(function (x) { return '<button type="button" data-light="' + x[0] + '"' + (x[0] === light ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
     else if (mode === "upscale") {
-      // Dec 2026 (12th): compact like the board window: one Size row, and what it becomes
+      // Dec 2026 (12th): what it becomes, and a zoomed-in check: click the canvas for a spot, now and after
       var src = V().S.create.src, mul = { "2x": 2, "4x": 4 }[upx], out = src && src.w ? (mul ? Math.round(src.w * mul) + " × " + Math.round(src.h * mul) : "up to the largest size") : "";
       h = '<div class="vs-up"><div class="vs-uprow"><span class="s-label">Size</span><span class="vs-seg">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + "</span></div>" +
         (out ? '<div class="vs-upout">' + (src.w + " × " + src.h) + " → <b>" + out + "</b></div>" : "") +
-        '<p class="s-hint">Local upscales on your PC for free. Standard and Pro also bring out finer detail.</p></div>';
-    }
-    else if (mode === "3d") h = nav3();
+        (window.VSPeek ? window.VSPeek.pair(fpeek, { "2x": "2", "4x": "4", Max: "max" }[upx]) : "") +
+        '<p class="up-note">Click the canvas to see a zoomed-in detail</p></div>';
+    }    else if (mode === "3d") h = nav3();
     else if (mode === "vary" && window.VSVary) {
       var r0 = (V().S.create.refs || [])[0];
       h = '<div class="vs-vary">' + window.VSVary.html(vst, { noCount: true, pic2: r0 && r0.preview ? { id: "ref", label: "the first reference" } : null, hint: "Add a reference picture to take its colours" }) + "</div>";
@@ -390,6 +390,23 @@
   }
   function navPick(svg, ev) { var b = navAngle(svg, ev); if (b && (b !== v3 || iv)) { v3 = b; iv = ""; paintMode(); } }
   window.VSNav = { html: navHTML, angle: navAngle, inside: INSIDE };
+  // Upscale in Focus view: a click on the picture makes that spot (Local, free) and shows it now / after
+  var fpeek = null;
+  function fpeekRun(u, v) {
+    var src = V().S.create.src; if (!src || !src.path || !V().api) return;
+    var sc = { "2x": "2", "4x": "4", Max: "max" }[upx], pk = fpeek = { state: "run", u: u, v: v }; paintMode();
+    V().api().studio_upscale_peek(src.path, u, v, sc).then(function (r) {
+      if (fpeek !== pk) return;
+      fpeek = r && r.after ? { state: "done", before: r.before, after: r.after, u: u, v: v } : { state: "err", error: (r && r.error) || "Couldn't make the preview", u: u, v: v };
+      paintMode();
+    });
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (mode !== "upscale" || e.button !== 0 || !e.target.closest) return;
+    var fit = e.target.closest("#c-view .s-fit, #c-stage .s-fit"); if (!fit) return;
+    e.preventDefault(); e.stopPropagation();
+    var r = fit.getBoundingClientRect(); fpeekRun(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
+  }, true);
   // Variations in Focus view: the same clicks, drags and pickers as on the board
   function vredraw() { vkeep(); paintMode(); }
   document.addEventListener("click", function (e) {
