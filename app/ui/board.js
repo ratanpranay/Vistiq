@@ -1925,7 +1925,7 @@
   // Tiles (a picture and its layers; layers are kept per picture, so they come along) go from one
   // project to another; what was made from them stays behind unless it is copied too.
   function chosen(t) { return multi.length > 1 && multi.indexOf(t.id) >= 0 ? multi.map(byId).filter(Boolean) : [t]; }
-  function clean(t) { return { kind: t.kind, path: t.path, name: t.name, w: t.w, h: t.h, x: t.x, y: t.y, made: t.made, from: t.from || null, id: t.id, info: t.info || null }; }
+  function clean(t) { return { kind: t.kind, path: t.path, name: t.name, w: t.w, h: t.h, x: t.x, y: t.y, made: t.made, from: t.from || null, id: t.id, info: t.info || null, via: t.via || undefined }; }
   // What made a picture, from its saved details: shown small under the tile when it is selected.
   function infoOf(meta, r) {
     var i0 = infoOf0(meta, r); if (i0 && meta && meta.model) i0.model = meta.model;
@@ -1938,28 +1938,37 @@
     return { what: what, eng: meta.engine || "local", text: meta.view ? "" : (meta.text || "") };
   }
   function copyTiles(list) {
-    list = list.filter(function (t) { return t.path; }); if (!list.length) return;
+    list = list.filter(function (t) { return t.path; }); if (!list.length && !multiNodes.length) return;
     var S = VS().S;
-    S.tileClip = { from: P.id, tiles: list.map(clean), seq: -1 };
+    var nl = multiNodes.map(nodeById).filter(Boolean).map(function (n) { var c = JSON.parse(JSON.stringify(n)); c.busy = false; c.status = ""; c.job = null; c.err = ""; return c; });
+    S.tileClip = { from: P.id, tiles: list.map(clean), nodes: nl, seq: -1 };
     call("studio_clip_seq").then(function (n) { if (S.tileClip) S.tileClip.seq = n || 0; });
+    if (multiNodes.length) { VS().toast("Copied " + list.length + " pictures and " + multiNodes.length + (multiNodes.length === 1 ? " tool" : " tools") + " · Ctrl V in another project"); return; }
     VS().toast(list.length === 1 ? "Copied · open a project and press Ctrl V (or Ctrl V on a picture: as a layer)" : "Copied " + list.length + " pictures · Ctrl V in another project");
   }
   function fresh(list) {          // new ids; links kept only inside the copied set
-    var map = {};
+    var map = fresh.map = {};
     list.forEach(function (t) { map[t.id] = uid(); });
-    return list.map(function (t) { var c = clean(t); c.id = map[t.id]; c.from = t.from && map[t.from] ? map[t.from] : null; c.kind = c.from ? "result" : "image"; return c; });
+    return list.map(function (t) { var c = clean(t); c.id = map[t.id]; c.from = t.from && map[t.from] ? map[t.from] : null; c.kind = c.from ? "result" : "image"; if (t.via) c.via = t.via; return c; });
   }
   function pasteTiles() {
     var clip = VS().S.tileClip; if (!clip) return;
-    var list = fresh(clip.tiles).filter(function (t) { return !has(t.path); });
-    if (!list.length) { VS().toast("Those pictures are already on this board"); return; }
-    var minX = Math.min.apply(null, list.map(function (t) { return t.x; })), minY = Math.min.apply(null, list.map(function (t) { return t.y; }));
+    var list = fresh(clip.tiles).filter(function (t) { return !has(t.path); }), tmap = fresh.map || {};
+    var nmap = {}, nl = (clip.nodes || []).map(function (n) { var c = JSON.parse(JSON.stringify(n)); nmap[n.id] = c.id = uid(); return c; });
+    nl.forEach(function (c) { c.ins = (c.ins || []).map(function (id) { return tmap[id]; }).filter(Boolean); c.from = c.ins[0] || null; });
+    list.forEach(function (t) { if (t.via) { if (nmap[t.via]) t.via = nmap[t.via]; else delete t.via; } });
+    if (!list.length && !nl.length) { VS().toast("Those pictures are already on this board"); return; }
+    var all = list.concat(nl);
+    var minX = Math.min.apply(null, all.map(function (t) { return t.x; })), minY = Math.min.apply(null, all.map(function (t) { return t.y; }));
     var rest = B.tiles.filter(function (t) { return t.path; });
     var x0 = rest.length ? Math.max.apply(null, rest.map(function (t) { return t.x; })) + W + GAP_X : 0, y0 = rest.length ? Math.min.apply(null, rest.map(function (t) { return t.y; })) : 0;
+    snap();
     list.forEach(function (t) { t.x = x0 + t.x - minX; t.y = y0 + t.y - minY; B.tiles.push(t); });
-    multi = list.length > 1 ? list.map(function (t) { return t.id; }) : []; B.sel = list[0].id;
-    save(); lastHTML = null; render(); show(list[0]);
-    VS().toast(list.length === 1 ? "Pasted" : "Pasted " + list.length + " pictures");
+    nl.forEach(function (n) { n.x = x0 + n.x - minX; n.y = y0 + n.y - minY; nodes().push(n); });
+    multi = list.length > 1 ? list.map(function (t) { return t.id; }) : []; multiNodes = nl.map(function (n) { return n.id; });
+    B.sel = list[0] ? list[0].id : null;
+    save(); lastHTML = null; render(); if (list[0]) show(list[0]); markNodeSel();
+    VS().toast(nl.length ? "Pasted " + list.length + " pictures and " + nl.length + (nl.length === 1 ? " tool" : " tools") : list.length === 1 ? "Pasted" : "Pasted " + list.length + " pictures");
   }
   function moveMenu(list) {
     call("studio_projects").then(function (ps) {
@@ -2030,6 +2039,8 @@
   // ---------------------------------------------------------------- input
 
   var multiNodes = [];
+  // everything selected (pictures and tool windows) moves together
+  function selGroup() { return multi.map(byId).concat(multiNodes.map(nodeById)).filter(Boolean).map(function (k) { return { k: k, x: k.x, y: k.y }; }); }
   function markNodeSel() { root.querySelectorAll(".b-node").forEach(function (el) { var id = el.getAttribute("data-nid"); el.classList.toggle("sel", id === B.selNode || multiNodes.indexOf(id) >= 0); }); }
   // Delete: only what is selected — tiles and/or tool windows (a window never goes with its tile).
   function deleteSelection() {
@@ -2398,6 +2409,9 @@
       var nh = e.button === 0 && e.target.closest(".bn-h");
       if (nh && !e.target.closest("button")) {          // a tool window moves by its title
         var nd = nodeById(nh.getAttribute("data-nh")); if (nd) { B.selNode = nd.id; B.nodeLast = true; markNodeSel(); }
+        if (nd && multiNodes.indexOf(nd.id) >= 0 && (multiNodes.length + multi.length) > 1) {
+          drag = { t: null, group: selGroup(), sx: e.clientX, sy: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId); return;
+        }
         if (nd) { drag = { node: nd, sx: e.clientX, sy: e.clientY, x: nd.x, y: nd.y, moved: false }; cv.setPointerCapture(e.pointerId); }
         return;
       }
@@ -2457,7 +2471,7 @@
       if (t) { B.sel = t.id; B.nodeLast = false; el.parentNode && world.querySelectorAll(".b-tile.sel").forEach(function (n) { n.classList.remove("sel"); }); el.classList.add("sel"); }
       // Empty canvas: drag selects (a box); Space or the middle button pans.
       var pan = !t && (e.button === 1 || spaceDown);
-      var group = t && multi.length > 1 && multi.indexOf(t.id) >= 0 ? multi.map(byId).filter(Boolean).map(function (k) { return { k: k, x: k.x, y: k.y }; }) : null;
+      var group = t && multi.indexOf(t.id) >= 0 && (multi.length + multiNodes.length) > 1 ? selGroup() : null;
       drag = { t: t, group: group, box: !t && !pan, add: e.shiftKey || e.ctrlKey, keep: multi.slice(), sx: e.clientX, sy: e.clientY,
                x: t ? t.x : B.view.x, y: t ? t.y : B.view.y, moved: false };
       if (drag.box) drag.keepN = drag.add ? multiNodes.slice() : [];
@@ -2522,7 +2536,7 @@
       if (drag.group) {
         drag.group.forEach(function (g) {
           g.k.x = Math.round(g.x + dx / B.view.z); g.k.y = Math.round(g.y + dy / B.view.z);
-          var n = world.querySelector('[data-id="' + g.k.id + '"],.b-frame[data-fid="' + g.k.id + '"]'); if (n) { n.style.left = g.k.x + "px"; n.style.top = g.k.y + "px"; }
+          var n = world.querySelector('[data-id="' + g.k.id + '"],.b-frame[data-fid="' + g.k.id + '"],.b-node[data-nid="' + g.k.id + '"]'); if (n) { n.style.left = g.k.x + "px"; n.style.top = g.k.y + "px"; }
         });
         svgEl.innerHTML = linksSVG(); lastHTML = null;
       } else if (drag.t) {
@@ -2571,7 +2585,7 @@
       if (drag && (drag.node || drag.ghost)) { if (drag.moved) save(); drag = null; try { cv.releasePointerCapture(e.pointerId); } catch (x) {} return; }
       if (drag && drag.box) {
         root.querySelector("#b-marq").hidden = true;
-        if (multi.length === 1) { B.sel = multi[0]; multi = []; lastHTML = null; render(); }
+        if (multi.length === 1 && !multiNodes.length) { B.sel = multi[0]; multi = []; lastHTML = null; render(); }
       } else if (drag && drag.moved && drag.t && !drag.group && drag.t.path) {
         root.querySelectorAll(".b-node.dropref,.b-node.dropins").forEach(function (el) { el.classList.remove("dropref", "dropins"); });
         world.querySelectorAll(".b-tile.b-dragging").forEach(function (el) { el.classList.remove("b-dragging"); });
@@ -2603,7 +2617,7 @@
         (e.wheelDeltaY !== undefined ? e.wheelDeltaY % 120 === 0 : Math.abs(e.deltaY) >= 40) && !e.shiftKey;
       if (!e.ctrlKey && !mouse) padUntil = now + 350;      // a touchpad slide, glide included, stays a pan
       if (e.ctrlKey || mouse) {
-        var z = Math.max(0.1, Math.min(10, v.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
+        var z = Math.max(0.02, Math.min(10, v.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
         var mx = e.clientX - r.left, my = e.clientY - r.top;
         v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z;
       } else { v.x -= e.deltaX; v.y -= e.deltaY; }        // trackpad: two fingers pan
@@ -2615,7 +2629,7 @@
     cv.addEventListener("gesturechange", function (e) {
       e.preventDefault();
       var r = cv.getBoundingClientRect(), v = B.view, f = e.scale / gz; gz = e.scale;
-      var z = Math.max(0.1, Math.min(10, v.z * f)), mx = e.clientX - r.left, my = e.clientY - r.top;
+      var z = Math.max(0.02, Math.min(10, v.z * f)), mx = e.clientX - r.left, my = e.clientY - r.top;
       v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z; applyView(); save();
     });
     cv.addEventListener("gestureend", function (e) { e.preventDefault(); });
@@ -2628,7 +2642,7 @@
       if (e.key === " " && !spaceDown) { spaceDown = true; cv.classList.add("pan"); e.preventDefault(); return; }
       if ((e.key === "q" || e.key === "Q") && !e.ctrlKey && multi.length > 1) { e.preventDefault(); groupAction("mix"); return; }
       if ((e.key === "Delete" || e.key === "Backspace") && (multi.length > 1 || multiNodes.length)) { deleteSelection(); return; }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { var sel = multi.length ? multi.map(byId).filter(Boolean) : (B.sel && byId(B.sel) ? [byId(B.sel)] : []); if (sel.length) { e.preventDefault(); copyTiles(sel); } return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { var sel = multi.length ? multi.map(byId).filter(Boolean) : (B.sel && byId(B.sel) ? [byId(B.sel)] : []); if (sel.length || multiNodes.length) { e.preventDefault(); copyTiles(sel); } return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
         e.preventDefault();
         var clip = VS().S.tileClip, img = function () { addWith(function () { return call("studio_paste"); }, "Pasted picture"); };
