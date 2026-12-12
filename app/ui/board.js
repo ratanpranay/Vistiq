@@ -58,7 +58,7 @@
       '<div class="b-psmsg" id="b-psmsg" hidden></div><div class="b-livefloat" id="b-livefloat"></div></div></div>' +
       '<div class="b-bar"><button type="button" class="b-plus" data-b="plus" title="Add: blank canvas, image, paste, phone">' +
       '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span class="b-sep"></span>' +
-      '<button type="button" data-b="fit">Fit</button><span class="b-zoom" id="b-zoom">80%</span></div>' +
+      '<button type="button" data-b="fit">Fit</button><span class="b-zoom" id="b-zoom">80%</span><button type="button" class="b-fjob" id="b-fjob" data-b="focus" hidden></button></div>' +
       '<div class="b-hint" id="b-hint">Click + for a blank canvas, an image or your phone · paste with Ctrl V or drop images here. Double-click a tile to work on it, or drag its + out for Refine, Relight, Variations, 3D views and Upscale. Drag to select · hold Space or the middle button to pan.</div>' +
       '<div class="b-menu" id="b-menu" hidden></div><div class="b-group" id="b-group" hidden></div>' +
       '<div class="b-marq" id="b-marq" hidden></div><div class="b-acts" id="b-acts" hidden></div>';
@@ -364,10 +364,16 @@
     else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); deckGo(-1); }
   }, true);
   // Undo for removals (Ctrl/Cmd Z): the board as it was just before.
-  var undoStack = [];
-  function snap() { undoStack.push(JSON.stringify({ tiles: B.tiles, nodes: B.nodes || [] })); if (undoStack.length > 30) undoStack.shift(); }
+  var undoStack = [], redoStack = [];
+  function cur() { return JSON.stringify({ tiles: B.tiles, nodes: B.nodes || [] }); }
+  function snap() { undoStack.push(cur()); redoStack = []; if (undoStack.length > 30) undoStack.shift(); }
+  function redo() {
+    var u = redoStack.pop(); if (!u) { VS().toast("Nothing to redo"); return; }
+    undoStack.push(cur()); var o = JSON.parse(u); B.tiles = o.tiles; B.nodes = o.nodes; multi = []; lastHTML = null; save(); render(); VS().toast("Redone");
+  }
   function undo() {
     var u = undoStack.pop(); if (!u) { VS().toast("Nothing to undo"); return; }
+    redoStack.push(cur());
     var o = JSON.parse(u); B.tiles = o.tiles; B.nodes = o.nodes; multi = []; lastHTML = null; save(); render(); VS().toast("Undone");
   }
   function removeTiles(tiles, noSnap) {
@@ -1736,6 +1742,23 @@
       pump.lastOnline = Date.now(); onRun++; startRun(r);
     });
   }
+  // Dec 2026: a run started in Focus view, seen from the board: a small ring with how far it is, then a dot when done
+  var fWas = false, fDone = false;
+  setInterval(function () {
+    var V = VS(); if (!V || !root) return;
+    var S = V.S, p = S.create || {}, el = root.querySelector("#b-fjob"); if (!el) return;
+    var run = !!p.job;
+    if (S.page === "create") fDone = false;
+    else if (fWas && !run && !p.error) fDone = true;
+    fWas = run;
+    if (S.page !== "board" || (!run && !fDone)) { if (!el.hidden) el.hidden = true; return; }
+    var f = run ? Math.round(Math.max(0, Math.min(1, p.frac || 0)) * 100) : 100, C = 2 * Math.PI * 7;
+    var h = run ? '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" class="bg"/><circle cx="9" cy="9" r="7" class="fg" stroke-dasharray="' + (C * f / 100).toFixed(1) + " " + C.toFixed(1) + '"/></svg><span>Focus · ' + f + "%</span>"
+      : '<i class="dot"></i><span>Focus · done</span>';
+    if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
+    el.title = run ? (p.stage || "Working") + " · click to open Focus view" : "New results in Focus view · click to see them";
+    el.classList.toggle("done", !run); el.hidden = false;
+  }, 500);
   // keep the queue moving even if a nudge was missed (Dec 2026: waiting runs sometimes needed extra clicks)
   setInterval(function () { if (RUNS.some(function (r) { return r.state === "wait"; })) { pump(); renderNodes(); } }, 3000);
   function runEnd(r, err) {
@@ -2366,6 +2389,7 @@
         });
         else if (a === "plus") VS().plusMenu(b, function (info) { add(info, null); }, addWith);
         else if (a === "fit") fit();
+        else if (a === "focus") VS().go("create");
         else if (a === "projects") VS().go("projects");
         else if (a === "pstab") { VS().useSource("live"); VS().S.boardFrom = "live"; VS().go("create"); }
         else if (a === "organize") organize();
@@ -2692,7 +2716,7 @@
         (e.wheelDeltaY !== undefined ? e.wheelDeltaY % 120 === 0 : Math.abs(e.deltaY) >= 40) && !e.shiftKey;
       if (!e.ctrlKey && !mouse) padUntil = now + 350;      // a touchpad slide, glide included, stays a pan
       if (e.ctrlKey || mouse) {
-        var z = Math.max(0.02, Math.min(10, v.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
+        var z = Math.max(0.02, Math.min(30, v.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
         var o0 = org(), mx = e.clientX - o0.left, my = e.clientY - o0.top;
         v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z;
       } else { v.x -= e.deltaX; v.y -= e.deltaY; }        // trackpad: two fingers pan
@@ -2704,7 +2728,7 @@
     cv.addEventListener("gesturechange", function (e) {
       e.preventDefault();
       var r = cv.getBoundingClientRect(), v = B.view, f = e.scale / gz; gz = e.scale;
-      var z = Math.max(0.02, Math.min(10, v.z * f)), o1 = org(), mx = e.clientX - o1.left, my = e.clientY - o1.top;
+      var z = Math.max(0.02, Math.min(30, v.z * f)), o1 = org(), mx = e.clientX - o1.left, my = e.clientY - o1.top;
       v.x = mx - (mx - v.x) * z / v.z; v.y = my - (my - v.y) * z / v.z; v.z = z; applyView(); save();
     });
     cv.addEventListener("gestureend", function (e) { e.preventDefault(); });
@@ -2725,6 +2749,7 @@
         else call("studio_clip_seq").then(function (n) { if (clip.seq > 0 && n && n !== clip.seq) { VS().S.tileClip = null; img(); } else pasteTiles(); });
       }
       else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && ((e.shiftKey && e.key.toLowerCase() === "z") || e.key.toLowerCase() === "y")) { e.preventDefault(); redo(); }
       else if (e.key === "Delete" || e.key === "Backspace") deleteSelection();
       else if (e.key === "Enter" && B.sel) { var s = byId(B.sel); if (s) open(s); }
     });

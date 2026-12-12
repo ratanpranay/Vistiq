@@ -640,6 +640,10 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.evaluate(() => { window.__pc = window.VSSketch._state().T.color; });
     await p.keyboard.down("Alt"); await p.mouse.click(...at(0.5, 0.3)); await p.keyboard.up("Alt"); await p.waitForTimeout(60);
     check("Alt-click picks a colour with the eraser too", await p.evaluate(() => window.VSSketch._state().T.tool === "erase"), "");
+    await p.keyboard.down("Alt"); await p.mouse.move(...at(0.45, 0.35)); await p.mouse.move(...at(0.46, 0.36)); await p.waitForTimeout(80);
+    check("holding Alt shows the picker's magnifier with the colour", await p.evaluate(() => { const l = document.querySelector(".sk-loupe"); return !!l && !l.hidden && /^#[0-9A-F]{6}$/.test(l.querySelector("b").textContent); }), "");
+    if (process.env.WSHOT) await p.screenshot({ path: process.env.WSHOT + "/loupe.png", clip: await p.evaluate(() => { const r = document.querySelector(".sk-loupe").getBoundingClientRect(); return { x: r.left - 120, y: r.top - 30, width: 300, height: 220 }; }) });
+    await p.keyboard.up("Alt"); await p.mouse.move(...at(0.47, 0.36));
     await p.evaluate(() => { const d = window.VSSketch._state().doc; d.active = d.layers.find((x) => x.kind === "base").id; });
     await p.mouse.move(...at(0.1, 0.1)); await p.mouse.down(); await p.mouse.move(...at(0.3, 0.15), { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(100);
     check("erasing the picture turns it into an erasable Background layer", await p.evaluate(() => { const d = window.VSSketch._state().doc, B = d.layers.find((x) => x.name === "Background");

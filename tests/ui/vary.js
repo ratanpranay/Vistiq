@@ -115,6 +115,9 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   check("its fader works (Surface to the top)", /much sharper/.test(await p.textContent("#vs-mode .vf-rec")), await p.textContent("#vs-mode .vf-rec"));
   await p.click('#vs-mode [data-vm="colour"]'); await p.waitForTimeout(150);
   check("and the same Colour roles", await p.evaluate(() => document.querySelectorAll("#vs-mode .vc-role").length === 4), "");
+  if (process.env.ENGSHOT) { await p.evaluate(() => { const S = window.VS.S, o = S.status.online || (S.status.online = {}); o.on = true; o.models = ["nb", "seedream"]; o.default_model = "nb"; S.status.local_ready = true; S.engineSel = "standard"; window.VS.render(); }); await p.waitForTimeout(300);
+    for (const [nm, e] of [["eng_std", "standard"], ["eng_local", ""]]) { await p.evaluate((e) => { window.VS.S.engineSel = e; window.VS.render(); }, e); await p.waitForTimeout(250);
+      await p.screenshot({ path: nm + ".png", clip: await p.evaluate(() => { const r = document.querySelector("#p-create .s-rail-foot").getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }) }); } }
   await p.screenshot({ path: "vary_focus.png", clip: await p.evaluate(() => { const r = document.querySelector("#p-create .s-rail").getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: Math.min(r.height, 1000) }; }) });
   await p.evaluate(() => { window.__fjob = null; window.VS.S.engineSel = "standard"; window.VS.S.status.create_ready = true; const o = window.VS.job; window.VS.job = function (id, x) { window.__fjob = x; }; });
   await p.click("#vs-mrun"); await p.waitForTimeout(150);

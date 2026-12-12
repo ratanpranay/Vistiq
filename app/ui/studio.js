@@ -1141,7 +1141,7 @@
       preset: p.improved && p.text === p.improved ? "" : p.preset, text: p.text, keep: p.keep, variations: p.vars
     };
     if (id === "c") j.res = p.res || "2k";
-    if (id === "c" && engineNow()) j.engine = engineNow();
+    if (id === "c" && engineNow()) { j.engine = engineNow(); if (S.imodel) j.model = S.imodel; }
     if (id === "r") j.reference = p.refimg.path;
     if (id === "c" && !extra && instantMode(p)) j.instant = true;
     if (id === "c") {
@@ -1235,6 +1235,7 @@
     });
     // Create
     $("c-slot").addEventListener("click", function () { pick("c", "src"); });
+    $("c-engt").addEventListener("change", function (e) { if (e.target.hasAttribute("data-cm")) { S.imodel = e.target.value; keep("imodel", S.imodel); render(); } });
     $("c-engt").addEventListener("click", function (e) { var b = e.target.closest("[data-ce]"); if (!b || b.disabled) return; S.engineSel = b.getAttribute("data-ce"); keep("engine", S.engineSel); render(); });
     $("c-modelsel").addEventListener("change", function (e) {
       api().studio_mac_engine(e.target.value).then(function (st) { if (st) S.status = st; render(); });
@@ -2097,13 +2098,18 @@
     }
     var eng = id === "c" ? engineNow() : "";
     if (id === "c" && $("c-eng")) {
-      var oo = st && st.online, showE = !!(oo && oo.on);
+      var oo = st && st.online, showE = !!(oo && oo.on); if (S.imodel == null) S.imodel = load("imodel", "");
       $("c-eng").hidden = !showE;
       if (showE) {
         var rz = /2k|4k/i.test(S.create.res || "2k") ? "2K" : "1K", opts = [];
         if (st.local_ready) opts.push(["", "Local", "Free"]);
         ["standard", "pro"].forEach(function (k) { var e = oo.engines[k], c = e.credits[rz]; opts.push([k, e.label, c + (c === 1 ? " credit" : " credits") + " · " + money(e.usd[rz])]); });
-        var eh = opts.map(function (o) { return '<button type="button" data-ce="' + o[0] + '"' + (eng === o[0] ? ' class="on"' : "") + "><b>" + o[1] + "</b><small>" + o[2] + "</small></button>"; }).join("");
+        // Dec 2026: a slim switch (the cost is in the line under the button) and the picture model beside it
+        var eh = '<div class="s-engseg">' + opts.map(function (o) { return '<button type="button" data-ce="' + o[0] + '"' + (eng === o[0] ? ' class="on"' : "") + ' title="' + esc(o[2]) + '">' + o[1] + "</button>"; }).join("") + "</div>";
+        var IM = [["nb", "Nano Banana"], ["seedream", "Seedream 5.0 Pro"], ["flux", "FLUX Kontext"]], have = oo.models || [];
+        if (have.length) { var cm = have.indexOf(S.imodel) >= 0 ? S.imodel : oo.default_model;
+          eh += '<label class="s-engm' + (eng ? "" : " off") + '"><span>Model</span><select data-cm' + (eng ? "" : ' disabled title="Pick Standard or Pro to choose"') + ">" + IM.map(function (x) { var ok = have.indexOf(x[0]) >= 0;
+            return '<option value="' + x[0] + '"' + (cm === x[0] ? " selected" : "") + (ok ? "" : " disabled") + ">" + x[1] + (ok ? "" : " · needs a key") + "</option>"; }).join("") + "</select></label>"; }
         var et = $("c-engt"); if (et.getAttribute("data-h") !== eh) { et.innerHTML = eh; et.setAttribute("data-h", eh); }
       }
     }
@@ -2112,7 +2118,7 @@
     else if (!ready) meta = st ? "Set up image generation first" : "";
     else if (t && t.per) meta = "About " + mmss(t.per * (id === "c" ? (SIZE_TIME[p.res] || 1) : 1) * p.vars + (t.warm ? 0 : (t.load || 0))) + " for " + p.vars + (p.vars > 1 ? " variations" : " variation");
     else meta = "The first run loads the models, so it takes a little longer";
-    if (eng && ready) meta = onlineCost(eng, p.vars, p.res);
+    if (eng && ready) meta = onlineCost(eng, p.vars, p.res, S.imodel || "");
     $(id + "-meta").textContent = meta;
     $(id + "-err").hidden = !p.error; $(id + "-err").textContent = p.error;
     $(id + "-vars-n").textContent = p.vars;
@@ -2669,7 +2675,7 @@
     // Zoom by f around a point given in the view's coordinates.
     by: function (v, f, px, py) {
       var fit = v.querySelector(".s-fit"); if (!fit) return;
-      var z = this.of(v), nz = Math.max(0.2, Math.min(16, z.z * f));
+      var z = this.of(v), nz = Math.max(0.02, Math.min(30, z.z * f));
       var cx = fit.offsetLeft + fit.offsetWidth / 2, cy = fit.offsetTop + fit.offsetHeight / 2;
       if (px === undefined) { px = v.clientWidth / 2; py = v.clientHeight / 2; }
       var qx = (px - cx - z.x) / z.z, qy = (py - cy - z.y) / z.z;
@@ -3588,4 +3594,20 @@
   }, true);
   document.addEventListener("keydown", function (e) { if (pop && e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); } }, true);
   window.addEventListener("resize", close); document.addEventListener("wheel", function (e) { if (pop && !pop.contains(e.target)) close(); }, { passive: true, capture: true });
+})();
+
+// Dec 2026: on a Mac, shortcuts read ⌘ / ⇧ / ⌥ (as in Photoshop), and Cmd works wherever Ctrl does
+(function () {
+  if (!/Mac/i.test(navigator.platform || navigator.userAgent || "")) return;
+  var RX = /\bCtrl(\+| )/, fix = function (t) { return t.replace(/\bCtrl(\+| )/g, "⌘").replace(/⌘Shift(\+| )/g, "⇧⌘").replace(/⌘Alt(\+| )/g, "⌥⌘"); };
+  function walk(n) {
+    if (n.nodeType === 3) { if (RX.test(n.nodeValue)) n.nodeValue = fix(n.nodeValue); return; }
+    if (n.nodeType !== 1) return;
+    if (n.title && RX.test(n.title)) n.title = fix(n.title);
+    if (/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.tagName)) return;
+    for (var c = n.firstChild; c; c = c.nextSibling) walk(c);
+  }
+  function go() { walk(document.body); new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "attributes") walk(m.target); else m.addedNodes.forEach(walk); if (m.type === "characterData") walk(m.target); }); })
+    .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title"] }); }
+  if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();

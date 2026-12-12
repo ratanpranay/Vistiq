@@ -403,6 +403,35 @@
     hex.addEventListener("change", function () { if (/^#[0-9a-f]{6}$/i.test(hex.value)) { hsv = hexToHsv(hex.value); upd(true); } });
   }
   // The colour under a point of the picture, from all visible layers.
+  // the picture as seen (all layers) around x, y: n × n pixels
+  function patch(x, y, n) {
+    var c = document.createElement("canvas"); c.width = c.height = n;
+    var ctx = c.getContext("2d"), h = (n - 1) / 2; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, n, n);
+    var base = fit.querySelector(".sk-base");
+    doc.layers.forEach(function (L) {
+      if (!shown(doc, L) || L.adj) return;
+      var src = L.kind === "base" ? base : L.canvas, sw = L.kind === "base" ? base.naturalWidth / doc.w : 1;
+      ctx.globalAlpha = L.opacity; ctx.globalCompositeOperation = L.blend === "normal" ? "source-over" : L.blend;
+      try { ctx.drawImage(src, (x - h) * sw, (y - h) * sw, n * sw, n * sw, 0, 0, n, n); } catch (e) {}
+    });
+    return c;
+  }
+  // Dec 2026: the colour picker shows what it will take as you move: a round magnifier with the colour around it
+  var loupe = null;
+  function loupeAt(e) {
+    var on = T.tool === "pick" || (e.altKey && /^(brush|erase|dodge|grad|shape)$/.test(T.tool));
+    if (!on || !fit) { if (loupe) loupe.hidden = true; return; }
+    var p = point(e).map(Math.floor);
+    if (p[0] < 0 || p[1] < 0 || p[0] >= doc.w || p[1] >= doc.h) { if (loupe) loupe.hidden = true; return; }
+    if (!loupe) { loupe = document.createElement("div"); loupe.className = "sk-loupe"; loupe.innerHTML = "<canvas width=\"110\" height=\"110\"></canvas><b></b>"; document.body.appendChild(loupe); }
+    var src = patch(p[0], p[1], 11), cv = loupe.querySelector("canvas"), g = cv.getContext("2d");
+    g.imageSmoothingEnabled = false; g.clearRect(0, 0, 110, 110); g.drawImage(src, 0, 0, 110, 110);
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 2; g.strokeRect(50, 50, 10, 10); g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 1; g.strokeRect(49, 49, 12, 12);
+    var d = src.getContext("2d").getImageData(5, 5, 1, 1).data, hex = "#" + [d[0], d[1], d[2]].map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("");
+    loupe.style.setProperty("--c", hex); loupe.querySelector("b").textContent = hex.toUpperCase();
+    loupe.style.left = (e.clientX + 18) + "px"; loupe.style.top = (e.clientY - 150) + "px"; loupe.hidden = false;
+    loupe._hex = hex;
+  }
   function sample(x, y) {
     var c = document.createElement("canvas"); c.width = c.height = 1;
     var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1, 1);
@@ -907,11 +936,11 @@
       if (T.tool === "dodge") { dodgeStart(e); c.setPointerCapture(e.pointerId); return; }
       c.setPointerCapture(e.pointerId); strokeStart(e);
     });
-    c.addEventListener("pointermove", function (e) { moveRing(e); if (drg) { dragMove(e); return; } if (stroke) strokeMove(e); else if (isSel(T.tool)) V().painter.pointerMove(e); });
+    c.addEventListener("pointermove", function (e) { moveRing(e); loupeAt(e); if (drg) { dragMove(e); return; } if (stroke) strokeMove(e); else if (isSel(T.tool)) V().painter.pointerMove(e); });
     c.addEventListener("pointerup", function (e) { if (drg) { dragEnd(e); return; } if (stroke) { var rs = stroke.restore; strokeEnd(); if (rs) Object.assign(T, rs); return; } else if (isSel(T.tool)) V().painter.pointerUp(e); });
     c.addEventListener("dblclick", function (e) { if (isSel(T.tool)) V().painter.dblclick(e); });
     c.addEventListener("pointerenter", function (e) { cursor(); moveRing(e); });
-    c.addEventListener("pointerleave", function () { if (ring) ring.hidden = true; });
+    c.addEventListener("pointerleave", function () { if (ring) ring.hidden = true; if (loupe) loupe.hidden = true; });
     c.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   }
   // Dec 2026, like Photoshop: right-click opens the brushes; Alt + right-drag: left/right size, up/down hardness.
