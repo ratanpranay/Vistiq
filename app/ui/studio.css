@@ -2351,3 +2351,13 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 #p-create:has(.s-rail[data-mode=upscale]) .sk-ring,#p-create:has(.s-rail[data-mode=upscale]) .s-ring,#p-create:has(.s-rail[data-mode=upscale]) .s-pring{display:none!important}
 #c-view .up-glass{width:256px;height:256px;margin:-128px}
 #c-view .up-glass .ug-tag{font-size:12px;bottom:16px}
+
+/* Dec 2026 (12th): palette list with swatches */
+.vc-pal{padding:0!important;border:0!important;display:block!important;position:relative}.vc-pal:after{content:none!important}
+.vc-pbtn{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #e6e6ee!important;border-radius:10px;padding:6px 26px 6px 8px!important;background:#fff!important;cursor:pointer;position:relative;font:inherit}
+.vc-pbtn:after{content:"▾";position:absolute;right:9px;font-size:10px;color:#999}.vc-pal.open .vc-pbtn:after{content:"▴"}
+.vc-pbtn b{font-size:12.5px;font-weight:600}
+.vc-list{margin-top:4px;border:1px solid #ececf3;border-radius:10px;background:#fff;padding:4px;max-height:236px;overflow:auto;box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.vc-list button{display:flex;align-items:center;gap:8px;width:100%;border:0!important;background:none!important;border-radius:7px;padding:5px 6px!important;cursor:pointer;font:inherit;text-align:left}
+.vc-list button:hover{background:#f6f5ff!important}.vc-list button.on{background:#efedff!important}.vc-list button.on b{color:#5a4be6}
+.vc-list b{font-size:12px;font-weight:500}

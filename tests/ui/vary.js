@@ -31,6 +31,9 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   const tr = async (i) => p.evaluate(([N, i]) => { const r = document.querySelectorAll(N + " .vf-tr")[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top, r.height]; }, [N, i]);
   let t0 = await tr(0); await p.mouse.move(t0[0], t0[1] + t0[2] * 0.5); await p.mouse.down(); await p.mouse.move(t0[0], t0[1] - 5, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(100);
   let t2 = await tr(2); await p.mouse.click(t2[0], t2[1] + t2[2] * 0.75); await p.waitForTimeout(100);
+  // a redraw in the middle of a drag (a run finishing) must not drop the knob to the bottom
+  t0 = await tr(0); await p.mouse.move(t0[0], t0[1] + t0[2] * 0.5); await p.mouse.down(); await p.evaluate(() => { window.VSBoard.render(); });
+  await p.mouse.move(t0[0], t0[1] + 2, { steps: 4 }); await p.evaluate(() => { window.VSBoard.render(); }); await p.mouse.move(t0[0], t0[1] - 4, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(100);
   check("faders snap to 5 steps: Expression +2, Detail -1", await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].fx)) === "[2,0,-1]", await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].fx)));
   check("the purple line says what will be made, in plain words", /much more dynamic, simpler version of this design/.test(await p.textContent(N + " .vf-rec")), await p.textContent(N + " .vf-rec"));
   // pick another pair for Surface, push it one step up
@@ -42,11 +45,17 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   const j = await p.evaluate(() => window.__job);
   check("Generate sends 4 different instructions, all about 'this design', online", !!j && j.vary_texts && j.vary_texts.length === 4 && new Set(j.vary_texts).size === 4 &&
     j.vary_texts.every((t) => /this design/.test(t) && !/seat/i.test(t)) && /much more dynamic, more geometric, simpler/.test(j.vary_texts[0]) && j.engine === "standard", JSON.stringify(j && j.vary_texts));
+  await p.evaluate(() => { const st = window.VSBoard._state(), n = st.nodes[0]; st.tiles.push({ id: "r1", kind: "result", path: "C:/a/out.png", name: "out.png", w: 1600, h: 1200, x: 900, y: 0, from: "s1", via: "n1",
+    info: { what: "Variations", eng: "standard", text: "Form · " + "a much more dynamic version of this design" } }); window.VSBoard.render(); });
   // Colour
   await p.click(N + ' [data-vm="colour"]'); await p.waitForTimeout(100);
   check("Colour shows a palette, 4 roles and a 70·20·10 balance", await p.evaluate((N) => { const el = document.querySelector(N);
     return el.querySelectorAll(".vc-role").length === 4 && [...el.querySelectorAll(".vc-bar div")].map((d) => d.textContent).join() === "70,20,10" && /Harbour Dusk/.test(el.querySelector(".vc-pal").textContent); }, N), "");
-  await p.selectOption(N + " select[data-vcpal]", "5"); await p.waitForTimeout(100);
+  await p.click(N + " [data-vcpo]"); await p.waitForTimeout(100);
+  check("the palette list shows every preset with its colours", await p.evaluate((N) => { const b = document.querySelectorAll(N + " .vc-list [data-vcpick]"); return b.length >= 10 && b[0].querySelectorAll(".vc-sw i").length === 4; }, N), "");
+  await p.screenshot({ path: "vary_pal.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: Math.min(r.height + 16, 900) }; }, N) });
+  await p.click(N + ' [data-vcpick="5"]'); await p.waitForTimeout(100);
+  check("picking one applies at once and closes the list", await p.evaluate((N) => /Racing Red/.test(document.querySelector(N + " .vc-pbtn").textContent) && !document.querySelector(N + " .vc-list"), N), "");
   await p.click(N + ' [data-vcsplit="two"]'); await p.waitForTimeout(100);
   await p.click(N + " [data-vcglow]"); await p.waitForTimeout(100);
   await p.click(N + ' [data-vcfin="gloss"]'); await p.waitForTimeout(100);

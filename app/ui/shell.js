@@ -405,6 +405,8 @@
     else if (b.hasAttribute("data-nv")) vst.vars = +b.getAttribute("data-nv");
     else if (b.hasAttribute("data-vcfin")) vst.cfin = b.getAttribute("data-vcfin");
     else if (b.hasAttribute("data-vcglow")) vst.cglow = !vst.cglow;
+    else if (b.hasAttribute("data-vcpo")) vst.cpopen = !vst.cpopen;
+    else if (b.hasAttribute("data-vcpick")) { var pk = +b.getAttribute("data-vcpick"); if (pk >= 0) { vst.cpal = pk; vst.ccol = null; } vst.cpopen = false; }
     else if (b.hasAttribute("data-vcsplit")) { var sp = VV.splits.filter(function (x) { return x[0] === b.getAttribute("data-vcsplit"); })[0]; if (sp) vst.csplit = sp[2].slice(); }
     else if (b.hasAttribute("data-vcfrom")) { var r0 = (V().S.create.refs || [])[0]; if (!r0 || !r0.preview) return;
       VV.colours(r0.preview, function (cs) { if (!cs) { V().toast("Couldn't read its colours"); return; } vst.ccol = cs; vredraw(); V().toast("Colours taken from the reference (biggest area = primary)"); }); return; }
@@ -416,8 +418,9 @@
     if (!tr && !dv) return;
     e.preventDefault(); e.stopPropagation();
     if (tr) {
-      var i = +tr.getAttribute("data-vtr"), set = function (ev) { var r = tr.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientY - r.top) / Math.max(1, r.height)));
-        var k = 2 - Math.round(f * 4); vst.fx = (vst.fx || [0, 0, 0]).slice(); vst.fx[i] = k; var kb = tr.querySelector(".vf-k"); if (kb) kb.style.top = (2 - k) * 25 + "%"; };
+      var i = +tr.getAttribute("data-vtr"), r0 = tr.getBoundingClientRect();
+      var set = function (ev) { var t2 = document.querySelector('#vs-mode [data-vtr="' + i + '"]'), r = t2 && t2.getBoundingClientRect().height ? t2.getBoundingClientRect() : r0, f = Math.max(0, Math.min(1, (ev.clientY - r.top) / Math.max(1, r.height)));
+        var k = 2 - Math.round(f * 4); vst.fx = (vst.fx || [0, 0, 0]).slice(); vst.fx[i] = k; var kb = t2 && t2.querySelector(".vf-k"); if (kb) kb.style.top = (2 - k) * 25 + "%"; };
       set(e);
       var mv = function (ev) { set(ev); }, up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); vredraw(); };
       document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);

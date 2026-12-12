@@ -1037,9 +1037,10 @@
     } else {
       var c = vCols(n), sp = vSplit(n), cur = n.ccol ? -1 : (n.cpal || 0) % VPALS.length;
       var pic2 = o && "pic2" in o ? o.pic2 : (insOf(n)[1] && byId(insOf(n)[1]));
-      h += '<div class="bn-lab vc-lab">Palette</div><label class="vc-pal"><span class="vc-sw">' + c.slice(0, 4).map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") +
-        "</span><b>" + (cur < 0 ? "Your colours" : VPALS[cur][0]) + '</b><select data-vcpal><option value="-1"' + (cur < 0 ? " selected" : "") + ">Your colours</option>" +
-        VPALS.map(function (p2, j) { return '<option value="' + j + '"' + (cur === j ? " selected" : "") + ">" + p2[0] + "</option>"; }).join("") + "</select></label>" +
+      var sw = function (cs) { return '<span class="vc-sw">' + cs.slice(0, 4).map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") + "</span>"; };
+      h += '<div class="bn-lab vc-lab">Palette</div><div class="vc-pal' + (n.cpopen ? " open" : "") + '"><button type="button" class="vc-pbtn" data-vcpo>' + sw(c) + "<b>" + (cur < 0 ? "Your colours" : VPALS[cur][0]) + "</b></button>" +
+        (n.cpopen ? '<div class="vc-list">' + (n.ccol ? '<button type="button" class="on" data-vcpick="-1">' + sw(n.ccol) + "<b>Your colours</b></button>" : "") +
+          VPALS.map(function (p2, j) { return '<button type="button"' + (cur === j ? ' class="on"' : "") + ' data-vcpick="' + j + '">' + sw(p2[1]) + "<b>" + p2[0] + "</b></button>"; }).join("") + "</div>" : "") + "</div>" +
         (pic2 ? '<button type="button" class="vc-from" data-vcfrom="' + pic2.id + '">⌖ Take colours from ' + (pic2.label || "@2") + "</button>" : '<div class="vc-hint">' + ((o && o.hint) || "Connect a second picture to take its colours") + "</div>");
       h += '<div class="bn-lab vc-lab">Roles <small>drag to swap · click to change</small></div><div class="vc-roles">' + VROLES.map(function (r, i) {
         var off = i === 3 && !n.cglow;
@@ -1062,7 +1063,7 @@
   // Upscale's magnifier (Dec 2026, 12th): over the picture the cursor is a round glass showing that spot upscaled
   // (made with the Local upscaler, free; until it's ready the glass shows the picture enlarged); hold the mouse
   // button down to see the old, low-res spot. Results are kept per spot and size, so moving back is instant.
-  var LCACHE = {};
+  var LCACHE = {}, VDRAG = false;
   function lensAttach(box, info) {
     if (box.__lens) return box.__lens;
     var el = document.createElement("div"); el.className = "up-glass"; el.innerHTML = '<i class="ug-img"></i><em class="ug-tag"></em><b class="ug-spin"></b>';
@@ -1448,6 +1449,7 @@
     return out;
   }
   function renderNodes() {
+    if (VDRAG) return;     // a Variations fader is being dragged: redraw when it's let go
     var box = world.querySelector("#b-nodes");
     if (!box) { box = document.createElement("div"); box.id = "b-nodes"; world.appendChild(box); }
     var ids = {};
@@ -1870,7 +1872,7 @@
     return i0;
   }
   function infoOf0(meta, r) {
-    if (r) return { what: (toolOf(r.n.kind) || ["", "", r.n.kind])[2] + (r.n.kind === "relight" && r.m.light ? " · " + ((LIGHTS.filter(function (l) { return l[0] === r.m.light; })[0] || [])[1] || "") : ""), eng: r.eng || "local", text: r.n.kind === "3d" ? (r.m.view || "front-left").replace("-", " ") + " view" : (r.m.text || "").trim() };
+    if (r) return { what: (toolOf(r.n.kind) || ["", "", r.n.kind])[2] + (r.n.kind === "relight" && r.m.light ? " · " + ((LIGHTS.filter(function (l) { return l[0] === r.m.light; })[0] || [])[1] || "") : ""), eng: r.eng || "local", text: r.n.kind === "3d" ? (r.m.view || "front-left").replace("-", " ") + " view" : r.n.kind === "variations" ? ((r.m.vm || "form") === "colour" ? "Colour · " : "Form · ") + varyLine(r.m) : (r.m.text || "").trim() };
     if (!meta) return null;
     var what = meta.kind === "upscale" ? "Upscale" : meta.view ? "3D view" : meta.instant ? "Instant render" : meta.painted ? "Edit of an area" : "Create";
     return { what: what, eng: meta.engine || "local", text: meta.view ? "" : (meta.text || "") };
@@ -2041,10 +2043,15 @@
       var ne = e.target.closest(".b-node"), n = ne && nodeById(ne.getAttribute("data-nid")); if (!n) return;
       e.preventDefault(); e.stopPropagation(); snap();
       if (tr) {
-        var i = +tr.getAttribute("data-vtr"), set = function (ev) { var r = tr.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientY - r.top) / Math.max(1, r.height)));
-          var k = 2 - Math.round(f * 4); n.fx = (n.fx || [0, 0, 0]).slice(); if (n.fx[i] !== k) { n.fx[i] = k; var kb = tr.querySelector(".vf-k"); if (kb) kb.style.top = (2 - k) * 25 + "%"; } };
+        // Dec 2026 (12th): the window can be redrawn mid-drag (a run finishing); always measure the live track,
+        // or the first one if it's gone, so the knob never falls to the bottom.
+        var i = +tr.getAttribute("data-vtr"), nid = n.id, r0 = tr.getBoundingClientRect();
+        var live = function () { var t2 = root.querySelector('.b-node[data-nid="' + nid + '"] [data-vtr="' + i + '"]'); return t2 && t2.getBoundingClientRect().height ? t2 : null; };
+        var set = function (ev) { var t2 = live(), r = t2 ? t2.getBoundingClientRect() : r0, f = Math.max(0, Math.min(1, (ev.clientY - r.top) / Math.max(1, r.height)));
+          var k = 2 - Math.round(f * 4); n.fx = (n.fx || [0, 0, 0]).slice(); n.fx[i] = k; var kb = t2 && t2.querySelector(".vf-k"); if (kb) kb.style.top = (2 - k) * 25 + "%"; };
         set(e);
-        var mv = function (ev) { set(ev); }, up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); save(); renderNodes(); };
+        VDRAG = true;
+        var mv = function (ev) { set(ev); }, up = function () { VDRAG = false; document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); save(); renderNodes(); };
         document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
       } else {
         var bar = dv.parentNode, j = +dv.getAttribute("data-vcdiv");
@@ -2272,6 +2279,8 @@
         else if (nb.hasAttribute("data-vm")) n.vm = nb.getAttribute("data-vm");
         else if (nb.hasAttribute("data-vcfin")) n.cfin = nb.getAttribute("data-vcfin");
         else if (nb.hasAttribute("data-vcglow")) n.cglow = !n.cglow;
+        else if (nb.hasAttribute("data-vcpo")) n.cpopen = !n.cpopen;
+        else if (nb.hasAttribute("data-vcpick")) { var pk2 = +nb.getAttribute("data-vcpick"); if (pk2 >= 0) { n.cpal = pk2; n.ccol = null; } n.cpopen = false; }
         else if (nb.hasAttribute("data-vcsplit")) { var spx = VSPLITS.filter(function (x) { return x[0] === nb.getAttribute("data-vcsplit"); })[0]; if (spx) n.csplit = spx[2].slice(); }
         else if (nb.hasAttribute("data-vcfrom")) {
           var ft = byId(nb.getAttribute("data-vcfrom")), fsrc = ft && thumbOf(ft.path);
