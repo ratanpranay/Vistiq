@@ -2380,3 +2380,7 @@ div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:
 .vs-vary .vl-it,.vs-vary .vl-main{border:0}.vs-vary .vl-ok{background:#7b6cf6;color:#fff}.vs-vary .vl-new{color:#5a4be6}
 .vc-list .vl-x,.vc-list .vl-ed{width:auto!important;flex:none;padding:3px 6px!important}
 .vc-list .vl-main{width:auto!important;flex:1;padding:5px 6px!important}
+.b-menu .b-more{margin-left:auto;opacity:.5}
+.b-xnew{display:flex;gap:6px;padding:4px 8px 8px}
+.b-xnew input{flex:1;min-width:0;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px;font:inherit}
+.b-xnew button{border:0;border-radius:8px;background:#6b5cff;color:#fff;padding:6px 12px;font:inherit;cursor:pointer}

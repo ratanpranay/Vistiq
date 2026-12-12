@@ -824,19 +824,22 @@ class Api:
             log.warning("couldn't save the board: %s", exc)
             return False
 
-    def studio_board_append(self, pid, tiles):
+    def studio_board_append(self, pid, tiles, nodes=None):
         """Tiles copied or moved into another project: they land on its board, to the right."""
         try:
             b = self._board_read(pid) or {"tiles": [], "view": {"x": 60, "y": 40, "z": 0.8}}
             have = [t for t in b.get("tiles", []) if t.get("path")]
             x0 = max([t.get("x", 0) for t in have] or [-390]) + 390
             y0 = min([t.get("y", 0) for t in have] or [0])
-            xs = [t.get("x", 0) for t in tiles] or [0]
-            ys = [t.get("y", 0) for t in tiles] or [0]
-            for t in tiles:
+            nodes = nodes or []
+            xs = [t.get("x", 0) for t in tiles + nodes] or [0]
+            ys = [t.get("y", 0) for t in tiles + nodes] or [0]
+            for t in tiles + nodes:
                 t["x"] = x0 + t.get("x", 0) - min(xs)
                 t["y"] = y0 + t.get("y", 0) - min(ys)
             b.setdefault("tiles", []).extend(tiles)
+            if nodes:
+                b.setdefault("nodes", []).extend(nodes)
             self.studio_board_save(b, pid)
             return True
         except Exception as exc:

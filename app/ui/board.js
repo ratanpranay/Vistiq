@@ -288,6 +288,7 @@
     if (a === "stack") { makeStack(tiles); return; }
     if (a === "star") { var all = tiles.every(function (k) { return k.star; }); tiles.forEach(function (k) { k.star = !all; }); save(); lastHTML = null; render(); return; }
     if (a === "dl") { download(tiles); return; }
+    if (a === "exp") { exportMenu(); return; }
     if (tiles.length > 4) { VS().toast("Up to 4 pictures for this"); return; }
     if (a === "compare") { compare(tiles); return; }
     if (a === "mix" || a === "create") mixNode(tiles);
@@ -898,16 +899,19 @@
     g.innerHTML = html;
   }
   function guidesOff() { var g = world && world.querySelector("#b-guides"); if (g) g.innerHTML = ""; }
-  function hlHTML(v) { return esc(v || "").replace(/@([1-8])\b/g, "<b>@$1</b>") + "\n"; }
+  // Dec 2026: only an @ with a picture in its slot is a tag; an empty slot's @ stays plain text
+  function atLive(n, k) { k = +k; return !n ? true : k <= 4 ? k <= insOf(n).length : k - 4 <= refsOf(n).length; }
+  function hlHTML(v, n) { return esc(v || "").replace(/@([1-8])\b/g, function (m, k) { return atLive(n, k) ? "<b>@" + k + "</b>" : m; }) + "\n"; }
+  function atClean(n, w) { return (w || "").replace(/\s*@([1-8])\b/g, function (m, k) { return atLive(n, k) ? m : ""; }).replace(/\s{2,}/g, " ").trim(); }
   function ntArea(n, rows, ph) {
     if (!MULTI[n.kind]) return '<textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea>";
-    return '<div class="bn-tw"><div class="bn-hl" aria-hidden="true">' + hlHTML(n.text) + '</div><textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea></div>";
+    return '<div class="bn-tw"><div class="bn-hl" aria-hidden="true">' + hlHTML(n.text, n) + '</div><textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea></div>";
   }
   function hlSync(ta) { var w = ta.parentNode, h = w && w.classList.contains("bn-tw") && w.querySelector(".bn-hl"); if (h) {
     // the coloured copy under the box must lay out exactly like the box, or the cursor drifts
     var cs = getComputedStyle(ta);
     ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "wordSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "textIndent", "tabSize"].forEach(function (k) { h.style[k] = cs[k]; });
-    h.style.width = ta.clientWidth + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + "px"; h.innerHTML = hlHTML(ta.value); h.scrollTop = ta.scrollTop; h.style.height = ta.offsetHeight + "px"; } }
+    h.style.width = ta.clientWidth + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + "px"; h.innerHTML = hlHTML(ta.value, nodeById((ta.closest(".b-node") || { getAttribute: function () { return ""; } }).getAttribute("data-nid"))); h.scrollTop = ta.scrollTop; h.style.height = ta.offsetHeight + "px"; } }
   // Drag a picture before or after another: the numbers follow, and so do the @ in the words.
   function reorder(n, id, beforeId) {
     var a = insOf(n).slice(), from = a.indexOf(id); if (from < 0 || id === beforeId) return;
@@ -1664,7 +1668,7 @@
     clearTimeout(offNote.tm); offNote.tm = setTimeout(function () { el.classList.remove("on"); }, 9000);
   }
   function nodeText(n) {
-    var w = (n.text || "").trim();
+    var w = MULTI[n.kind] ? atClean(n, n.text) : (n.text || "").trim();
     if (n.kind === "refine") return w;
     if (n.kind === "relight") { var l = LIGHTS.filter(function (x) { return x[0] === n.light; })[0] || LIGHTS[2]; return l[2] + (w ? ", " + w : ""); }
     if (n.kind === "variations") return varyTexts(n, 1)[0];
@@ -1894,7 +1898,7 @@
   function showGroupMenu(x, y) {
     var few = multi.length <= 4;
     menu.innerHTML = (few ? '<button type="button" data-g="mix">✎ Refine together…<kbd>Q</kbd></button><button type="button" data-g="compare">⇆ Compare side by side</button><hr>' : "") +
-      '<button type="button" data-g="stack">⧉ Stack ' + multi.length + ' pictures</button><button type="button" data-g="star">☆ Star all</button><button type="button" data-g="dl">⤓ Download ' + multi.length + '</button><hr>' +
+      '<button type="button" data-g="stack">⧉ Stack ' + multi.length + ' pictures</button><button type="button" data-g="star">☆ Star all</button><button type="button" data-g="dl">⤓ Download ' + multi.length + '</button><button type="button" data-g="exp">→ Export to<span class="b-more">›</span></button><hr>' +
       '<button type="button" data-g="remove">Remove ' + multi.length + " from board<kbd>Del</kbd></button>";
     menu.hidden = false; menu.vx = B.view.x; menu.vy = B.view.y; menu.vz = B.view.z;
     var r = root.getBoundingClientRect();
@@ -1969,6 +1973,60 @@
     B.sel = list[0] ? list[0].id : null;
     save(); lastHTML = null; render(); if (list[0]) show(list[0]); markNodeSel();
     VS().toast(nl.length ? "Pasted " + list.length + " pictures and " + nl.length + (nl.length === 1 ? " tool" : " tools") : list.length === 1 ? "Pasted" : "Pasted " + list.length + " pictures");
+  }
+  // Dec 2026: right-click → Export to: a copy of the selection (pictures and tool windows) goes to
+  // another project; "New project" makes one and moves them there.
+  function bundle() {
+    var tl = (multi.length ? multi.map(byId) : [byId(B.sel)]).filter(function (t) { return t && t.path; });
+    var tiles = fresh(tl), tmap = fresh.map || {}, nmap = {};
+    var nl = multiNodes.map(nodeById).filter(Boolean).map(function (n) { var c = JSON.parse(JSON.stringify(n)); nmap[n.id] = c.id = uid(); c.busy = false; c.status = ""; c.job = null; c.err = ""; return c; });
+    nl.forEach(function (c) { c.ins = (c.ins || []).map(function (id) { return tmap[id]; }).filter(Boolean); c.from = c.ins[0] || null; });
+    tiles.forEach(function (t) { if (t.via) { if (nmap[t.via]) t.via = nmap[t.via]; else delete t.via; } });
+    return { src: tl, srcN: multiNodes.slice(), tiles: tiles, nodes: nl };
+  }
+  function exportMenu() {
+    var bd = bundle();
+    if (!bd.tiles.length && !bd.nodes.length) return;
+    call("studio_projects").then(function (ps) {
+      var others = (ps || []).filter(function (p) { return p.id !== P.id; });
+      menu.innerHTML = '<div class="b-mt">Export ' + bd.tiles.length + (bd.tiles.length === 1 ? " picture" : " pictures") + (bd.nodes.length ? " and " + bd.nodes.length + (bd.nodes.length === 1 ? " tool" : " tools") : "") + " to</div>" +
+        others.map(function (p) { return '<button type="button" data-xp="' + esc(p.id) + '">' + esc(p.name) + "<small>" + p.count + "</small></button>"; }).join("") +
+        (others.length ? "<hr>" : "") + '<button type="button" data-xnew>＋ New project <small>moves them</small></button>';
+      menu.hidden = false;
+      menu.onclick = function (e) {
+        var nb = e.target.closest("[data-xnew]"), b = e.target.closest("[data-xp]");
+        if (nb) {
+          e.stopPropagation();
+          menu.innerHTML = '<div class="b-mt">New project</div><div class="b-xnew"><input data-xname placeholder="Project name" value="' + esc((P.name || "Project") + " · picks") + '"><button type="button" data-xgo>Create</button></div>';
+          var inp = menu.querySelector("[data-xname]"); inp.focus(); inp.select();
+          var go = function () {
+            var name = inp.value.trim() || "New project"; menu.hidden = true; menu.onclick = null;
+            call("studio_project_new", name).then(function (pr) {
+              if (!pr) { VS().toast("Couldn't make the project"); return; }
+              call("studio_board_append", pr.id, bd.tiles, bd.nodes).then(function (ok) {
+                if (!ok) { VS().toast("Couldn't move them"); return; }
+                snap();
+                var gone = bd.src.map(function (t) { return t.id; });
+                B.tiles = B.tiles.filter(function (k) { return gone.indexOf(k.id) < 0; });
+                B.tiles.forEach(function (k) { if (gone.indexOf(k.from) >= 0) k.from = null; });
+                B.nodes = nodes().filter(function (n) { return bd.srcN.indexOf(n.id) < 0; });
+                multi = []; multiNodes = []; B.sel = null; save(); lastHTML = null; render();
+                VS().toast("Moved to the new project “" + name + "”");
+              });
+            });
+          };
+          inp.onkeydown = function (ev) { ev.stopPropagation(); if (ev.key === "Enter") go(); if (ev.key === "Escape") { menu.hidden = true; menu.onclick = null; } };
+          menu.onclick = function (ev) { ev.stopPropagation(); if (ev.target.closest("[data-xgo]")) go(); };
+          return;
+        }
+        if (!b) return;
+        menu.hidden = true; menu.onclick = null;
+        var name = b.firstChild.textContent;
+        call("studio_board_append", b.getAttribute("data-xp"), bd.tiles, bd.nodes).then(function (ok) {
+          VS().toast(ok ? "Exported to “" + name + "”" : "Couldn't export them");
+        });
+      };
+    });
   }
   function moveMenu(list) {
     call("studio_projects").then(function (ps) {
