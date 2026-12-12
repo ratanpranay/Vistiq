@@ -17,6 +17,9 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
     a.studio_board_save = (x) => { boards.A = JSON.parse(JSON.stringify(x)); return Promise.resolve(true); };
     a.studio_image = (pth) => Promise.resolve({ path: pth, name: "seat.png", w: 1600, h: 1200, preview: window.__img });
     a.studio_run = (j) => { window.__job = j; return Promise.resolve("j1"); };
+    window.__custom = { pairs: [[], [], []], pals: [] };
+    a.studio_custom_get = () => Promise.resolve(JSON.parse(JSON.stringify(window.__custom)));
+    a.studio_custom_set = (v) => { window.__custom = JSON.parse(JSON.stringify(v)); return Promise.resolve(true); };
     const S = window.VS.S; S.status = Object.assign(S.status || {}, { local_ready: true, online: { on: true, has_key: true, limit: 10, usage: { n: 0, usd: 0 },
       engines: { standard: { label: "Standard", usd: { "1K": 0.03, "2K": 0.05 }, credits: { "1K": 1, "2K": 1.5 } }, pro: { label: "Pro", usd: { "1K": 0.13, "2K": 0.13 }, credits: { "1K": 4, "2K": 4 } } } } });
   });
@@ -37,14 +40,25 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   check("faders snap to 5 steps: Expression +2, Detail -1", await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].fx)) === "[2,0,-1]", await p.evaluate(() => JSON.stringify(window.VSBoard._state().nodes[0].fx)));
   check("the purple line says what will be made, in plain words", /much more dynamic, simpler version of this design/.test(await p.textContent(N + " .vf-rec")), await p.textContent(N + " .vf-rec"));
   // pick another pair for Surface, push it one step up
-  await p.selectOption(N + ' select[data-vfp="1"] >> nth=0', "3"); await p.waitForTimeout(100);
+  check("only the top word has a dropdown", await p.evaluate((N) => document.querySelectorAll(N + " button[data-vfo]").length === 3 && document.querySelectorAll(N + " .vf-kw.plain").length === 3, N), "");
+  await p.click(N + ' [data-vfo="1"]'); await p.waitForTimeout(100); await p.click(N + ' [data-vfpick="1:3"]'); await p.waitForTimeout(100);
   check("an end word picks a pair: Surface is now Geometric ↕ Organic", await p.evaluate((N) => { const k = document.querySelectorAll(N + " .vf")[1].querySelectorAll(".vf-kw"); return k[0].textContent.startsWith("Geometric") && k[1].textContent.startsWith("Organic"); }, N), "");
   // through Vistiq's own dropdown, as a person does it: click the end word, pick a pair
-  await p.click(N + ' select[data-vfp="2"] >> nth=0'); await p.waitForTimeout(150);
-  await p.click('.vs-selpop .vs-selopt >> nth=1'); await p.waitForTimeout(150);
+  await p.click(N + ' [data-vfo="2"]'); await p.waitForTimeout(150);
+  await p.click(N + ' [data-vfpick="2:1"]'); await p.waitForTimeout(150);
   check("picking a pair from Vistiq's dropdown changes the words at once (Detail → Dense ↕ Airy)", await p.evaluate((N) => { const k = document.querySelectorAll(N + " .vf")[2].querySelectorAll(".vf-kw"); return k[0].textContent.startsWith("Dense") && k[1].textContent.startsWith("Airy"); }, N),
     await p.evaluate((N) => [...document.querySelectorAll(N + " .vf")[2].querySelectorAll(".vf-kw")].map((x) => x.textContent.slice(0, 12)).join("|"), N));
-  await p.click(N + ' select[data-vfp="2"] >> nth=0'); await p.waitForTimeout(150); await p.click('.vs-selpop .vs-selopt >> nth=0'); await p.waitForTimeout(150);
+  // your own pair: saved for every project, can be deleted with ×
+  await p.click(N + ' [data-vfo="2"]'); await p.waitForTimeout(150); await p.click(N + ' [data-vfnew="2"]'); await p.waitForTimeout(100);
+  await p.fill(N + ' [data-vfa="0"]', "Busy"); await p.fill(N + ' [data-vfa="1"]', "Calm"); await p.click(N + ' [data-vfsave="2"]'); await p.waitForTimeout(150);
+  check("your own pair is used and saved for every project", await p.evaluate((N) => { const k = document.querySelectorAll(N + " .vf")[2].querySelectorAll(".vf-kw"); return k[0].textContent === "Busy" && k[1].textContent === "Calm" && JSON.stringify(window.__custom.pairs[2]) === '[["Busy","Calm"]]'; }, N),
+    await p.evaluate(() => JSON.stringify(window.__custom)));
+  await p.click(N + ' [data-vfo="2"]'); await p.waitForTimeout(150);
+  await p.screenshot({ path: "vary_pairs.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: Math.min(r.height + 16, 800) }; }, N) });
+  check("it shows under Your pairs with ×", await p.evaluate((N) => /Busy ↕ Calm/.test(document.querySelector(N + " .vf-list").textContent) && !!document.querySelector(N + ' [data-vfdel="2:0"]'), N), "");
+  await p.click(N + ' [data-vfdel="2:0"]'); await p.waitForTimeout(150);
+  check("× deletes it", await p.evaluate(() => window.__custom.pairs[2].length === 0), await p.evaluate(() => JSON.stringify(window.__custom)));
+  await p.click(N + ' [data-vfpick="2:0"]'); await p.waitForTimeout(150);
   let t1 = await tr(1); await p.mouse.click(t1[0], t1[1] + t1[2] * 0.25); await p.waitForTimeout(100);
   await p.screenshot({ path: "vary_form.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: r.height + 16 }; }, N) });
   await p.click(N + " [data-nr]"); await p.waitForTimeout(400);
@@ -62,6 +76,16 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.screenshot({ path: "vary_pal.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: Math.min(r.height + 16, 900) }; }, N) });
   await p.click(N + ' [data-vcpick="5"]'); await p.waitForTimeout(100);
   check("picking one applies at once and closes the list", await p.evaluate((N) => /Racing Red/.test(document.querySelector(N + " .vc-pbtn").textContent) && !document.querySelector(N + " .vc-list"), N), "");
+  await p.click(N + " [data-vcpo]"); await p.waitForTimeout(100); await p.click(N + " [data-vcnew]"); await p.waitForTimeout(100);
+  await p.fill(N + " [data-vcnm]", "Forest Copper"); await p.click(N + " [data-vcsave]"); await p.waitForTimeout(150);
+  check("saving the colours as a named palette (kept for every project)", await p.evaluate((N) => /Forest Copper/.test(document.querySelector(N + " .vc-pbtn").textContent) && window.__custom.pals[0][0] === "Forest Copper" && window.__custom.pals[0][1][0] === "#b3121b", N), await p.evaluate(() => JSON.stringify(window.__custom.pals)));
+  await p.click(N + " [data-vcpo]"); await p.waitForTimeout(100); await p.click(N + ' [data-vcren="0"]'); await p.waitForTimeout(100);
+  await p.fill(N + " [data-vcrn]", "Copper Night"); await p.click(N + ' [data-vcrsave="0"]'); await p.waitForTimeout(150);
+  check("✎ renames it", await p.evaluate(() => window.__custom.pals[0][0] === "Copper Night"), await p.evaluate(() => JSON.stringify(window.__custom.pals)));
+  await p.screenshot({ path: "vary_mypal.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 8, width: r.width + 16, height: Math.min(r.height + 16, 700) }; }, N) });
+  await p.click(N + ' [data-vcdel="0"]'); await p.waitForTimeout(150);
+  check("× deletes it", await p.evaluate(() => window.__custom.pals.length === 0), "");
+  await p.click(N + ' [data-vcpick="5"]'); await p.waitForTimeout(100);
   await p.click(N + ' [data-vcsplit="two"]'); await p.waitForTimeout(100);
   await p.click(N + " [data-vcglow]"); await p.waitForTimeout(100);
   await p.click(N + ' [data-vcfin="gloss"]'); await p.waitForTimeout(100);

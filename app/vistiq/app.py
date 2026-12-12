@@ -75,6 +75,18 @@ class Api:
         current settings, from how long this PC took before (0 = unknown)."""
         return self._app.estimates()
 
+    def studio_custom_get(self):
+        """Dec 2026 (12th): the person's own Variations word pairs and colour palettes, the same in every project."""
+        v = self._app.settings.get("studio_custom") or {}
+        return {"pairs": v.get("pairs") or [[], [], []], "pals": v.get("pals") or []}
+
+    def studio_custom_set(self, value):
+        v = value if isinstance(value, dict) else {}
+        pairs = [[[str(a)[:24], str(b)[:24]] for a, b in (g or [])[:30]] for g in (v.get("pairs") or [[], [], []])[:3]]
+        pals = [[str(n)[:40], [str(c)[:9] for c in (cs or [])[:4]]] for n, cs in (v.get("pals") or [])[:60]]
+        self._app.settings.set("studio_custom", {"pairs": pairs, "pals": pals})
+        return True
+
     def set_setting(self, key, value):
         if key == "max_res":
             value = int(value) if int(value) in wf.SIZES else wf.LIMIT

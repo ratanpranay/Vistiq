@@ -401,12 +401,11 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("#vs-mode .vs-vary button"); if (!b) return;
     var VV = window.VSVary;
+    if (VV.click(b, vst)) { vredraw(); if (b.hasAttribute("data-vfo") || b.hasAttribute("data-vcpo")) VV.load(vredraw); return; }
     if (b.hasAttribute("data-vm")) vst.vm = b.getAttribute("data-vm");
     else if (b.hasAttribute("data-nv")) vst.vars = +b.getAttribute("data-nv");
     else if (b.hasAttribute("data-vcfin")) vst.cfin = b.getAttribute("data-vcfin");
     else if (b.hasAttribute("data-vcglow")) vst.cglow = !vst.cglow;
-    else if (b.hasAttribute("data-vcpo")) vst.cpopen = !vst.cpopen;
-    else if (b.hasAttribute("data-vcpick")) { var pk = +b.getAttribute("data-vcpick"); if (pk >= 0) { vst.cpal = pk; vst.ccol = null; } vst.cpopen = false; }
     else if (b.hasAttribute("data-vcsplit")) { var sp = VV.splits.filter(function (x) { return x[0] === b.getAttribute("data-vcsplit"); })[0]; if (sp) vst.csplit = sp[2].slice(); }
     else if (b.hasAttribute("data-vcfrom")) { var r0 = (V().S.create.refs || [])[0]; if (!r0 || !r0.preview) return;
       VV.colours(r0.preview, function (cs) { if (!cs) { V().toast("Couldn't read its colours"); return; } vst.ccol = cs; vredraw(); V().toast("Colours taken from the reference (biggest area = primary)"); }); return; }
@@ -444,7 +443,7 @@
   });
   document.addEventListener("input", function (e) {
     var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-vcc") || !t.closest("#vs-mode")) return;
-    var c = window.VSVary.cols(vst).slice(); c[+t.getAttribute("data-vcc")] = t.value; vst.ccol = c; t.parentNode.style.background = t.value;
+    var c = window.VSVary.cols(vst).slice(); c[+t.getAttribute("data-vcc")] = t.value; vst.ccol = c; vst.cname = null; t.parentNode.style.background = t.value;
   });
   document.addEventListener("dragstart", function (e) { var s2 = e.target.closest && e.target.closest("#vs-mode [data-vcr]"); if (s2) e.dataTransfer.setData("text/vcr", s2.getAttribute("data-vcr")); }, true);
   document.addEventListener("dragover", function (e) { if (e.target.closest && e.target.closest("#vs-mode [data-vcr]")) e.preventDefault(); }, true);

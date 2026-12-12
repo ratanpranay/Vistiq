@@ -2358,6 +2358,25 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .vc-pbtn:after{content:"▾";position:absolute;right:9px;font-size:10px;color:#999}.vc-pal.open .vc-pbtn:after{content:"▴"}
 .vc-pbtn b{font-size:12.5px;font-weight:600}
 .vc-list{margin-top:4px;border:1px solid #ececf3;border-radius:10px;background:#fff;padding:4px;max-height:236px;overflow:auto;box-shadow:0 8px 22px rgba(0,0,0,.08)}
-.vc-list button{display:flex;align-items:center;gap:8px;width:100%;border:0!important;background:none!important;border-radius:7px;padding:5px 6px!important;cursor:pointer;font:inherit;text-align:left}
+.vc-list > button{display:flex;align-items:center;gap:8px;width:100%;border:0!important;background:none!important;border-radius:7px;padding:5px 6px!important;cursor:pointer;font:inherit;text-align:left}
 .vc-list button:hover{background:#f6f5ff!important}.vc-list button.on{background:#efedff!important}.vc-list button.on b{color:#5a4be6}
 .vc-list b{font-size:12px;font-weight:500}
+
+/* Dec 2026 (12th): one word dropdown per fader (top), the pair list, own pairs and palettes */
+button.vf-kw{border:1px solid #e3e3ea;background:#fff;cursor:pointer}
+button.vf-kw.open{border-color:#7b6cf6;color:#5a4be6}
+.vf-kw.plain{border-color:transparent;background:none;padding-right:7px}.vf-kw.plain:after{content:none}
+.vf-list,.vc-list{margin-top:8px;border:1px solid #ececf3;border-radius:10px;background:#fff;padding:4px;max-height:280px;overflow:auto;box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.vl-sec{font-size:10px;color:#9a9aa8;padding:6px 6px 3px;text-transform:none}
+.vl-it{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;border-radius:7px;padding:5px 6px;cursor:pointer;font:inherit;text-align:left;box-sizing:border-box}
+div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:8px;border:0;background:none;padding:5px 6px;cursor:pointer;font:inherit;text-align:left;min-width:0}
+.vl-it:hover{background:#f6f5ff}.vl-it.on{background:#efedff}.vl-it.on b{color:#5a4be6}.vl-it b{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vl-x,.vl-ed{border:0;background:none;color:#a0a0b0;cursor:pointer;font-size:14px;line-height:1;padding:3px 5px;border-radius:5px}.vl-x:hover{color:#b4232c;background:#fdecee}.vl-ed{font-size:12px}.vl-ed:hover{color:#5a4be6;background:#efedff}
+.vl-new{display:block;width:100%;border:0;border-top:1px solid #f0f0f5;background:none;color:#5a4be6;font:500 12px Inter,system-ui,sans-serif;text-align:left;padding:8px 6px 5px;margin-top:4px;cursor:pointer}
+.vl-add{display:flex;align-items:center;gap:5px;padding:6px 4px;border-top:1px solid #f0f0f5;margin-top:4px}
+.vl-add span{color:#999;font-size:11px}.vl-add .vc-sw{width:40px}
+.vl-in{flex:1;min-width:0;border:1.5px solid #c9c2fb;border-radius:7px;padding:4px 6px;font:12px Inter,system-ui,sans-serif;outline:none}.vl-in:focus{border-color:#7b6cf6}
+.vl-ok{border:0;background:#7b6cf6;color:#fff;border-radius:7px;padding:5px 9px;font:600 11.5px Inter,system-ui,sans-serif;cursor:pointer}
+.vs-vary .vl-it,.vs-vary .vl-main{border:0}.vs-vary .vl-ok{background:#7b6cf6;color:#fff}.vs-vary .vl-new{color:#5a4be6}
+.vc-list .vl-x,.vc-list .vl-ed{width:auto!important;flex:none;padding:3px 6px!important}
+.vc-list .vl-main{width:auto!important;flex:1;padding:5px 6px!important}

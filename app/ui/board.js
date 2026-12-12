@@ -956,7 +956,8 @@
     ["Surface", [["Sharp", "Soft"], ["Angular", "Rounded"], ["Faceted", "Smooth"], ["Geometric", "Organic"], ["Broken", "Flowing"]]],
     ["Detail", [["Complex", "Simple"], ["Dense", "Airy"], ["Layered", "Monolithic"], ["Technical", "Pure"]]]];
   var VCOMP = { light: "lighter", heavy: "heavier", tall: "taller", short: "shorter", wide: "wider", narrow: "narrower", sharp: "sharper",
-                soft: "softer", smooth: "smoother", dense: "denser", pure: "purer", simple: "simpler" };
+                soft: "softer", smooth: "smoother", dense: "denser", pure: "purer", simple: "simpler", calm: "calmer", busy: "busier",
+                bold: "bolder", rich: "richer", clean: "cleaner", sleek: "sleeker", slim: "slimmer", flat: "flatter", tight: "tighter" };
   var VPALS = [["Harbour Dusk", ["#1f3b4d", "#d8d2c4", "#e9864e", "#9fe3ff"]], ["Sand & Walnut", ["#c9b8a3", "#3c3a38", "#8a6a4a", "#ffd9a0"]],
     ["Moss & Rust", ["#3d4a35", "#c9c1a8", "#a35b3a", "#ffe8b0"]], ["Monochrome", ["#2b2d30", "#c7c9cc", "#f2f2f0", "#ffffff"]],
     ["Arctic", ["#e9eef2", "#8fa3b3", "#1d5fa8", "#bfe6ff"]], ["Racing Red", ["#b3121b", "#1c1c1e", "#d9d9d9", "#ff5a4f"]],
@@ -975,9 +976,18 @@
     VCNAMES.forEach(function (c) { var d = (c[1] - r) * (c[1] - r) + (c[2] - g) * (c[2] - g) + (c[3] - b) * (c[3] - b); if (d < bd) { bd = d; best = c[0]; } });
     return best + " (" + ("#" + h).toLowerCase() + ")";
   }
-  function vPairs(n) { var fp = n.fp || [0, 0, 0]; return VPAIRS.map(function (g, i) { return g[1][Math.min(fp[i] || 0, g[1].length - 1)]; }); }
+  // the person's own pairs and palettes, kept in Vistiq's settings, the same in every project
+  var VCUS = { pairs: [[], [], []], pals: [] }, vcusLoaded = false;
+  function vcusLoad(then) {
+    if (vcusLoaded) { if (then) then(); return; }
+    var a = VS().api(); if (!a || !a.studio_custom_get) return;
+    a.studio_custom_get().then(function (r) { if (r) VCUS = { pairs: r.pairs || [[], [], []], pals: r.pals || [] }; vcusLoaded = true; if (then) then(); });
+  }
+  function vcusSave() { var a = VS().api(); if (a && a.studio_custom_set) a.studio_custom_set(VCUS); }
+  function vPairs(n) { var fp = n.fp || [0, 0, 0], fw = n.fpw || []; return VPAIRS.map(function (g, i) { return fw[i] && fw[i].length === 2 ? fw[i] : g[1][Math.min(fp[i] || 0, g[1].length - 1)]; }); }
   function vMore(w, k) { var l = w.toLowerCase(), c = VCOMP[l] || ("more " + l); return (Math.abs(k) > 1 ? (VCOMP[l] ? "much " : "much ") : "") + c; }
   function vCols(n) { return (n.ccol && n.ccol.length === 4) ? n.ccol : VPALS[(n.cpal || 0) % VPALS.length][1]; }
+  function vPalName(n) { return n.ccol ? (n.cname || "Your colours") : VPALS[(n.cpal || 0) % VPALS.length][0]; }
   function vSplit(n) { return n.csplit && n.csplit.length === 3 ? n.csplit : [70, 20, 10]; }
   function formWords(fx, pairs) {
     var bits = [];
@@ -1025,22 +1035,72 @@
     var fx = n.fx || [0, 0, 0], k = fx[i] || 0, pr = vPairs(n)[i], top = (2 - k) * 25;
     var ticks = [0, 25, 50, 75, 100].map(function (t, j) { return '<s data-vfx="' + i + ":" + (2 - j) + '" style="top:' + t + '%"></s>'; }).join("");
     var fill = k ? '<i class="vf-fill" style="top:' + Math.min(top, 50) + "%;bottom:" + (100 - Math.max(top, 50)) + '%"></i>' : "";
-    var dd = function (end) { return '<label class="vf-kw">' + pr[end] + '<select data-vfp="' + i + '">' + VPAIRS[i][1].map(function (p2, j) {
-      return '<option value="' + j + '"' + (p2 === pr ? " selected" : "") + ">" + p2[0] + " ↕ " + p2[1] + "</option>"; }).join("") + "</select></label>"; };
-    return '<div class="vf">' + dd(0) + '<div class="vf-tr" data-vtr="' + i + '">' + ticks + fill + '<b class="vf-k" style="top:' + top + '%"></b></div>' + dd(1) + "</div>";
+    return '<div class="vf"><button type="button" class="vf-kw' + (n.vfo === i ? " open" : "") + '" data-vfo="' + i + '">' + esc(pr[0]) + '</button><div class="vf-tr" data-vtr="' + i + '">' + ticks + fill +
+      '<b class="vf-k" style="top:' + top + '%"></b></div><span class="vf-kw plain">' + esc(pr[1]) + "</span></div>";
+  }
+  // the pair list under the mixer: Vistiq's pairs, the person's own (× deletes), and "+ Your own pair"
+  function pairList(n) {
+    var i = n.vfo; if (i == null || i < 0 || i > 2) return "";
+    var pr = vPairs(n)[i], same = function (p2) { return p2[0] === pr[0] && p2[1] === pr[1]; };
+    var h = '<div class="vf-list"><div class="vl-sec">' + VPAIRS[i][0] + "</div>" + VPAIRS[i][1].map(function (p2, j) {
+      return '<button type="button" class="vl-it' + (same(p2) ? " on" : "") + '" data-vfpick="' + i + ":" + j + '"><b>' + p2[0] + " ↕ " + p2[1] + "</b></button>"; }).join("");
+    var mine = (VCUS.pairs[i] || []);
+    if (mine.length) h += '<div class="vl-sec">Your pairs</div>' + mine.map(function (p2, j) {
+      return '<div class="vl-it' + (same(p2) ? " on" : "") + '"><button type="button" class="vl-main" data-vfcus="' + i + ":" + j + '"><b>' + esc(p2[0]) + " ↕ " + esc(p2[1]) + '</b></button><button type="button" class="vl-x" data-vfdel="' + i + ":" + j + '" title="Delete">×</button></div>'; }).join("");
+    h += n.vfadd === i ? '<div class="vl-add"><input class="vl-in" data-vfa="0" placeholder="Top word" maxlength="24"><span>↕</span><input class="vl-in" data-vfa="1" placeholder="Bottom word" maxlength="24"><button type="button" class="vl-ok" data-vfsave="' + i + '">Save</button></div>' :
+      '<button type="button" class="vl-new" data-vfnew="' + i + '">+ Your own pair</button>';
+    return h + "</div>";
+  }
+  function palList(n) {
+    if (!n.cpopen) return "";
+    var c = vCols(n), sw = function (cs) { return '<span class="vc-sw">' + cs.slice(0, 4).map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") + "</span>"; };
+    var same = function (cs) { return n.ccol && cs.join() === n.ccol.join(); }, cur = n.ccol ? -1 : (n.cpal || 0) % VPALS.length;
+    var h = '<div class="vc-list">';
+    if (VCUS.pals.length) h += '<div class="vl-sec">Your palettes</div>' + VCUS.pals.map(function (p2, j) {
+      if (n.cren === j) return '<div class="vl-add">' + sw(p2[1]) + '<input class="vl-in" data-vcrn value="' + esc(p2[0]) + '" maxlength="40"><button type="button" class="vl-ok" data-vcrsave="' + j + '">Save</button></div>';
+      return '<div class="vl-it' + (same(p2[1]) && n.cname === p2[0] ? " on" : "") + '"><button type="button" class="vl-main" data-vcmine="' + j + '">' + sw(p2[1]) + "<b>" + esc(p2[0]) + '</b></button><button type="button" class="vl-ed" data-vcren="' + j + '" title="Rename">✎</button><button type="button" class="vl-x" data-vcdel="' + j + '" title="Delete">×</button></div>'; }).join("");
+    h += '<div class="vl-sec">Vistiq</div>' + VPALS.map(function (p2, j) { return '<button type="button" class="vl-it' + (cur === j ? " on" : "") + '" data-vcpick="' + j + '">' + sw(p2[1]) + "<b>" + p2[0] + "</b></button>"; }).join("");
+    h += n.cadd ? '<div class="vl-add">' + sw(c) + '<input class="vl-in" data-vcnm placeholder="Name it, e.g. Forest Copper" maxlength="40"><button type="button" class="vl-ok" data-vcsave>Save</button></div>' :
+      '<button type="button" class="vl-new" data-vcnew>+ Save these colours as a palette</button>';
+    return h + "</div>";
+  }
+  // one set of clicks for the board windows and Focus view; true when it was a Variations click
+  function varyClick(b, n) {
+    var g = function (a) { return b.getAttribute(a); }, ij = function (a) { var x = g(a).split(":"); return [+x[0], +x[1]]; }, box = b.closest(".vf-list,.vc-list");
+    if (b.hasAttribute("data-vfo")) { var i0 = +g("data-vfo"); n.vfo = n.vfo === i0 ? null : i0; n.vfadd = null; vcusLoad(); }
+    else if (b.hasAttribute("data-vfpick")) { var a = ij("data-vfpick"); n.fp = (n.fp || [0, 0, 0]).slice(); n.fp[a[0]] = a[1]; n.fpw = (n.fpw || []).slice(); n.fpw[a[0]] = null; n.vfo = null; }
+    else if (b.hasAttribute("data-vfcus")) { var c2 = ij("data-vfcus"), pw = (VCUS.pairs[c2[0]] || [])[c2[1]]; if (pw) { n.fpw = (n.fpw || []).slice(); n.fpw[c2[0]] = pw.slice(); } n.vfo = null; }
+    else if (b.hasAttribute("data-vfdel")) { var d = ij("data-vfdel"); (VCUS.pairs[d[0]] || []).splice(d[1], 1); vcusSave(); }
+    else if (b.hasAttribute("data-vfnew")) n.vfadd = +g("data-vfnew");
+    else if (b.hasAttribute("data-vfsave")) {
+      var i1 = +g("data-vfsave"), ins = box ? box.querySelectorAll("[data-vfa]") : [], w0 = ins[0] && ins[0].value.trim(), w1 = ins[1] && ins[1].value.trim();
+      if (!w0 || !w1) { VS().toast("Type both words"); return true; }
+      VCUS.pairs[i1] = (VCUS.pairs[i1] || []).concat([[w0, w1]]); vcusSave(); n.fpw = (n.fpw || []).slice(); n.fpw[i1] = [w0, w1]; n.vfadd = null; n.vfo = null;
+    }
+    else if (b.hasAttribute("data-vcpo")) { n.cpopen = !n.cpopen; n.cadd = false; n.cren = null; vcusLoad(); }
+    else if (b.hasAttribute("data-vcpick")) { n.cpal = +g("data-vcpick"); n.ccol = null; n.cname = null; n.cpopen = false; }
+    else if (b.hasAttribute("data-vcmine")) { var pm = VCUS.pals[+g("data-vcmine")]; if (pm) { n.ccol = pm[1].slice(); n.cname = pm[0]; } n.cpopen = false; }
+    else if (b.hasAttribute("data-vcdel")) { VCUS.pals.splice(+g("data-vcdel"), 1); vcusSave(); }
+    else if (b.hasAttribute("data-vcren")) n.cren = +g("data-vcren");
+    else if (b.hasAttribute("data-vcrsave")) { var j2 = +g("data-vcrsave"), rn = box && box.querySelector("[data-vcrn]"), nm2 = rn && rn.value.trim(); if (nm2 && VCUS.pals[j2]) { if (n.cname === VCUS.pals[j2][0]) n.cname = nm2; VCUS.pals[j2][0] = nm2; vcusSave(); } n.cren = null; }
+    else if (b.hasAttribute("data-vcnew")) n.cadd = true;
+    else if (b.hasAttribute("data-vcsave")) {
+      var nm = box && box.querySelector("[data-vcnm]"), name = nm && nm.value.trim(); if (!name) { VS().toast("Give the palette a name"); return true; }
+      VCUS.pals.unshift([name, vCols(n).slice()]); vcusSave(); n.ccol = vCols(n).slice(); n.cname = name; n.cadd = false; n.cpopen = false;
+    }
+    else return false;
+    return true;
   }
   function varyHTML(n, o) {
     var vm = n.vm || "form", h = seg("vm", [["form", "Form"], ["colour", "Colour"]], vm);
     if (vm === "form") {
       h += '<div class="vf-mix">' + [0, 1, 2].map(function (i) { return fader(n, i); }).join("") + "</div>";
-      h += '<div class="vf-nm">' + VPAIRS.map(function (g) { return "<b>" + g[0] + "</b>"; }).join("") + "</div>";
+      h += '<div class="vf-nm">' + VPAIRS.map(function (g) { return "<b>" + g[0] + "</b>"; }).join("") + "</div>" + pairList(n);
     } else {
       var c = vCols(n), sp = vSplit(n), cur = n.ccol ? -1 : (n.cpal || 0) % VPALS.length;
       var pic2 = o && "pic2" in o ? o.pic2 : (insOf(n)[1] && byId(insOf(n)[1]));
       var sw = function (cs) { return '<span class="vc-sw">' + cs.slice(0, 4).map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") + "</span>"; };
-      h += '<div class="bn-lab vc-lab">Palette</div><div class="vc-pal' + (n.cpopen ? " open" : "") + '"><button type="button" class="vc-pbtn" data-vcpo>' + sw(c) + "<b>" + (cur < 0 ? "Your colours" : VPALS[cur][0]) + "</b></button>" +
-        (n.cpopen ? '<div class="vc-list">' + (n.ccol ? '<button type="button" class="on" data-vcpick="-1">' + sw(n.ccol) + "<b>Your colours</b></button>" : "") +
-          VPALS.map(function (p2, j) { return '<button type="button"' + (cur === j ? ' class="on"' : "") + ' data-vcpick="' + j + '">' + sw(p2[1]) + "<b>" + p2[0] + "</b></button>"; }).join("") + "</div>" : "") + "</div>" +
+      h += '<div class="bn-lab vc-lab">Palette</div><div class="vc-pal' + (n.cpopen ? " open" : "") + '"><button type="button" class="vc-pbtn" data-vcpo>' + sw(c) + "<b>" + esc(vPalName(n)) + "</b></button>" + palList(n) + "</div>" +
         (pic2 ? '<button type="button" class="vc-from" data-vcfrom="' + pic2.id + '">⌖ Take colours from ' + (pic2.label || "@2") + "</button>" : '<div class="vc-hint">' + ((o && o.hint) || "Connect a second picture to take its colours") + "</div>");
       h += '<div class="bn-lab vc-lab">Roles <small>drag to swap · click to change</small></div><div class="vc-roles">' + VROLES.map(function (r, i) {
         var off = i === 3 && !n.cglow;
@@ -1059,7 +1119,7 @@
   }
   // the same panel inside Focus view (shell.js): one state object, its own handlers
   window.VSLights = LIGHTS;     // Focus view's Relight uses the same presets (Dec 2026, 12th)
-  window.VSVary = { html: varyHTML, texts: varyTexts, colours: vColoursOf, splits: VSPLITS, cols: vCols, split: vSplit };
+  window.VSVary = { click: varyClick, load: vcusLoad, html: varyHTML, texts: varyTexts, colours: vColoursOf, splits: VSPLITS, cols: vCols, split: vSplit };
   // Upscale's magnifier (Dec 2026, 12th): over the picture the cursor is a round glass showing that spot upscaled
   // (made with the Local upscaler, free; until it's ready the glass shows the picture enlarged); hold the mouse
   // button down to see the old, low-res spot. Results are kept per spot and size, so moving back is instant.
@@ -2075,7 +2135,7 @@
     root.addEventListener("input", function (e) {
       var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-vcc")) return;
       var n = nodeById(t.closest(".b-node").getAttribute("data-nid")); if (!n) return;
-      var c = vCols(n).slice(); c[+t.getAttribute("data-vcc")] = t.value; n.ccol = c; t.parentNode.style.background = t.value;
+      var c = vCols(n).slice(); c[+t.getAttribute("data-vcc")] = t.value; n.ccol = c; n.cname = null; t.parentNode.style.background = t.value;
     });
     root.addEventListener("change", function (e) {
       var t = e.target; if (!t.closest || !t.closest(".b-node")) return;
@@ -2276,11 +2336,10 @@
           if (n.kind === "animate") { animRun(n); return; }
           nodeRun(n);
         }
+        else if (varyClick(nb, n)) { /* Variations: pairs, palettes, the person's own ones */ }
         else if (nb.hasAttribute("data-vm")) n.vm = nb.getAttribute("data-vm");
         else if (nb.hasAttribute("data-vcfin")) n.cfin = nb.getAttribute("data-vcfin");
         else if (nb.hasAttribute("data-vcglow")) n.cglow = !n.cglow;
-        else if (nb.hasAttribute("data-vcpo")) n.cpopen = !n.cpopen;
-        else if (nb.hasAttribute("data-vcpick")) { var pk2 = +nb.getAttribute("data-vcpick"); if (pk2 >= 0) { n.cpal = pk2; n.ccol = null; } n.cpopen = false; }
         else if (nb.hasAttribute("data-vcsplit")) { var spx = VSPLITS.filter(function (x) { return x[0] === nb.getAttribute("data-vcsplit"); })[0]; if (spx) n.csplit = spx[2].slice(); }
         else if (nb.hasAttribute("data-vcfrom")) {
           var ft = byId(nb.getAttribute("data-vcfrom")), fsrc = ft && thumbOf(ft.path);
