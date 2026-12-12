@@ -2101,7 +2101,7 @@
       var oo = st && st.online, showE = !!(oo && oo.on); if (S.imodel == null) S.imodel = load("imodel", "");
       $("c-eng").hidden = !showE;
       if (showE) {
-        var rz = /2k|4k/i.test(S.create.res || "2k") ? "2K" : "1K", opts = [];
+        var rz = /2k|4k/i.test(S.create.res || "2k") || ((document.querySelector("#p-create .s-rail") || { getAttribute: function () { return ""; } }).getAttribute("data-mode") === "upscale") ? "2K" : "1K", opts = [];
         if (st.local_ready) opts.push(["", "Local", "Free"]);
         ["standard", "pro"].forEach(function (k) { var e = oo.engines[k], c = e.credits[rz]; opts.push([k, e.label, c + (c === 1 ? " credit" : " credits") + " · " + money(e.usd[rz])]); });
         // Dec 2026: a slim switch (the cost is in the line under the button) and the picture model beside it
@@ -2118,7 +2118,9 @@
     else if (!ready) meta = st ? "Set up image generation first" : "";
     else if (t && t.per) meta = "About " + mmss(t.per * (id === "c" ? (SIZE_TIME[p.res] || 1) : 1) * p.vars + (t.warm ? 0 : (t.load || 0))) + " for " + p.vars + (p.vars > 1 ? " variations" : " variation");
     else meta = "The first run loads the models, so it takes a little longer";
-    if (eng && ready) meta = onlineCost(eng, p.vars, p.res, S.imodel || "");
+    var upM = id === "c" && (document.querySelector("#p-create .s-rail") || { getAttribute: function () { return ""; } }).getAttribute("data-mode") === "upscale";
+    if (eng && ready) meta = upM ? "Enhance at 2K first · " + onlineCost(eng, 1, "2k", S.imodel || "").replace(/^[^·]*· /, "") + " · then the free upscaler" : onlineCost(eng, p.vars, p.res, S.imodel || "");
+    if (id === "c" && p.upBusy && p.note) meta = p.note;
     $(id + "-meta").textContent = meta;
     $(id + "-err").hidden = !p.error; $(id + "-err").textContent = p.error;
     $(id + "-vars-n").textContent = p.vars;
@@ -3446,6 +3448,7 @@
         q.preview = null; q.previewN = 0; q.pending = Math.max(0, q.pending - 1); q.jobDone = (q.jobDone || 0) + 1;
         // Watching the run: each new result comes into view as it lands.
         if (q.follow !== false) q.sel = q.results.length - 1;
+        if (q === S.create && q.upAfter && window.VSFocusUp) { var ux = q.upAfter; q.upAfter = null; setTimeout(function () { window.VSFocusUp(data.result.path, ux); }, 300); }
         // 4K: the 2K render goes to Upscale (×2) to finish at 4K.
         if (q === S.create && q.jobRes === "4k" && q.jobDone === 1 && api().studio_to_upscale) {
           api().studio_to_upscale(data.result.path); toast("4K: the render is in Upscale, ready to finish at 4K");

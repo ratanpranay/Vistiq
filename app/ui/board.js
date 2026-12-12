@@ -1425,7 +1425,7 @@
       var opts = [];
       if (up || (VS().S.status.local_ready && n.kind !== "variations")) opts.push(["", "Local", up ? "Upscale · free" : "Free"]);    // Variations: online only
       ["standard", "pro"].forEach(function (e) {
-        var fm = !up && oo.families && oo.families[(oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model];
+        var fm = oo.families && oo.families[(oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model];
         var cr = fm ? fm[e].credits * k : oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
         var mname = fm ? fm[e].name.replace(/ · .*/, "") : (e === "pro" ? "Nano Banana Pro" : "Nano Banana 2.1");    // which model makes it
         opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
@@ -1642,6 +1642,7 @@
       if (runNode.enhancing) { runNode.enhPath = data.result.path; return; }
       nodeResult(runNode, data.result);
     } else if (kind === "item" && data) {
+      if (FUP && data.path === FUP.path) { try { FUP.cb(data); } catch (e) {} if (data.status === "done" || data.status === "error") FUP = null; }
       nodes().forEach(function (n) {
         if (!n.busy || n.kind !== "upscale" || data.path !== n.upPath) return;
         if (data.status === "done" && data.out_path) {
@@ -1651,6 +1652,19 @@
         render();
       });
     }
+  }
+  // Dec 2026: Upscale from Focus view starts straight away (it used to open the Upscale page first)
+  var FUP = null;
+  function focusUp(path, scale, cb) {
+    hook(); boardUps[upNorm(path)] = 1;
+    return call("set_setting", "scale", scale).then(function () { return call("studio_to_upscale", path); }).then(function (added) {
+      var it = (added || [])[0]; if (!it) { cb({ status: "error", error: "Couldn't add it to Upscale." }); return; }
+      (added || []).forEach(function (a) { boardUps[upNorm(a.path)] = 1; });
+      FUP = { path: it.path, cb: cb };
+      if (it.status === "done" && it.out_path) { var f = FUP; FUP = null; f.cb(it); return; }
+      cb({ status: "running", stage: "Starting", progress: 0 });
+      return (VS().api() && VS().api().enqueue ? call("enqueue", it.id) : call("start"));
+    });
   }
   function nodeResult(n, res, r) {
     if (!res || !res.path || has(res.path)) return;
@@ -2193,7 +2207,7 @@
     root.addEventListener("pointerover", function (e) {
       var pv = e.target.closest && e.target.closest("[data-uppv]"); if (!pv || pv.__lens) return;
       var id = pv.getAttribute("data-uppv");
-      lensAttach(pv, function () { var n = nodeById(id), t = n && byId(insOf(n)[0]); return { path: t && t.path, scale: (n && n.scale) || "2" }; });
+      lensAttach(pv, function () { var n = nodeById(id), t = n && byId(insOf(n)[0]); return { path: n && n.busy ? null : t && t.path, scale: (n && n.scale) || "2" }; });
     });
     // Variations: faders (click or drag to a step), the balance dividers, the colour swatches
     root.addEventListener("pointerdown", function (e) {
@@ -2772,7 +2786,7 @@
 
   var LOAD3D = {}, l3T = 0;
   function loading3d(path, f) { if (f == null) delete LOAD3D[path]; else LOAD3D[path] = f; clearTimeout(l3T); l3T = setTimeout(render, f == null ? 0 : 120); }
-  window.VSBoard = { loading3d: loading3d, load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, madeAgain: madeAgain, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
+  window.VSBoard = { focusUp: focusUp, loading3d: loading3d, load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, madeAgain: madeAgain, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
                      _state: function () { return B; }, _runs: function () { return RUNS; },
     isBoardUp: function (it) { return !!(it && (boardUps[upNorm(it.path)])); },
     unmarkUp: function (pa) { delete boardUps[upNorm(pa)]; },

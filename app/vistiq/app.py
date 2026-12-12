@@ -1682,6 +1682,11 @@ class App:
                 self.update(item, status="error", error="No model is installed. Download one from the Model list.")
                 break
             self._model_in_use = model
+            # Dec 2026: a hover preview may be using the upscaler: let it finish first (two at once
+            # left the real upscale stuck part way)
+            t0 = time.time()
+            while getattr(self, "_peek_busy", False) and time.time() - t0 < 120:
+                time.sleep(0.1)
             rate = (s.get("speeds") or {}).get(model)
             phase_hist = (s.get("phase_speeds") or {}).get(model)
             self.update(item, status="running", stage="Starting", progress=0,

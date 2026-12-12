@@ -464,6 +464,26 @@
     if (e.target.hasAttribute && e.target.hasAttribute("data-hp")) hp = +e.target.value;
     if (e.target.hasAttribute && e.target.hasAttribute("data-lv")) lv = +e.target.value;
   });
+  // Dec 2026: Upscale runs from here: the free upscaler at once, or Standard / Pro enhance first and then upscale
+  function upRun(fromPath) {
+    var VV = V(), p = VV.S.create, eng = fromPath ? "" : (VV.engineNow ? VV.engineNow() : ""), c = VV.current ? VV.current(p) : null;
+    var path = fromPath || (c && c.path) || (p.src && p.src.path), sc = { "2x": "2", "4x": "4", Max: "max" }[upx] || "2";
+    if (!path) { VV.toast("Open a picture first"); return; }
+    if (p.upBusy || p.job) { VV.toast("Already working: wait for it to finish"); return; }
+    if (eng) { p.upAfter = upx; VV.job("c", { enhance: true, engine: eng, res: "2k", variations: 1, text: "", preset: "", refs: [], mask: null, instant: false }); return; }
+    if (!window.VSBoard || !window.VSBoard.focusUp) return;
+    p.upBusy = true; p.note = "Upscaling · starting"; VV.render();
+    window.VSBoard.focusUp(path, sc, function (d) {
+      if (d.status === "done" && d.out_path) {
+        p.upBusy = false; p.note = "";
+        p.results.push({ path: d.out_path, name: d.out_path.split(/[\\/]/).pop(), w: d.out_w, h: d.out_h, preview: d.out_preview, made: Date.now(), meta: { kind: "upscale" } });
+        p.sel = p.results.length - 1; VV.toast("Upscaled · " + (d.out_w ? d.out_w + " × " + d.out_h : "done"));
+      } else if (d.status === "error") { p.upBusy = false; p.note = ""; VV.toast(d.error || "Couldn't upscale it"); }
+      else p.note = (d.stage || "Upscaling") + (d.progress ? " · " + Math.round(d.progress * 100) + "%" : "");
+      VV.render();
+    });
+  }
+  window.VSFocusUp = function (path, ux) { if (ux) upx = ux; upRun(path); };
   function runMode() {
     var g = $("c-go");
     // Dec 2026 (12th): the board's presets and wording (soft ambient glow at night, a different light per variation)
@@ -475,7 +495,7 @@
       if (g && !g.disabled) g.click();
     }
     else if (mode === "remove") { txt("Remove the selected object and fill the area naturally so it matches its surroundings. Keep everything else exactly the same."); if (g && !g.disabled) g.click(); }
-    else if (mode === "upscale") { var u = $("c-up"); if (u && !u.disabled) u.click(); }
+    else if (mode === "upscale") upRun();
     else if (mode === "vary") {
       var e0 = V().engineNow ? V().engineNow() : "";
       if (!e0) { V().toast("Variations runs online: pick Standard or Pro below"); return; }

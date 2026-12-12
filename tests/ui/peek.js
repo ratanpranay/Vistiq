@@ -48,6 +48,16 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   check("on the canvas the same glass shows the upscaled spot", await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return !!g && !g.hidden && /After 2×/.test(g.textContent) && !!window.__peek; }),
     await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return (g ? g.textContent : "no glass") + " " + JSON.stringify(window.__peek); }));
   await p.screenshot({ path: "peek_focus.png" });
+  // Upscale in Focus starts straight away (no trip to the Upscale page)
+  await p.evaluate(() => { const a = window.pywebview.api; window.__enq = 0; a.set_setting = () => Promise.resolve(true);
+    a.studio_to_upscale = (pth) => Promise.resolve([{ id: "u9", path: pth, status: "queued" }]); a.enqueue = () => { window.__enq++; return Promise.resolve(true); };
+    window.VS.S.engineSel = ""; window.VS.render(); });
+  const n0 = await p.evaluate(() => window.VS.S.create.results.length);
+  await p.click("#vs-mrun"); await p.waitForTimeout(300);
+  await p.evaluate(() => window.vistiq.event("item", { id: "u9", path: "C:/a/seat.png", status: "running", stage: "Upscaling", progress: 0.4 })); await p.waitForTimeout(100);
+  const mid = await p.evaluate(() => [window.VS.S.page, document.getElementById("c-meta").textContent, window.__enq]);
+  await p.evaluate(() => window.vistiq.event("item", { id: "u9", path: "C:/a/seat.png", status: "done", out_path: "C:/a/seat_x2.png", out_w: 3140, out_h: 3340, out_preview: window.__img })); await p.waitForTimeout(200);
+  check("Focus Upscale starts at once, stays in Focus, shows progress, and the result lands in the strip", mid[0] === "create" && /40%/.test(mid[1]) && mid[2] === 1 && await p.evaluate((n0) => window.VS.S.create.results.length === n0 + 1 && window.VS.S.page === "create", n0), JSON.stringify(mid));
   check("no page errors", errs.length === 0, errs.join(" | "));
   await b.close();
   console.log(failed ? failed + " upscale-check test(s) failed" : "all upscale-check tests passed");
