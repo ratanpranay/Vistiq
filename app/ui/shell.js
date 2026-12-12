@@ -273,8 +273,11 @@
     body.insertBefore(md, refs.nextSibling);
     if (grow) body.insertBefore(grow, md.nextSibling);
     if (model) body.appendChild(model);
-    if (eng) body.appendChild(eng);
-    if (foot) { foot.appendChild(row); if (cancel) foot.appendChild(cancel); if (meta) foot.appendChild(meta); if (acts) foot.appendChild(acts); }
+    // Dec 2026 (12th): pinned at the bottom for every tool, top to bottom: Variations · Size, Engine,
+    // Export / Photoshop / 3D, the button, its cost line. The tool's own settings scroll above.
+    var so = body.querySelector(".s-opts");
+    if (foot) { if (so) foot.appendChild(so); if (eng) foot.appendChild(eng); if (acts) foot.appendChild(acts); foot.appendChild(row); if (cancel) foot.appendChild(cancel); if (meta) foot.appendChild(meta); }
+    else if (eng) body.appendChild(eng);
     var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, 3D view, Upscale"; c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
     // Dec 2026: one split button for everything; in Relight / 3D view / Upscale its left part runs that tool
     var mr = document.createElement("button"); mr.type = "button"; mr.id = "vs-mrun"; mr.className = "s-go"; mr.hidden = true;
@@ -325,11 +328,17 @@
     // Dec 2026: no header: the split button below says which tool it is, and its ▾ switches (Render goes back)
     var head = "", h = "";
     if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips vs-bchips">' + (window.VSLights || []).map(function (x) { return '<button type="button" data-light="' + x[0] + '"' + (x[0] === light ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
-    else if (mode === "upscale") h = '<div class="s-label">Size</div><div class="vs-chips vs-bchips">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + '</div><p class="s-hint">Local upscales on your PC. Standard and Pro also enhance detail.</p>';
+    else if (mode === "upscale") {
+      // Dec 2026 (12th): compact like the board window: one Size row, and what it becomes
+      var src = V().S.create.src, mul = { "2x": 2, "4x": 4 }[upx], out = src && src.w ? (mul ? Math.round(src.w * mul) + " × " + Math.round(src.h * mul) : "up to the largest size") : "";
+      h = '<div class="vs-up"><div class="vs-uprow"><span class="s-label">Size</span><span class="vs-seg">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + "</span></div>" +
+        (out ? '<div class="vs-upout">' + (src.w + " × " + src.h) + " → <b>" + out + "</b></div>" : "") +
+        '<p class="s-hint">Local upscales on your PC for free. Standard and Pro also bring out finer detail.</p></div>';
+    }
     else if (mode === "3d") h = nav3();
     else if (mode === "vary" && window.VSVary) {
       var r0 = (V().S.create.refs || [])[0];
-      h = '<div class="vs-vary">' + window.VSVary.html(vst, { pic2: r0 && r0.preview ? { id: "ref", label: "the first reference" } : null, hint: "Add a reference picture to take its colours" }) + "</div>";
+      h = '<div class="vs-vary">' + window.VSVary.html(vst, { noCount: true, pic2: r0 && r0.preview ? { id: "ref", label: "the first reference" } : null, hint: "Add a reference picture to take its colours" }) + "</div>";
     }
     else if (mode === "refine") h = '<p class="s-hint">Type what to change. Add more pictures as references to take a material, colour or shape from them: name them @2, @3… e.g. tan leather like @2.</p>';
     else if (mode === "mix") h = '<p class="s-hint">Add 1–3 more pictures as references, then say what to take from each, e.g. the shape of @1 with the colours of @2.</p>';
@@ -464,7 +473,7 @@
     else if (mode === "vary") {
       var e0 = V().engineNow ? V().engineNow() : "";
       if (!e0) { V().toast("Variations runs online: pick Standard or Pro below"); return; }
-      var k = vst.vars || 2, vt = window.VSVary.texts(vst, k);
+      var k = V().S.create.vars || 2, vt = window.VSVary.texts(vst, k);
       V().job("c", { vary_texts: vt, text: vt[0], variations: k, preset: "", instant: false });
     }
     else if (mode === "3d") { var ins = iv && INSIDE[iv];

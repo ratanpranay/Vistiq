@@ -1053,7 +1053,7 @@
       h += '<div class="bn-row"><span>Finish</span>' + seg("vcfin", [["matte", "Matte"], ["satin", "Satin"], ["gloss", "Gloss"]], n.cfin || "satin") + "</div>";
     }
     h += '<div class="vf-rec"><small>Vistiq will make (you don\'t type this)</small>' + esc(varyLine(n)) + "</div>";
-    h += '<div class="bn-row"><span>How many</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars || 2) + "</div>";
+    if (!(o && o.noCount)) h += '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars || 2) + "</div>";
     return h;
   }
   // the same panel inside Focus view (shell.js): one state object, its own handlers

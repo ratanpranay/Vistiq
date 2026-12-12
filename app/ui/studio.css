@@ -2294,10 +2294,29 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .vs-vary .vc-from{border:1px dashed #c9c2fb;background:#fff;color:#5a4be6}
 /* Dec 2026 (12th): Focus view tools match the board windows */
 .s-rail[data-mode=refine] #c-look-w,.s-rail[data-mode=mix] #c-look-w,.s-rail[data-mode=vary] #c-look-w{display:none!important}
-.s-rail[data-mode=vary] .s-opts{display:none!important}
 .s-rail[data-mode=vary] #c-engt [data-ce=""]{display:none!important}
 #p-create .s-rail[data-tab=ai][data-mode]:not([data-mode=""]) .s-rail-body{justify-content:flex-start;gap:16px!important}
 #vs-mode .vs-bchips button{border:0;background:#f3f2f8;color:#555;border-radius:20px;padding:6px 12px}
 #vs-mode .vs-bchips button.on{background:#6d5df5;color:#fff;border:0}
 .s-rail[data-mode=relight] #c-look-w{display:none!important}
-.s-rail[data-mode=upscale] #c-look-w,.s-rail[data-mode=upscale] .s-opts,.s-rail[data-mode="3d"] #c-look-w{display:none!important}
+.s-rail[data-mode=upscale] #c-look-w,.s-rail[data-mode="3d"] #c-look-w{display:none!important}
+
+/* Dec 2026 (12th): Focus view, calm and constant: content from the top, pinned footer */
+#p-create .s-rail[data-tab=ai] .s-rail-body{justify-content:flex-start!important;gap:18px!important;padding-bottom:14px}
+#p-create .s-rail-foot{gap:12px!important}
+#p-create .s-rail-foot .s-opts{display:flex;align-items:flex-start;gap:12px;margin:0}
+#p-create .s-rail-foot .s-opts .s-v{flex:none}
+#p-create .s-rail-foot .s-opts .s-size,#p-create .s-rail-foot .s-opts > div:last-child{flex:1;min-width:0}
+#p-create .s-rail-foot .s-opts .s-seg,#p-create .s-rail-foot .s-opts [class*=seg]{display:flex;width:100%}
+#p-create .s-rail-foot .s-opts .s-seg button,#p-create .s-rail-foot .s-opts [class*=seg] button{flex:1;min-width:0;padding-left:2px;padding-right:2px}
+#p-create .s-rail-foot #c-eng{margin:0}
+#p-create .s-rail[data-mode=upscale] .s-rail-foot .s-opts{visibility:hidden}
+.vs-up{display:flex;flex-direction:column;gap:10px}
+.vs-uprow{display:flex;align-items:center;justify-content:space-between;gap:10px}.vs-uprow .s-label{margin:0}
+.vs-seg{display:flex;background:#f3f2f8;border-radius:9px;padding:3px}
+.vs-seg button{border:0;background:none;padding:6px 14px;border-radius:7px;font:inherit;font-size:13px;color:#555;cursor:pointer}
+.vs-seg button.on{background:#fff;color:#16161d;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.vs-upout{font-size:12.5px;color:#6b7080;background:#f7f7fa;border-radius:9px;padding:8px 10px}.vs-upout b{color:#16161d}
+#p-create .s-rail-foot .s-opts .s-label{margin:0 0 6px!important;line-height:1.2}
+#p-create .s-rail-foot .s-opts > div{display:flex;flex-direction:column}
+#p-create .s-rail[data-mode=upscale] .s-rail-foot #c-meta{visibility:hidden}
