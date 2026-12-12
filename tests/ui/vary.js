@@ -66,6 +66,20 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   // take colours from a second picture
   await p.evaluate(() => { const n = window.VSBoard._state().nodes[0]; n.ins = ["s1", "s2"]; window.VSBoard.render(); }); await p.waitForTimeout(200);
   check("with a second picture connected, '⌖ Take colours from @2' shows", !!(await p.$(N + " [data-vcfrom]")), "");
+  // Focus view: the same Variations panel under the button's ▾
+  await p.evaluate(() => { window.VS.go("create"); const S = window.VS.S.create; S.source = "image"; window.VS.setImage(S, "src", { path: "C:/a/seat.png", name: "seat.png", w: 1600, h: 1200, preview: window.__img }); window.VS.render(); });
+  await p.waitForTimeout(400);
+  await p.click("#vs-caret"); await p.waitForTimeout(150); await p.click('#vs-modes [data-m="vary"]'); await p.waitForTimeout(200);
+  check("Focus view has Variations with the same mixer", await p.evaluate(() => document.querySelectorAll("#vs-mode .vs-vary .vf-tr").length === 3 && document.getElementById("vs-mrun").textContent === "Generate"), await p.evaluate(() => document.querySelectorAll("#vs-mode .vs-vary .vf-tr").length + "|" + document.getElementById("vs-mrun").textContent));
+  const ft = await p.evaluate(() => { const r = document.querySelectorAll("#vs-mode .vf-tr")[1].getBoundingClientRect(); return [r.left + r.width / 2, r.top, r.height]; });
+  await p.mouse.click(ft[0], ft[1] + 2); await p.waitForTimeout(150);
+  check("its fader works (Surface to the top)", /much sharper/.test(await p.textContent("#vs-mode .vf-rec")), await p.textContent("#vs-mode .vf-rec"));
+  await p.click('#vs-mode [data-vm="colour"]'); await p.waitForTimeout(150);
+  check("and the same Colour roles", await p.evaluate(() => document.querySelectorAll("#vs-mode .vc-role").length === 4), "");
+  await p.screenshot({ path: "vary_focus.png", clip: await p.evaluate(() => { const r = document.querySelector("#p-create .s-rail").getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: Math.min(r.height, 1000) }; }) });
+  await p.evaluate(() => { window.__fjob = null; window.VS.S.engineSel = "standard"; window.VS.S.status.create_ready = true; const o = window.VS.job; window.VS.job = function (id, x) { window.__fjob = x; }; });
+  await p.click("#vs-mrun"); await p.waitForTimeout(150);
+  check("Generate in Focus view sends the same written instructions", await p.evaluate(() => { const j = window.__fjob; return !!j && j.vary_texts.length === 2 && /Recolour this design only/.test(j.vary_texts[0]); }), await p.evaluate(() => JSON.stringify(window.__fjob)));
   check("no page errors", errs.length === 0, errs.join(" | "));
   await b.close();
   console.log(failed ? failed + " variations test(s) failed" : "all variations tests passed");

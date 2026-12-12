@@ -1029,18 +1029,18 @@
       return '<option value="' + j + '"' + (p2 === pr ? " selected" : "") + ">" + p2[0] + " ↕ " + p2[1] + "</option>"; }).join("") + "</select></label>"; };
     return '<div class="vf">' + dd(0) + '<div class="vf-tr" data-vtr="' + i + '">' + ticks + fill + '<b class="vf-k" style="top:' + top + '%"></b></div>' + dd(1) + "</div>";
   }
-  function varyHTML(n) {
+  function varyHTML(n, o) {
     var vm = n.vm || "form", h = seg("vm", [["form", "Form"], ["colour", "Colour"]], vm);
     if (vm === "form") {
       h += '<div class="vf-mix">' + [0, 1, 2].map(function (i) { return fader(n, i); }).join("") + "</div>";
       h += '<div class="vf-nm">' + VPAIRS.map(function (g) { return "<b>" + g[0] + "</b>"; }).join("") + "</div>";
     } else {
       var c = vCols(n), sp = vSplit(n), cur = n.ccol ? -1 : (n.cpal || 0) % VPALS.length;
-      var pic2 = insOf(n)[1] && byId(insOf(n)[1]);
+      var pic2 = o && "pic2" in o ? o.pic2 : (insOf(n)[1] && byId(insOf(n)[1]));
       h += '<div class="bn-lab vc-lab">Palette</div><label class="vc-pal"><span class="vc-sw">' + c.slice(0, 4).map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") +
         "</span><b>" + (cur < 0 ? "Your colours" : VPALS[cur][0]) + '</b><select data-vcpal><option value="-1"' + (cur < 0 ? " selected" : "") + ">Your colours</option>" +
         VPALS.map(function (p2, j) { return '<option value="' + j + '"' + (cur === j ? " selected" : "") + ">" + p2[0] + "</option>"; }).join("") + "</select></label>" +
-        (pic2 ? '<button type="button" class="vc-from" data-vcfrom="' + pic2.id + '">⌖ Take colours from @2</button>' : '<div class="vc-hint">Connect a second picture to take its colours</div>');
+        (pic2 ? '<button type="button" class="vc-from" data-vcfrom="' + pic2.id + '">⌖ Take colours from ' + (pic2.label || "@2") + "</button>" : '<div class="vc-hint">' + ((o && o.hint) || "Connect a second picture to take its colours") + "</div>");
       h += '<div class="bn-lab vc-lab">Roles <small>drag to swap · click to change</small></div><div class="vc-roles">' + VROLES.map(function (r, i) {
         var off = i === 3 && !n.cglow;
         return '<div class="vc-role' + (off ? " off" : "") + '"><label class="vc-s" draggable="true" data-vcr="' + i + '" style="background:' + c[i] + '"><input type="color" value="' + c[i] + '" data-vcc="' + i + '"></label>' +
@@ -1056,6 +1056,8 @@
     h += '<div class="bn-row"><span>How many</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars || 2) + "</div>";
     return h;
   }
+  // the same panel inside Focus view (shell.js): one state object, its own handlers
+  window.VSVary = { html: varyHTML, texts: varyTexts, colours: vColoursOf, splits: VSPLITS, cols: vCols, split: vSplit };
   function vDark(hex) { var h = (hex || "#888").replace("#", ""); return (parseInt(h.substr(0, 2), 16) * 0.3 + parseInt(h.substr(2, 2), 16) * 0.59 + parseInt(h.substr(4, 2), 16) * 0.11) < 140; }
   // the main colours of a picture, biggest area first (a quick 4-colour sort of a small copy)
   function vColoursOf(src, done) {

@@ -2279,3 +2279,16 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .vc-bar div{display:flex;align-items:center;padding-left:5px;font:600 10px Inter,system-ui,sans-serif;overflow:hidden}.vc-bar div:first-child{border-radius:8px 0 0 8px}.vc-bar div:nth-child(3){border-radius:0 8px 8px 0}
 .vc-bar i{position:absolute;top:-3px;bottom:-3px;width:5px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 0 1.5px #7b6cf6;cursor:ew-resize}
 .vc-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.vc-chips button{border:0;background:#f3f3f7;border-radius:12px;padding:4px 9px;font:500 11px Inter,system-ui,sans-serif;cursor:pointer}.vc-chips button.on{background:#1b1b25;color:#fff}
+/* Dec 2026 (12th): Variations inside Focus view: the board window's look */
+.s-rail[data-mode=vary] .s-grow{display:none!important}
+.vs-vary{font-size:13px;color:#16161d}
+.vs-vary button{border:0;background:none;font:inherit;cursor:pointer;color:inherit}
+.vs-vary .bn-row{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#444;margin-top:10px}
+.vs-vary .bn-seg{display:flex;background:#f3f2f8;border-radius:8px;padding:2px}
+.vs-vary .bn-seg button{padding:4px 10px;border-radius:6px;font-size:11.5px;color:#555}
+.vs-vary .bn-seg button.on{background:#fff;color:#16161d;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.vs-vary > .bn-seg:first-child{width:100%}.vs-vary > .bn-seg:first-child button{flex:1;padding:6px}
+.vs-vary .bn-lab{font-size:11px;color:#8a90a2;display:block}
+.vs-vary .vc-tg{background:#f1f1f6}.vs-vary .vc-tg.on{background:#7b6cf6;color:#fff}
+.vs-vary .vc-chips button{background:#f3f3f7}.vs-vary .vc-chips button.on{background:#1b1b25;color:#fff}
+.vs-vary .vc-from{border:1px dashed #c9c2fb;background:#fff;color:#5a4be6}

@@ -1534,7 +1534,7 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     check("Layer menu drops down under its name", await p.evaluate(() => { const d = document.getElementById("vs-dd"), m = document.querySelector('[data-menu="Layer"]').getBoundingClientRect(); return !d.hidden && d.getBoundingClientRect().top >= m.bottom; }), "");
     await p.keyboard.press("Escape"); await p.mouse.click(600, 790);
     await p.click("#vs-caret"); await p.waitForTimeout(100);
-    check("AI ▾ opens next to the button, on screen, with four choices", await p.evaluate(() => { const d = document.getElementById("vs-modes"), r = document.querySelector(".vs-split").getBoundingClientRect(), q = d.getBoundingClientRect(); return !d.hidden && (q.top >= r.bottom || q.bottom <= r.top) && q.top >= 0 && q.bottom <= innerHeight && d.querySelectorAll("[data-m]").length === 4; }), "");
+    check("AI ▾ opens next to the button, on screen, with five choices (Variations added)", await p.evaluate(() => { const d = document.getElementById("vs-modes"), r = document.querySelector(".vs-split").getBoundingClientRect(), q = d.getBoundingClientRect(); return !d.hidden && (q.top >= r.bottom || q.bottom <= r.top) && q.top >= 0 && q.bottom <= innerHeight && d.querySelectorAll("[data-m]").length === 5; }), "");
     await p.click('#vs-modes [data-m="upscale"]');
     check("Upscale mode switches the panel and the button says Upscale", await p.evaluate(() => document.querySelector("#p-create .s-rail").getAttribute("data-mode") === "upscale"), "");
     await p.click("#vs-caret"); await p.waitForTimeout(100); await p.click(`#vs-modes [data-m="words"]`);

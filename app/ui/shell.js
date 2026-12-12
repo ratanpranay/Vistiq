@@ -252,7 +252,10 @@
 
 
   // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
-  var MODES = [["words", "Render"], ["relight", "Relight"], ["3d", "3D view"], ["upscale", "Upscale"]];
+  var MODES = [["words", "Render"], ["relight", "Relight"], ["vary", "Variations"], ["3d", "3D view"], ["upscale", "Upscale"]];
+  // Dec 2026 (12th): Variations in Focus view: the board's own panel (Form mixer · Colour roles), same state shape
+  var vst = (function () { try { return JSON.parse(localStorage.getItem("vs.vary") || "null") || { vars: 2 }; } catch (x) { return { vars: 2 }; } })();
+  function vkeep() { try { localStorage.setItem("vs.vary", JSON.stringify(vst)); } catch (x) {} }
   var LIGHTS = ["Make it juicy", "Golden hour", "Soft overcast", "Night", "Studio key light", "Blue hour", "Harsh noon sun"];
   var mode = "", light = "Golden hour", upx = "2x", v3 = "front-left", h3 = "eye", l3 = "normal";
   var VIEWS3 = [["front-left", "Front ¾ L"], ["front", "Front"], ["front-right", "Front ¾ R"], ["left", "Side L"], ["right", "Side R"], ["rear-left", "Rear ¾ L"], ["rear", "Rear"], ["rear-right", "Rear ¾ R"]];
@@ -306,6 +309,8 @@
   }
   function setMode(m) {
     mode = m; var rail = document.querySelector("#p-create .s-rail"); if (rail) rail.setAttribute("data-mode", m);
+    // the heading says which tool, like the board windows' titles (Dec 2026, 12th)
+    var h3 = rail && rail.querySelector(".s-rh h3"); if (h3) h3.textContent = { relight: "Relight", vary: "Variations", "3d": "3D view", upscale: "Upscale", remove: "Remove" }[m] || "Create";
     var md = $("vs-mode"); md.hidden = !m; paintMode();
     var mr = $("vs-mrun"); if (mr) mr.hidden = !m;
     if (m) { var sc = md.closest(".s-rail-body"); if (sc) sc.scrollTop = 0; }
@@ -319,9 +324,13 @@
     if (mode === "relight") h = '<div class="s-label">Light</div><div class="vs-chips">' + LIGHTS.map(function (x) { return '<button type="button" data-light="' + x + '"' + (x === light ? ' class="on"' : "") + ">" + x + "</button>"; }).join("") + '</div><div class="s-label">Anything more <em class="s-opt">optional</em></div><input id="vs-more" class="vs-in" placeholder="e.g. lamp on the left is on">';
     else if (mode === "upscale") h = '<div class="s-label">Size</div><div class="vs-chips">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + '</div><p class="s-hint">Local upscales on your PC. Standard and Pro also enhance detail.</p>';
     else if (mode === "3d") h = nav3();
+    else if (mode === "vary" && window.VSVary) {
+      var r0 = (V().S.create.refs || [])[0];
+      h = '<div class="vs-vary">' + window.VSVary.html(vst, { pic2: r0 && r0.preview ? { id: "ref", label: "the first reference" } : null, hint: "Add a reference picture to take its colours" }) + "</div>";
+    }
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
     md.innerHTML = head + h;
-    var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", "3d": "3D View (beta)", upscale: "Upscale" }[mode] || "";
+    var mr = $("vs-mrun"); if (mr) mr.textContent = { relight: "Relight", vary: "Generate", "3d": "3D View (beta)", upscale: "Upscale" }[mode] || "";
   }
   // Dec 2026: one navigator: a top-view car, the 8 outside views round it, 3 inside spots with their cones,
   // height on the left, lens at the bottom.
@@ -367,6 +376,60 @@
   }
   function navPick(svg, ev) { var b = navAngle(svg, ev); if (b && (b !== v3 || iv)) { v3 = b; iv = ""; paintMode(); } }
   window.VSNav = { html: navHTML, angle: navAngle, inside: INSIDE };
+  // Variations in Focus view: the same clicks, drags and pickers as on the board
+  function vredraw() { vkeep(); paintMode(); }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#vs-mode .vs-vary button"); if (!b) return;
+    var VV = window.VSVary;
+    if (b.hasAttribute("data-vm")) vst.vm = b.getAttribute("data-vm");
+    else if (b.hasAttribute("data-nv")) vst.vars = +b.getAttribute("data-nv");
+    else if (b.hasAttribute("data-vcfin")) vst.cfin = b.getAttribute("data-vcfin");
+    else if (b.hasAttribute("data-vcglow")) vst.cglow = !vst.cglow;
+    else if (b.hasAttribute("data-vcsplit")) { var sp = VV.splits.filter(function (x) { return x[0] === b.getAttribute("data-vcsplit"); })[0]; if (sp) vst.csplit = sp[2].slice(); }
+    else if (b.hasAttribute("data-vcfrom")) { var r0 = (V().S.create.refs || [])[0]; if (!r0 || !r0.preview) return;
+      VV.colours(r0.preview, function (cs) { if (!cs) { V().toast("Couldn't read its colours"); return; } vst.ccol = cs; vredraw(); V().toast("Colours taken from the reference (biggest area = primary)"); }); return; }
+    else return;
+    vredraw();
+  });
+  document.addEventListener("pointerdown", function (e) {
+    var tr = e.target.closest && e.target.closest("#vs-mode [data-vtr]"), dv = e.target.closest && e.target.closest("#vs-mode [data-vcdiv]");
+    if (!tr && !dv) return;
+    e.preventDefault(); e.stopPropagation();
+    if (tr) {
+      var i = +tr.getAttribute("data-vtr"), set = function (ev) { var r = tr.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientY - r.top) / Math.max(1, r.height)));
+        var k = 2 - Math.round(f * 4); vst.fx = (vst.fx || [0, 0, 0]).slice(); vst.fx[i] = k; var kb = tr.querySelector(".vf-k"); if (kb) kb.style.top = (2 - k) * 25 + "%"; };
+      set(e);
+      var mv = function (ev) { set(ev); }, up = function () { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); vredraw(); };
+      document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+    } else {
+      var bar = dv.parentNode, j = +dv.getAttribute("data-vcdiv");
+      var mv2 = function (ev) { var r = bar.getBoundingClientRect(), pc = Math.round(Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100)) / 5) * 5, sp = window.VSVary.split(vst).slice();
+        if (j === 0) { var a = Math.max(5, Math.min(100 - sp[2] - 5, pc)); sp[1] = sp[0] + sp[1] - a; sp[0] = a; }
+        else { var b2 = Math.max(sp[0] + 5, Math.min(95, pc)); sp[2] = 100 - b2; sp[1] = b2 - sp[0]; }
+        vst.csplit = sp; var ds = bar.querySelectorAll("div"); for (var q = 0; q < 3; q++) { ds[q].style.width = sp[q] + "%"; ds[q].textContent = sp[q]; }
+        bar.querySelector('[data-vcdiv="0"]').style.left = sp[0] + "%"; bar.querySelector('[data-vcdiv="1"]').style.left = (sp[0] + sp[1]) + "%"; };
+      var up2 = function () { document.removeEventListener("pointermove", mv2); document.removeEventListener("pointerup", up2); vredraw(); };
+      document.addEventListener("pointermove", mv2); document.addEventListener("pointerup", up2);
+    }
+  }, true);
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t.closest || !t.closest("#vs-mode .vs-vary")) return;
+    if (t.hasAttribute("data-vfp")) { vst.fp = (vst.fp || [0, 0, 0]).slice(); vst.fp[+t.getAttribute("data-vfp")] = +t.value; }
+    else if (t.hasAttribute("data-vcpal")) { if (+t.value >= 0) { vst.cpal = +t.value; vst.ccol = null; } }
+    else if (!t.hasAttribute("data-vcc")) return;
+    vredraw();
+  });
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-vcc") || !t.closest("#vs-mode")) return;
+    var c = window.VSVary.cols(vst).slice(); c[+t.getAttribute("data-vcc")] = t.value; vst.ccol = c; t.parentNode.style.background = t.value;
+  });
+  document.addEventListener("dragstart", function (e) { var s2 = e.target.closest && e.target.closest("#vs-mode [data-vcr]"); if (s2) e.dataTransfer.setData("text/vcr", s2.getAttribute("data-vcr")); }, true);
+  document.addEventListener("dragover", function (e) { if (e.target.closest && e.target.closest("#vs-mode [data-vcr]")) e.preventDefault(); }, true);
+  document.addEventListener("drop", function (e) {
+    var s2 = e.target.closest && e.target.closest("#vs-mode [data-vcr]"); if (!s2) return; var f = e.dataTransfer.getData("text/vcr"); if (f === "") return;
+    e.preventDefault(); e.stopPropagation();
+    var a = +f, b = +s2.getAttribute("data-vcr"); if (a === b) return; var c = window.VSVary.cols(vst).slice(), tmp = c[a]; c[a] = c[b]; c[b] = tmp; vst.ccol = c; vredraw();
+  }, true);
   document.addEventListener("pointerdown", function (e) {
     if (!e.target.closest || !e.target.closest("#vs-mode .vs-nsvg") || e.button !== 0) return;
     var g = e.target.closest("[data-iv]"); if (g) { iv = g.getAttribute("data-iv"); paintMode(); return; }
@@ -387,6 +450,12 @@
     if (mode === "relight") { var more = ($("vs-more") || {}).value || ""; txt("Relight the scene: " + light.toLowerCase() + (more ? ", " + more : "") + ". Keep the design, materials and camera exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "remove") { txt("Remove the selected object and fill the area naturally so it matches its surroundings. Keep everything else exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "upscale") { var u = $("c-up"); if (u && !u.disabled) u.click(); }
+    else if (mode === "vary") {
+      var e0 = V().engineNow ? V().engineNow() : "";
+      if (!e0) { V().toast("Variations runs online: pick Standard or Pro below"); return; }
+      var k = vst.vars || 2, vt = window.VSVary.texts(vst, k);
+      V().job("c", { vary_texts: vt, text: vt[0], variations: k, preset: "", instant: false });
+    }
     else if (mode === "3d") { var ins = iv && INSIDE[iv];
       V().job("c", { view: { yaw: 0, pitch: hp, dist: 0, lens: ["wide", "normal", "tele"][lv], target: ins ? null : v3, cabin: ins ? { u: ins.u, v: ins.v, look: ins.look } : null }, text: "", preset: "", instant: false }); }
   }
