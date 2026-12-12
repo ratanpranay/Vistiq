@@ -275,7 +275,7 @@
     if (multi.length < 2) { g.hidden = true; return; }
     g.hidden = false;
     var few = multi.length <= 4, off = few ? "" : " disabled title=\"Up to 4 pictures\"";
-    var h = "<b>" + multi.length + ' selected</b><button type="button" data-g="mix"' + off + '>✦ Mix<small>Q · 1 main, others as references</small></button>' +
+    var h = "<b>" + multi.length + ' selected</b><button type="button" data-g="mix"' + off + '>✎ Refine together<small>Q · 1 main, others to take from</small></button>' +
       '<button type="button" data-g="compare"' + off + '>⇆ Compare</button><button type="button" data-g="remove" title="Remove from the board (Delete). The files stay.">Remove</button>' +
       '<button type="button" data-g="clear" title="Deselect (Esc)">×</button>';
     if (g.getAttribute("data-h") !== h) { g.innerHTML = h; g.setAttribute("data-h", h); }
@@ -648,8 +648,8 @@
   var NODE_W = 250;
   function nodeW(n) { return n && (n.kind === "animate" || n.kind === "variations") ? 300 : NODE_W; }     // Dec 2026 (11th): the timeline needs room
   var TOOLS = [
-    ["refine", "✎", "Refine", "words · an area", "change"], ["relight", "☀", "Relight", "", "change"],
-    ["variations", "✦", "Variations", "new designs", "change"], ["mix", "◐", "Mix", "2–4 pictures · Q", "change"],
+    ["refine", "✎", "Refine", "words · more pictures", "change"], ["relight", "☀", "Relight", "", "change"],
+    ["variations", "✦", "Variations", "new designs", "change"],
     ["3d", "⬡", "3D view", "", "make"], ["animate", "▶", "Animate", "video", "make"], ["upscale", "↑", "Upscale", "", "make"],
     ["ps", "Ps", "Send to Photoshop", "", "do"], ["open", "⤢", "Open in Create", "", "do"]
   ];
@@ -1254,11 +1254,11 @@
     });
   }
   function nodeHTML(n) {
-    var tl = (n.mix && toolOf("mix")) || toolOf(n.kind) || ["", "•", n.kind], body = "", label = "Run", can = true;
+    var tl = toolOf(n.kind) || ["", "•", n.kind], body = "", label = "Run", can = true;
     var vars = '<div class="bn-row"><span>Variations</span>' + seg("nv", [[1, "1"], [2, "2"], [4, "4"]], n.vars) + "</div>";
     if (n.kind === "refine") {
       body = insHTML(n) + refsHTML(n) + ntArea(n, 3, "What to change, e.g. tan leather seats, matte black wheels" + (insOf(n).length > 1 ? " · type @ for a picture" : "")) + vars;
-      label = n.mix ? "Mix" : "Refine"; can = true;   // Dec 2026: never muted; empty words are asked for on click
+      label = "Refine"; can = true;     // Dec 2026 (12th): Mix is Refine with more pictures   // Dec 2026: never muted; empty words are asked for on click
     } else if (n.kind === "relight") {
       body = insHTML(n) + refsHTML(n) + '<div class="bn-chips">' + LIGHTS.map(function (l) { return '<button type="button" data-nl="' + l[0] + '"' + (n.light === l[0] ? ' class="on"' : "") + ">" + l[1] + "</button>"; }).join("") + "</div>" +
         ntArea(n, 2, "Anything more (optional)") + vars;
@@ -1768,7 +1768,7 @@
 
   function showGroupMenu(x, y) {
     var few = multi.length <= 4;
-    menu.innerHTML = (few ? '<button type="button" data-g="mix">✦ Mix…<kbd>Q</kbd></button><button type="button" data-g="compare">⇆ Compare side by side</button><hr>' : "") +
+    menu.innerHTML = (few ? '<button type="button" data-g="mix">✎ Refine together…<kbd>Q</kbd></button><button type="button" data-g="compare">⇆ Compare side by side</button><hr>' : "") +
       '<button type="button" data-g="stack">⧉ Stack ' + multi.length + ' pictures</button><button type="button" data-g="star">☆ Star all</button><button type="button" data-g="dl">⤓ Download ' + multi.length + '</button><hr>' +
       '<button type="button" data-g="remove">Remove ' + multi.length + " from board<kbd>Del</kbd></button>";
     menu.hidden = false; menu.vx = B.view.x; menu.vy = B.view.y; menu.vz = B.view.z;

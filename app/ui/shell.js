@@ -253,7 +253,7 @@
 
   // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
   // Dec 2026 (12th): the same tools as the board's windows (Animate stays on the board)
-  var MODES = [["words", "Render"], ["refine", "Refine"], ["relight", "Relight"], ["vary", "Variations"], ["mix", "Mix"], ["3d", "3D view"], ["upscale", "Upscale"]];
+  var MODES = [["words", "Render"], ["refine", "Refine"], ["relight", "Relight"], ["vary", "Variations"], ["3d", "3D view"], ["upscale", "Upscale"]];
   // Dec 2026 (12th): Variations in Focus view: the board's own panel (Form mixer · Colour roles), same state shape
   var vst = (function () { try { return JSON.parse(localStorage.getItem("vs.vary") || "null") || { vars: 2 }; } catch (x) { return { vars: 2 }; } })();
   function vkeep() { try { localStorage.setItem("vs.vary", JSON.stringify(vst)); } catch (x) {} }
@@ -331,7 +331,7 @@
       var r0 = (V().S.create.refs || [])[0];
       h = '<div class="vs-vary">' + window.VSVary.html(vst, { pic2: r0 && r0.preview ? { id: "ref", label: "the first reference" } : null, hint: "Add a reference picture to take its colours" }) + "</div>";
     }
-    else if (mode === "refine") h = '<p class="s-hint">Type what to change. Add references to take a material, colour or shape from them: name them @2, @3… in the words.</p>';
+    else if (mode === "refine") h = '<p class="s-hint">Type what to change. Add more pictures as references to take a material, colour or shape from them: name them @2, @3… e.g. tan leather like @2.</p>';
     else if (mode === "mix") h = '<p class="s-hint">Add 1–3 more pictures as references, then say what to take from each, e.g. the shape of @1 with the colours of @2.</p>';
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
     md.innerHTML = head + h;
