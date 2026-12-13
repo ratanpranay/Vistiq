@@ -29,12 +29,18 @@ const IMG = fs.existsSync("/tmp/seat.png") ? "data:image/png;base64," + fs.readF
     return /Make 3D/.test(el.querySelector(".bn-h").textContent) && el.querySelector('[data-m3v="front"]').classList.contains("f") && /Standard/.test(el.querySelector(".m3-badge").textContent) && /1 view/.test(el.querySelector(".m3-badge").textContent) &&
       el.querySelector('.m3-g.on[data-m3g="present"]') && /Presentation Mode/.test(el.textContent) && /Standard · Tripo 3D/.test(el.textContent); }, N), "");
   await p.screenshot({ path: "m3_board1.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 400, y: r.top - 10, width: r.width + 420, height: r.height + 20 }; }, N) });
+  check("Standard greys out Right, Back and Left (it uses only Front)", await p.evaluate((N) => document.querySelectorAll(N + " .m3-off").length === 3, N), "");
+  await p.click(N + ' [data-m3pro]'); await p.waitForTimeout(100);
+  check("clicking a grey view switches to Pro", await p.evaluate((N) => /Pro/.test(document.querySelector(N + " .m3-badge").textContent) && !document.querySelector(N + " .m3-off"), N), "");
   await p.click(N + ' [data-m3v="right"]'); await p.waitForTimeout(100);
   check("clicking an empty view offers the board, the computer and paste", await p.evaluate((N) => { const m = document.querySelector(N + " .m3-menu"); return !!m && /Pick a tile on the board/.test(m.textContent) && /From computer/.test(m.textContent) && /Paste/.test(m.textContent); }, N), "");
   await p.click(N + ' [data-m3s="file"]'); await p.waitForTimeout(200);
   await p.click(N + ' [data-m3v="back"]'); await p.waitForTimeout(100); await p.click(N + ' [data-m3s="paste"]'); await p.waitForTimeout(200);
   check("from computer and paste fill Right and Back; with 3 views it uses Pro", await p.evaluate((N) => { const el = document.querySelector(N);
     return el.querySelector('[data-m3v="right"]').classList.contains("f") && el.querySelector('[data-m3v="back"]').classList.contains("f") && /Pro/.test(el.querySelector(".m3-badge").textContent) && /3 views/.test(el.textContent) && /Pro · Meshy 6/.test(el.textContent); }, N), "");
+  await p.click(N + ' [data-m3x="back"]'); await p.waitForTimeout(100);
+  check("the × removes a picture", await p.evaluate((N) => !document.querySelector(N + ' [data-m3v="back"]').classList.contains("f") && !document.querySelector(N + " .m3-menu"), N), "");
+  await p.click(N + ' [data-m3v="back"]'); await p.waitForTimeout(100); await p.click(N + ' [data-m3s="paste"]'); await p.waitForTimeout(200);
   await p.click(N + " [data-m3e]"); await p.waitForTimeout(100);
   check("the ▾ beside the engine lists Standard and Pro with credits", await p.evaluate((N) => { const m = document.querySelector(N + " .m3-emenu"); return !!m && /Standard/.test(m.textContent) && /Pro/.test(m.textContent) && /cr/.test(m.textContent); }, N), "");
   await p.screenshot({ path: "m3_board2.png", clip: await p.evaluate((N) => { const r = document.querySelector(N).getBoundingClientRect(); return { x: r.left - 10, y: r.top - 10, width: r.width + 20, height: r.height + 60 }; }, N) });

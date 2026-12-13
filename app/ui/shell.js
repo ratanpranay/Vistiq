@@ -430,7 +430,7 @@
   }, true);
   // Make 3D in Focus view: the same clicks as on the board
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("#vs-mode .vs-m3 button"); if (!b) return;
+    var b = e.target.closest && (e.target.closest("#vs-mode .vs-m3 [data-m3x]") || e.target.closest("#vs-mode .vs-m3 button")); if (!b) return;
     if (b.hasAttribute("data-m3exp")) { var c3 = V().current(V().S.create); if (c3 && c3.model) V().api().studio_make3d_export(c3.model, b.getAttribute("data-m3exp")).then(function (r) { if (r && r.error) V().toast(r.error); else if (r) V().toast("Saved " + r.path.split(/[\\/]/).pop()); }); return; }
     if (window.VSMake3D.click(b, m3st, { redraw: function () { m3keep(); paintMode(); V().render(); }, cur: m3cur, pick: function () {} })) { m3keep(); paintMode(); V().render(); }
   });

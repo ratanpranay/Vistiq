@@ -1176,14 +1176,16 @@
     o = o || {}; var v = m3Views(st, o.front), n = Object.keys(v).length, e = m3Eng(st, n), c = m3Choice(st), pr = m3Price(st, n);
     var h = '<div class="m3"><div class="m3-ring"><i class="m3-o"></i><span class="m3-c">◆</span>';
     M3V.forEach(function (k) {
+      var off = e === "standard" && k[0] !== "front";
+      if (off) { h += '<button type="button" class="m3-v m3-off" data-m3pro title="Pro uses all four views" style="left:' + k[2] + "%;top:" + k[3] + '%">🔒<small>' + k[1] + "</small></button>"; return; }
       var x = v[k[0]], pos = 'style="left:' + k[2] + "%;top:" + k[3] + '%' + (x ? ";background-image:url(" + (x.preview || thumbOf(x.path) || "") + ")" : "") + '"';
       h += x ? '<button type="button" class="m3-v f' + (st.menu === k[0] ? " on" : "") + '" data-m3v="' + k[0] + '" ' + pos + '><span class="m3-x" data-m3x="' + k[0] + '">×</span><b>' + k[1] + "</b></button>"
              : '<button type="button" class="m3-v' + (st.menu === k[0] ? " on" : "") + '" data-m3v="' + k[0] + '" ' + pos + '>+<small>' + k[1] + "</small></button>";
     });
     if (st.menu) h += '<div class="m3-menu">' + (o.board ? '<button type="button" data-m3s="board">▦ Pick a tile on the board</button>' : o.cur ? '<button type="button" data-m3s="cur">▦ This picture</button>' : "") +
       '<button type="button" data-m3s="file">＋ From computer…</button><button type="button" data-m3s="paste">⧉ Paste (' + (/Mac/i.test(navigator.platform || "") ? "⌘" : "Ctrl ") + 'V)</button></div>';
-    h += '</div><div class="m3-eng"><button type="button" class="m3-badge" data-m3e>' + (e === "pro" ? "Pro" : "Standard") + " <small>· " + n + (n === 1 ? " view" : " views") + "</small> " + (st.engOpen ? "▴" : "▾") + "</button>" +
-      '<span class="m3-tip">' + (n > 1 ? "drop a picture on its side" : "add views for a truer shape") + "</span>";
+    h += '</div><div class="m3-eng"><button type="button" class="m3-badge" data-m3e>' + (e === "pro" ? "Pro" : "Standard") + " <small>· " + (e === "pro" ? n : Math.min(n, 1)) + (e === "pro" && n !== 1 ? " views" : " view") + "</small> " + (st.engOpen ? "▴" : "▾") + "</button>" +
+      '<span class="m3-tip">' + (e === "pro" ? "drop a picture on its side" : "Pro uses all 4 views") + "</span>";
     if (st.engOpen) h += '<div class="m3-emenu"><button type="button" data-m3eng="standard"' + (e === "standard" ? ' class="on"' : "") + '><b>' + (e === "standard" ? "✓ " : "") + "Standard</b><em>" + m3Price(Object.assign({}, st, { eng: "standard" }), n).cr + ' cr</em><small>Tripo 3D · one picture, quick</small></button>' +
       '<button type="button" data-m3eng="pro"' + (e === "pro" ? ' class="on"' : "") + '><b>' + (e === "pro" ? "✓ " : "") + "Pro</b><em>" + m3Price(Object.assign({}, st, { eng: "pro" }), n).cr + " cr</em><small>Meshy 6 · 1–4 views, truest shape</small></button></div>";
     h += '</div><div class="bn-lab">What is it for?</div><div class="m3-goals">' + M3G.map(function (g) {
@@ -1200,7 +1202,8 @@
   // one set of clicks for the board window and Focus view; set(view, info) puts a picture in a place
   function m3Click(b, st, ctx) {
     var g = function (a) { return b.getAttribute(a); };
-    if (b.hasAttribute("data-m3x")) { st.views = st.views || {}; st.views[g("data-m3x")] = null; st.menu = null; }
+    if (b.hasAttribute("data-m3pro")) { st.eng = "pro"; st.menu = null; st.engOpen = false; }
+    else if (b.hasAttribute("data-m3x")) { st.views = st.views || {}; st.views[g("data-m3x")] = null; st.menu = null; }
     else if (b.hasAttribute("data-m3v")) { var k = g("data-m3v"); st.menu = st.menu === k ? null : k; st.engOpen = false; }
     else if (b.hasAttribute("data-m3s")) {
       var where = st.menu, how = g("data-m3s"), put = function (info) { if (info && info.path) { st.views = st.views || {}; st.views[where] = { path: info.path, preview: info.preview || "", name: info.name || "" }; } ctx.redraw(); };
@@ -2608,7 +2611,7 @@
       if (wd) { var pr = wd.getAttribute("data-wdis").split("|"), wn = nodeById(pr[0]); if (wn) disconnect(wn, pr[1]); return; }
       var ne = e.target.closest(".b-node");
       if (ne) {
-        var n = nodeById(ne.getAttribute("data-nid")), nb = e.target.closest("button");
+        var n = nodeById(ne.getAttribute("data-nid")), nb = e.target.closest("[data-m3x]") || e.target.closest("button");
         if (!n || !nb) return;
         if (nb.hasAttribute("data-nx")) nodeClose(n);
         else if (nb.hasAttribute("data-nin")) disconnect(n, nb.getAttribute("data-nin"));

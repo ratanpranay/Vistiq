@@ -2495,3 +2495,5 @@ div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:
 .m3-spin b{position:absolute;inset:0;border:2px solid #8b7cff;border-radius:10px;opacity:.75}
 .m3-spin b:nth-child(2){transform:rotateY(60deg)}.m3-spin b:nth-child(3){transform:rotateY(120deg)}
 @keyframes m3rot{from{transform:rotateX(18deg) rotateY(0)}to{transform:rotateX(18deg) rotateY(360deg)}}
+.m3-v.m3-off{background:#ecebf1!important;border-color:#d9d7e2!important;color:#a9a6b6;filter:grayscale(1);opacity:.75}
+.m3-v.m3-off:hover{opacity:1;color:#5b4fe0}
