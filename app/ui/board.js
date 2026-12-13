@@ -2104,6 +2104,8 @@
     if (!isLive) items.push(["star", t.star ? "Unstar" : "Star"], ["dl", "Download"]);
     if (!isLive) items.push(["ref", "Use as reference"], ["folder", "Show in folder"], ["export", "Save a copy…"], ["-"],
                             ["copy", "Copy<k>Ctrl C</k>"], ["move", "Move to project…"], ["cover", "Use as project cover"], ["-"], ["remove", "Remove from board"]);
+    if (t.model && !isLive) items = [["open", "Open in Focus view"], ["m3sub"], ["star", t.star ? "Unstar" : "Star"], ["-"],
+                                    ["copy", "Copy<k>Ctrl C</k>"], ["move", "Move to project…"], ["-"], ["remove", "Remove from board"]];
     menu.onclick = null;
     menu.innerHTML = items.map(function (i) { return i[0] === "-" ? "<hr>" : i[0] === "m3sub" ? M3SUB : '<button type="button" data-m="' + i[0] + '">' + i[1] + "</button>"; }).join("");
     menu.hidden = false; menu.vx = B.view.x; menu.vy = B.view.y; menu.vz = B.view.z;
