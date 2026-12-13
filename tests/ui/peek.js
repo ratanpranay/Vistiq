@@ -15,42 +15,49 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.evaluate(([b, a]) => { window.__lb = b; window.__la = a; }, [ex("/tmp/mk/lb.jpg"), ex("/tmp/mk/la.jpg")]);
   await p.evaluate(() => {
     const a = window.pywebview.api;
-    a.studio_board_get = () => Promise.resolve({ tiles: [{ id: "s1", kind: "image", path: "C:/a/seat.png", name: "seat.png", w: 1570, h: 1670, x: 0, y: 0 }], nodes: [{ id: "u1", kind: "upscale", x: 600, y: 0, ins: ["s1"], scale: "2" }] });
+    a.studio_board_get = () => Promise.resolve({ tiles: [{ id: "s1", kind: "image", path: "C:/a/seat.png", name: "seat.png", w: 1570, h: 1670, x: 0, y: 0 },
+      { id: "r1", kind: "result", from: "s1", via: "u1", path: "C:/a/seat_x2.png", name: "seat_x2.png", w: 3140, h: 3340, x: 1200, y: 0, info: { what: "Upscale" } }],
+      nodes: [{ id: "u1", kind: "upscale", x: 600, y: 0, ins: ["s1"], scale: "2" }] });
     a.studio_board_save = () => Promise.resolve(true);
     a.studio_thumb = () => Promise.resolve(window.__img); a.studio_thumbs = (ps) => Promise.resolve(Object.fromEntries((ps || []).map((x) => [x, window.__img])));
-    a.studio_upscale_peek = (pth, u, v, sc) => { window.__peek = [pth, u, v, sc]; return new Promise((r) => setTimeout(() => r({ before: window.__lb || window.__img, after: window.__la || window.__img, scale: sc === "4" ? 4 : 2 }), 200)); };
+    window.__reg = []; a.studio_upscale_peek = () => { window.__peeked = 1; return Promise.resolve({}); };
+    a.studio_region = (pth, u0, v0, u1, v1, ow) => { window.__reg.push([pth, u0, v0, u1, v1]); return new Promise((r) => setTimeout(() => r({ src: /x2/.test(pth) ? (window.__la || window.__img) : (window.__lb || window.__img), u0, v0, u1, v1 }), 150)); };
   });
   await p.evaluate(() => window.VS.go("board")); await p.waitForTimeout(200);
   await p.evaluate(() => window.VSBoard.load("A", "Up", true)); await p.waitForTimeout(500);
   await p.evaluate(() => window.VSBoard.render()); await p.waitForTimeout(600); await p.evaluate(() => window.VSBoard.render()); await p.waitForTimeout(200);
   const N = '.b-node[data-nid="u1"]';
-  check("the board's Upscale shows the whole picture, what it becomes and the note", await p.evaluate((N) => { const el = document.querySelector(N);
-    return !!el.querySelector(".up-pv img") && /1570 × 1670 → 3140 × 3340/.test(el.textContent) && /Hover the picture to see it upscaled/.test(el.textContent); }, N), "");
-  const r = await p.evaluate((N) => { const q = document.querySelector(N + " .up-pv img").getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }, N);
-  await p.mouse.move(r[0] + r[2] * 0.3, r[1] + r[3] * 0.6); await p.mouse.move(r[0] + r[2] * 0.31, r[1] + r[3] * 0.6); await p.waitForTimeout(120);
-  check("hovering shows the glass, enlarged while the upscaled spot is made", await p.evaluate((N) => { const g = document.querySelector(N + " .up-glass"); return !!g && !g.hidden && /Making 2×/.test(g.textContent); }, N), await p.evaluate((N) => { const g = document.querySelector(N + " .up-glass"); return g ? g.outerHTML.slice(0, 200) : "none"; }, N));
-  await p.waitForTimeout(700);
-  check("then the glass shows the upscaled spot (After 2×), asked for that spot only", await p.evaluate((N) => { const g = document.querySelector(N + " .up-glass"), k = window.__peek;
-    return /After 2×/.test(g.textContent) && Math.abs(k[1] - 0.3) < 0.05 && Math.abs(k[2] - 0.6) < 0.05 && k[3] === "2"; }, N), await p.evaluate(() => JSON.stringify(window.__peek)));
+  check("the board's Upscale shows the picture, what it becomes and the note", await p.evaluate((N) => { const el = document.querySelector(N);
+    return !!el.querySelector(".up-pv img") && /1570 × 1670 → 3140 × 3340/.test(el.textContent) && /hover the new picture/.test(el.textContent); }, N), "");
+  const r0 = await p.evaluate((N) => { const q = document.querySelector(N + " .up-pv img").getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }, N);
+  await p.mouse.move(r0[0] + r0[2] * 0.3, r0[1] + r0[3] * 0.6); await p.mouse.move(r0[0] + r0[2] * 0.31, r0[1] + r0[3] * 0.6); await p.waitForTimeout(400);
+  check("no glass on the tool's preview (nothing is upscaled yet), and nothing made in the background", await p.evaluate((N) => { const g = document.querySelector(N + " .up-glass"); return (!g || g.hidden) && !window.__peeked && !window.__reg.length; }, N), "");
+  const T = '.b-tile[data-id="r1"]';
+  await p.evaluate(() => window.VSBoard.render()); await p.waitForTimeout(200);
+  const r = await p.evaluate((T) => { const q = document.querySelector(T + " .b-pic img").getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }, T);
+  await p.mouse.move(r[0] + r[2] * 0.3, r[1] + r[3] * 0.6); await p.mouse.move(r[0] + r[2] * 0.31, r[1] + r[3] * 0.6); await p.waitForTimeout(700);
+  check("on the finished upscale the glass shows it up close (Upscaled), read from both files at that spot", await p.evaluate((T) => { const g = document.querySelector(T + " .up-glass"), k = window.__reg;
+    return !!g && !g.hidden && /Upscaled/.test(g.textContent) && k.length === 2 && /x2/.test(k[0][0]) && /seat\.png/.test(k[1][0]) && Math.abs((k[0][1] + k[0][3]) / 2 - 0.3) < 0.05; }, T), await p.evaluate(() => JSON.stringify(window.__reg)));
   await p.mouse.down(); await p.waitForTimeout(80);
-  check("holding the mouse down shows the old one (Now)", await p.evaluate((N) => /Now/.test(document.querySelector(N + " .up-glass").textContent), N), "");
+  check("holding the mouse down shows the original (Before)", await p.evaluate((T) => /Before/.test(document.querySelector(T + " .up-glass").textContent), T), "");
   await p.mouse.up(); await p.waitForTimeout(80);
-  check("letting go shows the upscaled one again", await p.evaluate((N) => /After 2×/.test(document.querySelector(N + " .up-glass").textContent), N), "");
-  await p.screenshot({ path: "peek_board.png", clip: await p.evaluate((N) => { const q = document.querySelector(N).getBoundingClientRect(); return { x: q.left - 6, y: q.top - 6, width: q.width + 12, height: q.height + 12 }; }, N) });
-  // Focus view
-  await p.evaluate(() => { window.VS.go("create"); const S = window.VS.S.create; S.source = "image"; window.VS.setImage(S, "src", { path: "C:/a/seat.png", name: "seat.png", w: 1570, h: 1670, preview: window.__img }); window.VS.render(); });
+  check("letting go shows the upscaled one again", await p.evaluate((T) => /Upscaled/.test(document.querySelector(T + " .up-glass").textContent), T), "");
+  await p.mouse.move(r[0] + r[2] * 0.31, r[1] + r[3] * 0.6); await p.waitForTimeout(60);
+  await p.screenshot({ path: "peek_board.png", clip: await p.evaluate((T) => { const q = document.querySelector(T).getBoundingClientRect(); return { x: q.left - 6, y: q.top - 6, width: q.width + 12, height: q.height + 12 }; }, T) });
+  // Focus view: a result upscaled there gets the same glass
+  await p.evaluate(() => { window.VS.go("create"); const S = window.VS.S.create; S.source = "image"; window.VS.setImage(S, "src", { path: "C:/a/seat.png", name: "seat.png", w: 1570, h: 1670, preview: window.__img });
+    S.results = [{ path: "C:/a/seat_x2.png", name: "seat_x2.png", w: 3140, h: 3340, preview: window.__img, upFrom: "C:/a/seat.png", meta: { kind: "upscale" } }]; S.sel = 0; window.__reg = []; window.VS.render(); });
   await p.waitForTimeout(400);
   await p.click("#vs-caret"); await p.waitForTimeout(150); await p.click('#vs-modes [data-m="upscale"]'); await p.waitForTimeout(200);
-  check("Focus view's Upscale says to hover the canvas", /Hover the canvas to see it upscaled/.test(await p.textContent("#vs-mode")), "");
-  const f = await p.evaluate(() => { const q = document.querySelector("#c-view .s-fit img").getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; });
-  await p.evaluate(() => { window.__peek = null; });
+  check("Focus view's Upscale says to hover the new picture when done", /hover the new picture/.test(await p.textContent("#vs-mode")), "");
+  const f = await p.evaluate(() => { const q = document.querySelector("#c-view .s-pane img:not(.s-sharp), #c-view .s-fit img").getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; });
   await p.mouse.move(f[0] + f[2] * 0.5, f[1] + f[3] * 0.45); await p.mouse.move(f[0] + f[2] * 0.52, f[1] + f[3] * 0.45); await p.waitForTimeout(800);
-  check("on the canvas the same glass shows the upscaled spot", await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return !!g && !g.hidden && /After 2×/.test(g.textContent) && !!window.__peek; }),
-    await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return (g ? g.textContent : "no glass") + " " + JSON.stringify(window.__peek); }));
+  check("on the upscaled result in Focus the glass compares with the original", await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return !!g && !g.hidden && /Upscaled/.test(g.textContent) && window.__reg.length === 2; }),
+    await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return (g ? g.textContent : "no glass") + " " + JSON.stringify(window.__reg); }));
   await p.screenshot({ path: "peek_focus.png" });
   // Upscale in Focus starts straight away (no trip to the Upscale page)
   await p.evaluate(() => { const a = window.pywebview.api; window.__enq = 0; a.set_setting = () => Promise.resolve(true);
-    a.studio_to_upscale = (pth) => Promise.resolve([{ id: "u9", path: pth, status: "queued" }]); a.enqueue = () => { window.__enq++; return Promise.resolve(true); };
+    window.VS.S.create.results = []; window.VS.S.create.sel = -1; a.studio_to_upscale = (pth) => Promise.resolve([{ id: "u9", path: pth, name: "seat.png", status: "queued" }]); a.enqueue = () => { window.__enq++; return Promise.resolve(true); };
     window.VS.S.engineSel = ""; window.VS.render(); });
   const n0 = await p.evaluate(() => window.VS.S.create.results.length);
   await p.click("#vs-mrun"); await p.waitForTimeout(300);

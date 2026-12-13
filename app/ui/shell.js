@@ -331,7 +331,7 @@
       var src = V().S.create.src, mul = { "2x": 2, "4x": 4 }[upx], out = src && src.w ? (mul ? Math.round(src.w * mul) + " × " + Math.round(src.h * mul) : "up to the largest size") : "";
       h = '<div class="vs-up"><div class="vs-uprow"><span class="s-label">Size</span><span class="vs-seg">' + ["2x", "4x", "Max"].map(function (x) { return '<button type="button" data-ux="' + x + '"' + (x === upx ? ' class="on"' : "") + ">" + x.replace("x", "×") + "</button>"; }).join("") + "</span></div>" +
         (out ? '<div class="vs-upout">' + (src.w + " × " + src.h) + " → <b>" + out + "</b></div>" : "") +
-        '<p class="up-note">Hover the canvas to see it upscaled · hold the mouse down for the old one</p></div>';
+        '<p class="up-note">When it\'s done, hover the new picture to look closer · hold the mouse down for the original</p></div>';
     }    else if (mode === "3d") h = nav3();
     else if (mode === "vary" && window.VSVary) {
       var r0 = (V().S.create.refs || [])[0];
@@ -390,9 +390,15 @@
   // Upscale in Focus view: the same magnifier on the canvas (hover = upscaled, hold the mouse down = the old one)
   var fpeek = null;
   document.addEventListener("pointerover", function (e) {
-    if (mode !== "upscale" || !e.target.closest || !window.VSLens) return;
+    if (!e.target.closest || !window.VSLens) return;
     var fit = e.target.closest("#c-view .s-pane, #c-view .s-fit"); if (!fit || fit.__lens) return;
-    window.VSLens.attach(fit, function () { var VV = V(), p = VV.S.create, c = VV.current ? VV.current(p) : null, src = c && c.path ? c : p.src; return { path: src && src.path, scale: { "2x": "2", "4x": "4", Max: "max" }[upx] }; });
+    // only on a finished upscale: a result upscaled here, or an upscaled picture opened from the board
+    window.VSLens.attach(fit, function () {
+      var VV = V(), p = VV.S.create, c = VV.current ? VV.current(p) : null;
+      if (c && c.path && c.upFrom) return { path: c.path, before: c.upFrom, w: c.w, h: c.h };
+      if (!c && VV.S.boardFrom && window.VSLens.pair) { var pr = window.VSLens.pair(VV.S.boardFrom); if (pr && p.src && p.src.path === pr.path) return pr; }
+      return {};
+    });
   });
   // Variations in Focus view: the same clicks, drags and pickers as on the board
   function vredraw() { vkeep(); paintMode(); }
@@ -476,7 +482,7 @@
     window.VSBoard.focusUp(path, sc, function (d) {
       if (d.status === "done" && d.out_path) {
         p.upBusy = false; p.note = "";
-        p.results.push({ path: d.out_path, name: d.out_path.split(/[\\/]/).pop(), w: d.out_w, h: d.out_h, preview: d.out_preview, made: Date.now(), meta: { kind: "upscale" } });
+        p.results.push({ path: d.out_path, name: d.out_path.split(/[\\/]/).pop(), w: d.out_w, h: d.out_h, preview: d.out_preview, made: Date.now(), meta: { kind: "upscale" }, upFrom: (p.src && p.src.path) || path });
         p.sel = p.results.length - 1; VV.toast("Upscaled · " + (d.out_w ? d.out_w + " × " + d.out_h : "done"));
       } else if (d.status === "error") { p.upBusy = false; p.note = ""; VV.toast(d.error || "Couldn't upscale it"); }
       else { p.note = (d.stage || "Upscaling") + (d.progress ? " · " + Math.round(d.progress * 100) + "%" : ""); p.frac = d.progress || 0; }

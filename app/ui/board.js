@@ -1146,7 +1146,8 @@
     var el = document.createElement("div"); el.className = "up-glass"; el.innerHTML = '<i class="ug-img"></i><em class="ug-tag"></em><b class="ug-spin"></b>';
     box.appendChild(el);
     var st = { u: -1, v: -1, old: false, tm: 0, inside: false };
-    function key(u, v) { var i = info(); return i.path + "|" + i.scale + "|" + Math.round(u * 24) + "|" + Math.round(v * 24); }
+    // Dec 2026: on a finished upscale: hover = the upscaled picture up close, hold = the original at the same spot
+    function key(u, v) { var i = info(); return i.path + "|" + Math.round(u * 48) + "|" + Math.round(v * 48); }
     function paint() {
       var i = info(), img = box.querySelector("img"); if (!img) return;
       el.hidden = !st.inside;
@@ -1154,27 +1155,28 @@
       var r = img.getBoundingClientRect(), br = box.getBoundingClientRect();
       el.style.left = (r.left - br.left + st.u * r.width) + "px"; el.style.top = (r.top - br.top + st.v * r.height) + "px";
       var c = LCACHE[key(st.u, st.v)], im = el.querySelector(".ug-img"), tag = el.querySelector(".ug-tag");
-      var lab = i.scale === "max" ? "Max" : (i.scale || "2") + "×";
+      if (!i.path) { el.hidden = true; return; }
       if (c && c.after) {
         im.style.backgroundImage = 'url("' + (st.old ? c.before : c.after) + '")'; im.style.backgroundSize = "cover"; im.style.backgroundPosition = "center";
-        tag.textContent = st.old ? "Now" : "After " + lab; el.classList.remove("wait");
+        tag.textContent = st.old ? "Before" : "Upscaled"; el.classList.remove("wait");
       } else {
         // the picture enlarged until the upscaled spot is ready
         var Z = 4, G = el.offsetWidth || 120;
         im.style.backgroundImage = 'url("' + img.src + '")'; im.style.backgroundSize = (r.width * Z) + "px " + (r.height * Z) + "px";
         im.style.backgroundPosition = (G / 2 - st.u * r.width * Z) + "px " + (G / 2 - st.v * r.height * Z) + "px";
-        tag.textContent = c && c.error ? c.error : st.old ? "Now" : "Making " + lab + "…"; el.classList.toggle("wait", !(c && c.error));
+        tag.textContent = st.old ? "Before" : "Upscaled"; el.classList.toggle("wait", !(c && c.error));
       }
     }
     function want() {
       clearTimeout(st.tm);
       st.tm = setTimeout(function () {
-        var i = info(), k = key(st.u, st.v); if (!i.path || LCACHE[k]) return;
+        var i = info(), k = key(st.u, st.v); if (!i.path || !i.before || LCACHE[k]) return;
         LCACHE[k] = { busy: true };
-        var u = Math.round(st.u * 24) / 24, v = Math.round(st.v * 24) / 24;
-        (VS().api() || {}).studio_upscale_peek(i.path, u, v, i.scale || "2").then(function (r) {
-          LCACHE[k] = r && r.after ? { before: r.before, after: r.after } : { error: (r && r.error) || "Couldn't make it" };
-          if (r && r.error && /busy/.test(r.error)) delete LCACHE[k];       // try again later
+        var u = Math.round(st.u * 48) / 48, v = Math.round(st.v * 48) / 48, G = (el.offsetWidth || 128) * (window.devicePixelRatio || 1);
+        var du = G / Math.max(1, i.w || 4000) / 2, dv = G / Math.max(1, i.h || 3000) / 2;   // the upscaled pixels 1:1
+        var u0 = Math.max(0, u - du), u1 = Math.min(1, u + du), v0 = Math.max(0, v - dv), v1 = Math.min(1, v + dv), A = VS().api() || {};
+        Promise.all([A.studio_region(i.path, u0, v0, u1, v1, Math.round(G)), A.studio_region(i.before, u0, v0, u1, v1, Math.round(G))]).then(function (r) {
+          LCACHE[k] = r[0] && r[1] ? { after: r[0].src, before: r[1].src } : { error: "Couldn't load it" };
           paint();
         });
       }, 250);
@@ -1191,14 +1193,20 @@
     box.__lens = { paint: paint };
     return box.__lens;
   }
+  // a finished upscale and the picture it came from
+  function upPair(t) {
+    if (!t || !t.path || !t.info || t.info.what !== "Upscale") return null;
+    var s0 = byId(t.from); if (!s0 || !s0.path) return null;
+    return { path: t.path, before: s0.path, w: t.w, h: t.h };
+  }
   function peekHTML(n) {
     var t = byId(insOf(n)[0]), th = t && thumbOf(t.path); if (!th) return "";
     var k = n.scale === "max" ? 4 : +(n.scale || 2), out = t.w ? (n.scale === "max" ? "up to the largest size" : Math.round(t.w * k) + " × " + Math.round(t.h * k)) : "";
     return '<div class="up-pv" data-uppv="' + n.id + '"><img src="' + th + '" alt="" draggable="false"></div>' +
-      (out ? '<div class="up-out">' + t.w + " × " + t.h + " → <b>" + out + "</b></div>" : "") + '<div class="up-note">Hover the picture to see it upscaled · hold the mouse down for the old one</div>';
+      (out ? '<div class="up-out">' + t.w + " × " + t.h + " → <b>" + out + "</b></div>" : "") + '<div class="up-note">When it\'s done, hover the new picture to look closer · hold the mouse down for the original</div>';
   }
   function peekPair() { return ""; }
-  window.VSLens = { attach: lensAttach };
+  window.VSLens = { attach: lensAttach, pair: function (id) { return upPair(byId(id)); } };
   window.VSPeek = { pair: peekPair };
   function vDark(hex) { var h = (hex || "#888").replace("#", ""); return (parseInt(h.substr(0, 2), 16) * 0.3 + parseInt(h.substr(2, 2), 16) * 0.59 + parseInt(h.substr(4, 2), 16) * 0.11) < 140; }
   // the main colours of a picture, biggest area first (a quick 4-colour sort of a small copy)
@@ -2209,9 +2217,10 @@
     });
     // the Upscale window's magnifier, joined to each preview as it appears
     root.addEventListener("pointerover", function (e) {
-      var pv = e.target.closest && e.target.closest("[data-uppv]"); if (!pv || pv.__lens) return;
-      var id = pv.getAttribute("data-uppv");
-      lensAttach(pv, function () { var n = nodeById(id), t = n && byId(insOf(n)[0]); return { path: n && n.busy ? null : t && t.path, scale: (n && n.scale) || "2" }; });
+      var tl = e.target.closest && e.target.closest(".b-tile[data-id]"); if (!tl) return;
+      var pic = tl.querySelector(".b-pic"); if (!pic || pic.__lens) return;
+      var id = tl.getAttribute("data-id"), t0 = byId(id); if (!upPair(t0)) return;
+      lensAttach(pic, function () { return upPair(byId(id)) || {}; });
     });
     // Variations: faders (click or drag to a step), the balance dividers, the colour swatches
     root.addEventListener("pointerdown", function (e) {
