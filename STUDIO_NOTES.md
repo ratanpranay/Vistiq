@@ -1,3 +1,14 @@
+## 0.9.33
+- Eraser: erased parts now show at any zoom (a sharp copy of the original showed through).
+- Board: a Focus run shows as a slim line under its tile, then a pulsing dot when done.
+- Focus Upscale starts straight away and stays in Focus; hover preview never clashes with an upscale.
+- Same enhance cost on the board and in Focus.
+- Focus: slim Local / Standard / Pro switch with a Model menu.
+- Colour picker magnifier with the colour code.
+- Zoom 2%–3000%; zoom and drag line follow the pointer.
+- Mac: ⌘ shortcuts shown; board redo (⇧⌘Z).
+- Palette list scrolls; colour picker stays open during a run.
+
 ## 0.9.32
 - Board: tool windows in a selection move and copy along with the pictures.
 - Right-click → Export to: copy the selection to a project, or move it to a new one.
