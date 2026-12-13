@@ -1185,10 +1185,11 @@
       var img = box.querySelector("img"); if (!img) return; var r = img.getBoundingClientRect();
       var u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
       st.inside = u >= 0 && u <= 1 && v >= 0 && v <= 1; st.u = Math.max(0, Math.min(1, u)); st.v = Math.max(0, Math.min(1, v));
+      if (!info().path) { st.inside = false; el.hidden = true; return; }
       paint(); if (st.inside) want();
     });
     box.addEventListener("pointerleave", function () { st.inside = false; st.old = false; paint(); });
-    box.addEventListener("pointerdown", function (e) { if (e.button !== 0 || !st.inside) return; e.preventDefault(); e.stopPropagation(); st.old = true; paint(); }, true);
+    box.addEventListener("pointerdown", function (e) { if (e.button !== 0 || !st.inside || !info().path) return; e.preventDefault(); e.stopPropagation(); st.old = true; paint(); }, true);
     window.addEventListener("pointerup", function () { if (st.old) { st.old = false; paint(); } });
     box.__lens = { paint: paint };
     return box.__lens;
@@ -1199,11 +1200,32 @@
     var s0 = byId(t.from); if (!s0 || !s0.path) return null;
     return { path: t.path, before: s0.path, w: t.w, h: t.h };
   }
+  // Dec 2026: double-click a finished upscale: a big look with the glass (hover = upscaled, hold = original),
+  // Esc to close, Export from the bar below
+  function upView(t) {
+    var pr = upPair(t); if (!pr) return;
+    var ov = document.createElement("div"); ov.className = "up-view";
+    ov.innerHTML = '<div class="uv-pic"><img src="' + (thumbOf(t.path) || "") + '" alt="" draggable="false"></div>' +
+      '<div class="uv-bar"><span>' + esc(t.name || "") + (t.w ? " · " + t.w + " × " + t.h : "") + '</span><span class="uv-hint">Hover to look closer · hold for the original · Esc to close</span>' +
+      '<button type="button" data-uv="focus">Open in Focus</button><button type="button" class="pri" data-uv="export">Export</button><button type="button" class="x" data-uv="close" title="Close (Esc)">×</button></div>';
+    document.body.appendChild(ov);
+    var full = VS().api() && VS().api().studio_region;
+    if (full) VS().api().studio_region(t.path, 0, 0, 1, 1, 2400).then(function (g) { var im = ov.querySelector(".uv-pic img"); if (g && im) im.src = g.src; });
+    lensAttach(ov.querySelector(".uv-pic"), function () { return upPair(byId(t.id)) || {}; });
+    function close() { ov.remove(); document.removeEventListener("keydown", key, true); }
+    function key(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }
+    document.addEventListener("keydown", key, true);
+    ov.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-uv]"); if (!b) { if (e.target === ov) close(); return; }
+      var a = b.getAttribute("data-uv");
+      if (a === "close") close(); else if (a === "export") download([t]); else if (a === "focus") { close(); open(t); }
+    });
+  }
   function peekHTML(n) {
     var t = byId(insOf(n)[0]), th = t && thumbOf(t.path); if (!th) return "";
     var k = n.scale === "max" ? 4 : +(n.scale || 2), out = t.w ? (n.scale === "max" ? "up to the largest size" : Math.round(t.w * k) + " × " + Math.round(t.h * k)) : "";
     return '<div class="up-pv" data-uppv="' + n.id + '"><img src="' + th + '" alt="" draggable="false"></div>' +
-      (out ? '<div class="up-out">' + t.w + " × " + t.h + " → <b>" + out + "</b></div>" : "") + '<div class="up-note">When it\'s done, hover the new picture to look closer · hold the mouse down for the original</div>';
+      (out ? '<div class="up-out">' + t.w + " × " + t.h + " → <b>" + out + "</b></div>" : "") + '<div class="up-note">When it\'s done, double-click the new picture to compare it with the original</div>';
   }
   function peekPair() { return ""; }
   window.VSLens = { attach: lensAttach, pair: function (id) { return upPair(byId(id)); } };
@@ -2216,12 +2238,7 @@
       snap(); k.f = d.sec / dur; d.n.kf.sort(function (x, y) { return x.f - y.f; }); kfSync(d.n); save(); renderNodes();
     });
     // the Upscale window's magnifier, joined to each preview as it appears
-    root.addEventListener("pointerover", function (e) {
-      var tl = e.target.closest && e.target.closest(".b-tile[data-id]"); if (!tl) return;
-      var pic = tl.querySelector(".b-pic"); if (!pic || pic.__lens) return;
-      var id = tl.getAttribute("data-id"), t0 = byId(id); if (!upPair(t0)) return;
-      lensAttach(pic, function () { return upPair(byId(id)) || {}; });
-    });
+
     // Variations: faders (click or drag to a step), the balance dividers, the colour swatches
     root.addEventListener("pointerdown", function (e) {
       var tr = e.target.closest && e.target.closest("[data-vtr]"), dv = e.target.closest && e.target.closest("[data-vcdiv]");
@@ -2504,7 +2521,7 @@
     cv.addEventListener("dblclick", function (e) {
       // The canvas holds the pointer while dragging, so find the tile under it.
       var hit = document.elementFromPoint(e.clientX, e.clientY), el = hit && hit.closest(".b-tile");
-      if (el) { var ot = byId(el.getAttribute("data-id")); if (ot && ot.path && missing[ot.path]) { VS().toast("That file is missing: Find it, or Remove the picture"); return; } open(ot); }
+      if (el) { var ot = byId(el.getAttribute("data-id")); if (ot && ot.path && missing[ot.path]) { VS().toast("That file is missing: Find it, or Remove the picture"); return; } if (upPair(ot)) { upView(ot); return; } open(ot); }
     });
     cv.addEventListener("contextmenu", function (e) {
       e.preventDefault();

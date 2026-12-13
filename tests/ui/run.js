@@ -534,9 +534,9 @@ const frame = (n, name) => ({ path: "live://photoshop/" + n, name: name || "flat
     await p.waitForTimeout(150);
     { const ut = await p.evaluate(() => window.VSBoard._state().tiles.find((t) => t.path === "C:/o/g2_x4.png").id);
       await p.dblclick('.b-tile[data-id="' + ut + '"] .b-h'); await p.waitForTimeout(250);
-      check("double-clicking an upscaled picture opens the before / after with the magnifier", await p.evaluate(() => document.body.getAttribute("data-page") === "upscale" && window.VUpscale.current().id === "u1" && !document.getElementById("compare").hidden), await p.evaluate(() => document.body.getAttribute("data-page")));
+      check("double-clicking an upscaled picture opens the big look with the glass and Export, staying on the board", await p.evaluate(() => document.body.getAttribute("data-page") === "board" && !!document.querySelector(".up-view") && /Export/.test(document.querySelector(".up-view").textContent)), await p.evaluate(() => document.body.getAttribute("data-page")));
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-      check("Esc goes on to Create with that picture", await p.evaluate(() => document.body.getAttribute("data-page")) === "create", await p.evaluate(() => document.body.getAttribute("data-page")));
+      check("Esc closes it", await p.evaluate(() => !document.querySelector(".up-view") && document.body.getAttribute("data-page") === "board"), "");
       await p.evaluate(() => window.VS.go("board")); await p.waitForTimeout(200); }
     check("the upscaled picture lands at the end of the Upscale window", await p.evaluate(() => window.VSBoard._state().tiles.some((t) => t.path === "C:/o/g2_x4.png" && t.via)), "");
     check("the selected window's line is dark, the others grey", await p.evaluate(() => document.querySelectorAll("#b-links path.dk").length >= 1 && document.querySelectorAll("#b-links path.gr").length >= 1), "");

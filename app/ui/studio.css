@@ -2418,3 +2418,12 @@ div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:
 .bg-up .sharp img{max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important}
 .bg-up{container-type:inline-size}
 .bg-up .sharp img{width:100cqw!important;height:100%!important;object-fit:cover}
+.up-view{position:fixed;inset:0;z-index:900;background:rgba(14,15,22,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px}
+.up-view .uv-pic{position:relative;max-width:92vw;max-height:calc(100vh - 140px);display:flex}
+.up-view .uv-pic img{max-width:92vw;max-height:calc(100vh - 140px);object-fit:contain;border-radius:10px;display:block;cursor:none}
+.up-view .uv-pic .up-glass{width:256px;height:256px}
+.up-view .uv-bar{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:8px 10px 8px 14px;font-size:13px;color:#14161f;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.up-view .uv-hint{color:#8a90a2;margin-right:8px}
+.up-view .uv-bar button{border:0;border-radius:8px;padding:7px 14px;background:#eeeef4;font:inherit;cursor:pointer}
+.up-view .uv-bar button.pri{background:#6b5cff;color:#fff}
+.up-view .uv-bar button.x{background:transparent;font-size:18px;padding:4px 8px}
