@@ -278,7 +278,7 @@
       ["City street", "on a city street at [dusk]", KEEP_LOOK],
       ["Plain white", "plain white background, product-shot style", KEEP_LOOK]
     ]],
-    ["view", "Camera & view", "Turns the camera. For several angles at once, use 3D views.", [
+    ["view", "Camera & view", "Turns the camera. For several angles at once, use New View.", [
       ["Three-quarter", "three-quarter view from the front", { materials: true, camera: false }],
       ["Side / profile", "straight side view", { materials: true, camera: false }],
       ["Top-down", "top-down view from above", { materials: true, camera: false }],
@@ -2121,6 +2121,7 @@
     else meta = "The first run loads the models, so it takes a little longer";
     var upM = id === "c" && (document.querySelector("#p-create .s-rail") || { getAttribute: function () { return ""; } }).getAttribute("data-mode") === "upscale";
     if (eng && ready) meta = upM ? "Enhance at 2K first · " + onlineCost(eng, 1, "2k", S.imodel || "").replace(/^[^·]*· /, "") + " · then the free upscaler" : onlineCost(eng, p.vars, p.res, S.imodel || "");
+    if (id === "c" && !p.upBusy && window.VSFocusM3Line && (document.querySelector("#p-create .s-rail") || { getAttribute: function () { return ""; } }).getAttribute("data-mode") === "make3d") meta = window.VSFocusM3Line();
     if (id === "c" && p.upBusy && p.note) meta = p.note;
     $(id + "-meta").textContent = meta;
     $(id + "-err").hidden = !p.error; $(id + "-err").textContent = p.error;
@@ -2853,7 +2854,7 @@
       '<button type="button" class="s-tier' + (e === "qwenedit" ? " on" : "") + '" data-su="engine" data-e="qwenedit"' + (st.qwenedit ? "" : " disabled") + '><b>Qwen Image Edit 2511</b><small>' +
       (st.qwenedit ? "Understands context: new views, scene changes" : "Not downloaded yet") + "</small></button>" +
       '<button type="button" class="s-tier' + (e === "qwen21" ? " on" : "") + '" data-su="engine" data-e="qwen21"' + (st.qwen21 ? "" : " disabled") + '><b>Qwen-Image 2.1 <em class="s-opt">new</em></b><small>' +
-      (st.qwen21 ? "Renders that stay on your sketch. 3D views use 2511" : "Not downloaded yet") + "</small></button></div>" +
+      (st.qwen21 ? "Renders that stay on your sketch. New View uses 2511" : "Not downloaded yet") + "</small></button></div>" +
       (st.qwen21 ? "" : '<div class="s-row"><div class="n"><b>Qwen-Image 2.1</b><small>Newer Qwen with a Consistency LoRA and a sketch ControlNet: the render keeps your sketch\'s lines, proportions and frame.</small></div><span class="s-pill">22 GB</span>' +
         '<button type="button" class="s-btn p" data-su="get-qwen21"' + (running ? " disabled" : "") + ">Download</button></div>") +
       (st.qwenedit ? "" : '<div class="s-row"><div class="n"><b>Qwen Image Edit 2511</b><small>Reads the picture itself, so it understands what a sketch shows and what a change means. About a minute a picture.</small></div><span class="s-pill">31 GB</span>' +
@@ -2865,8 +2866,8 @@
       (st.fibo ? '<div class="s-row"><div class="n"><b>Fibo 2.0 <em class="s-opt">testing</em></b><small>Ready. Used for design requests (imagine, inspired by, redesign, variations).</small></div></div>' :
         '<div class="s-row"><div class="n"><b>Fibo 2.0 <em class="s-opt">testing</em></b><small>Bria\'s 8B model: imagines new designs from short requests. Non-commercial licence.</small></div><span class="s-pill">13 GB</span>' +
         '<button type="button" class="s-btn p" data-su="get-fibo"' + (running ? " disabled" : "") + ">Download</button></div>") +
-      (!st.qwenedit ? "" : st.angles ? '<div class="s-row"><div class="n"><b>Camera angles</b><small>Helps 3D views turn to the view you chose. Ready.</small></div></div>' :
-        '<div class="s-row"><div class="n"><b>Camera angles</b><small>Helps 3D views turn to the view you chose (outside views).</small></div><span class="s-pill">0.3 GB</span>' +
+      (!st.qwenedit ? "" : st.angles ? '<div class="s-row"><div class="n"><b>Camera angles</b><small>Helps New View turn to the view you chose. Ready.</small></div></div>' :
+        '<div class="s-row"><div class="n"><b>Camera angles</b><small>Helps New View turn to the view you chose (outside views).</small></div><span class="s-pill">0.3 GB</span>' +
         '<button type="button" class="s-btn p" data-su="get-qwenedit"' + (running ? " disabled" : "") + ">Download</button></div>");
   }
   function fileRows(files) {
@@ -3209,7 +3210,7 @@
       (st.mac ? '<div class="s-sec">This Mac</div><p class="s-hint">' + esc(st.mac.chip) + " · " + st.mac.ram + " GB memory · creates at up to " + st.mac.work_side + " px, upscales up to " + st.mac.max_side + " px" +
         (st.mac.can_generate ? "" : " · image generation needs 16 GB or more") + '</p><div class="s-list">' + fileRows(st.files) + selectRow + "</div>" + extras(macModelRows(st, running) + smartRow(st, running, true) + helperRow) : "") +
       // shown even without FLUX 3: a PC can run on Qwen Image Edit alone (Nov 2026, new office PC)
-      (st.mac ? "" : '<div class="s-sec">Image model</div><p class="s-hint">Qwen Image Edit makes Create, Instant render and 3D views. FLUX 3 is optional.</p>' + engineChoice(st, running)) +
+      (st.mac ? "" : '<div class="s-sec">Image model</div><p class="s-hint">Qwen Image Edit makes Create, Instant render and New View. FLUX 3 is optional.</p>' + engineChoice(st, running)) +
       (st.mac ? "" : '<div class="s-sec">Quality</div><div class="s-tiers">' + ["best", "good"].map(function (k) {
         var tt = st.chosen || st.tier;
         return '<button type="button" class="s-tier' + (tt === k ? " on" : "") + '" data-su="tier" data-t="' + k + '"' + (running ? " disabled" : "") + "><b>" + TIER_TEXT[k][0] +

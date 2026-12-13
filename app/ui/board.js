@@ -59,7 +59,7 @@
       '<div class="b-bar"><button type="button" class="b-plus" data-b="plus" title="Add: blank canvas, image, paste, phone">' +
       '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span class="b-sep"></span>' +
       '<button type="button" data-b="fit">Fit</button><span class="b-zoom" id="b-zoom">80%</span></div>' +
-      '<div class="b-hint" id="b-hint">Click + for a blank canvas, an image or your phone · paste with Ctrl V or drop images here. Double-click a tile to work on it, or drag its + out for Refine, Relight, Variations, 3D views and Upscale. Drag to select · hold Space or the middle button to pan.</div>' +
+      '<div class="b-hint" id="b-hint">Click + for a blank canvas, an image or your phone · paste with Ctrl V or drop images here. Double-click a tile to work on it, or drag its + out for Refine, Relight, Variations, New View, Make 3D and Upscale. Drag to select · hold Space or the middle button to pan.</div>' +
       '<div class="b-menu" id="b-menu" hidden></div><div class="b-group" id="b-group" hidden></div>' +
       '<div class="b-marq" id="b-marq" hidden></div><div class="b-acts" id="b-acts" hidden></div>';
     world = root.querySelector("#b-world"); svgEl = root.querySelector("#b-links"); menu = root.querySelector("#b-menu");
@@ -232,7 +232,7 @@
     if (stk.length) pic = pic.replace('<img ', '<span class="b-stc">⧉ ' + (stk.length + 1) + "</span><img ");
     return '<div class="b-tile' + sel + (t.star ? " star" : "") + (stk.length ? " stack" : "") + '" data-id="' + t.id + '" style="left:' + t.x + "px;top:" + t.y + "px;width:" + tileW(t) + 'px">' +
       '<div class="b-h"><span>' + esc(stk.length ? (t.info && t.info.what ? t.info.what : VS().short(t.name || "")) + " · " + (stk.length + 1) + " pictures" : VS().short(t.name || "")) + "</span>" + (ic || "<small>" + (t.video ? "video" : "") + "</small>") + "</div>" + pic + (t._l3 || "") + (t.video ? '<span class="b-play" title="Double-click to play">▶</span>' : "") + miss + badge + inf +
-      (t.path && !t.video ? '<button type="button" class="b-port" data-port="' + t.id + '" title="Drag out for Refine, Relight, Variations, 3D views, Upscale"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>' : "") + "</div>";
+      (t.path && !t.video ? '<button type="button" class="b-port" data-port="' + t.id + '" title="Drag out for Refine, Relight, Variations, New View, Make 3D, Upscale"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>' : "") + "</div>";
   }
 
   function linksSVG() {
@@ -660,11 +660,11 @@
   // tile, joined to it by a line, with only that tool's settings. Results land at the end of the line,
   // each with its own +, so the steps chain: photo → Refine → a result → 3D views.
   var NODE_W = 250;
-  function nodeW(n) { return n && (n.kind === "animate" || n.kind === "variations") ? 300 : NODE_W; }     // Dec 2026 (11th): the timeline needs room
+  function nodeW(n) { return n && (n.kind === "animate" || n.kind === "variations" || n.kind === "make3d") ? 300 : NODE_W; }     // Dec 2026 (11th): the timeline needs room
   var TOOLS = [
     ["refine", "✎", "Refine", "words · more pictures", "change"], ["relight", "☀", "Relight", "", "change"],
     ["variations", "✦", "Variations", "new designs", "change"],
-    ["3d", "⬡", "3D view", "", "make"], ["animate", "▶", "Animate", "video", "make"], ["upscale", "↑", "Upscale", "", "make"],
+    ["3d", "⬡", "New View", "", "make"], ["make3d", "◆", "Make 3D", "a 3D model", "make"], ["animate", "▶", "Animate", "video", "make"], ["upscale", "↑", "Upscale", "", "make"],
     ["ps", "Ps", "Send to Photoshop", "", "do"], ["open", "⤢", "Open in Create", "", "do"]
   ];
   // Studio words these into interior or exterior lighting, a different light direction for each variation.
@@ -1153,6 +1153,94 @@
   }
   // the same panel inside Focus view (shell.js): one state object, its own handlers
   window.VSLights = LIGHTS;     // Focus view's Relight uses the same presets (Dec 2026, 12th)
+  // ---- Make 3D (Dec 2026, 13th): pictures round a ring (Front · Right · Back · Left), what it's for, Fine-tune ----
+  var M3V = [["front", "Front", 50, 22], ["right", "Right", 84, 50], ["back", "Back", 50, 80], ["left", "Left", 16, 50]];
+  var M3G = [["quick", "◎", "Quick look", "check the shape fast"], ["present", "✦", "Presentation Mode", "textured, to show and render"],
+             ["edit", "✎", "Edit", "clean quads for Blender"], ["print", "⬡", "Print / CAD", "dense shape, no texture"]];
+  var M3GO = { quick: ["light", "tri", "none"], present: ["balanced", "tri", "2k"], edit: ["balanced", "quad", "2k"], print: ["fine", "tri", "none"] };
+  var M3F = { light: "10k", balanced: "50k", fine: "200k" };
+  function m3Views(st, front) { var v = {}; M3V.forEach(function (k) { var x = (st.views || {})[k[0]]; if (x && x.path) v[k[0]] = x; }); if (!v.front && front && front.path && !(st.views && st.views.front === null)) v.front = front; return v; }
+  function m3Choice(st) { var g = M3GO[st.goal || "present"], f = st.fine || {}; return [f.detail || g[0], f.surface || g[1], f.texture || g[2]]; }
+  function m3Eng(st, n) { return st.eng || (n > 1 ? "pro" : "standard"); }
+  function m3Price(st, n) {
+    var e = m3Eng(st, n), c = m3Choice(st);
+    var usd = e === "pro" ? 0.5 : ({ none: 0.2, "2k": 0.3, "4k": 0.4 }[c[2]] + (c[0] === "fine" ? 0.2 : 0) + (c[1] === "quad" ? 0.05 : 0));
+    return { usd: Math.round(usd * 100) / 100, cr: Math.round(usd / 0.0336 * 10) / 10, eng: e };
+  }
+  function m3Line(st, n) {
+    var p = m3Price(st, n), c = m3Choice(st), g = (M3G.filter(function (x) { return x[0] === (st.goal || "present"); })[0] || M3G[1])[2];
+    return (p.eng === "pro" ? "Pro · Meshy 6" : "Standard · Tripo 3D") + " · " + g + ": " + M3F[c[0]] + " faces" + (c[1] === "quad" ? ", quads" : "") + (c[2] === "none" ? ", no texture" : ", " + c[2].toUpperCase() + " texture") +
+      " · " + p.cr + " credits · about $" + p.usd.toFixed(2);
+  }
+  function m3HTML(st, o) {
+    o = o || {}; var v = m3Views(st, o.front), n = Object.keys(v).length, e = m3Eng(st, n), c = m3Choice(st), pr = m3Price(st, n);
+    var h = '<div class="m3"><div class="m3-ring"><i class="m3-o"></i><span class="m3-c">◆</span>';
+    M3V.forEach(function (k) {
+      var x = v[k[0]], pos = 'style="left:' + k[2] + "%;top:" + k[3] + '%' + (x ? ";background-image:url(" + (x.preview || thumbOf(x.path) || "") + ")" : "") + '"';
+      h += x ? '<button type="button" class="m3-v f' + (st.menu === k[0] ? " on" : "") + '" data-m3v="' + k[0] + '" ' + pos + '><span class="m3-x" data-m3x="' + k[0] + '">×</span><b>' + k[1] + "</b></button>"
+             : '<button type="button" class="m3-v' + (st.menu === k[0] ? " on" : "") + '" data-m3v="' + k[0] + '" ' + pos + '>+<small>' + k[1] + "</small></button>";
+    });
+    if (st.menu) h += '<div class="m3-menu">' + (o.board ? '<button type="button" data-m3s="board">▦ Pick a tile on the board</button>' : o.cur ? '<button type="button" data-m3s="cur">▦ This picture</button>' : "") +
+      '<button type="button" data-m3s="file">＋ From computer…</button><button type="button" data-m3s="paste">⧉ Paste (' + (/Mac/i.test(navigator.platform || "") ? "⌘" : "Ctrl ") + 'V)</button></div>';
+    h += '</div><div class="m3-eng"><button type="button" class="m3-badge" data-m3e>' + (e === "pro" ? "Pro" : "Standard") + " <small>· " + n + (n === 1 ? " view" : " views") + "</small> " + (st.engOpen ? "▴" : "▾") + "</button>" +
+      '<span class="m3-tip">' + (n > 1 ? "drop a picture on its side" : "add views for a truer shape") + "</span>";
+    if (st.engOpen) h += '<div class="m3-emenu"><button type="button" data-m3eng="standard"' + (e === "standard" ? ' class="on"' : "") + '><b>' + (e === "standard" ? "✓ " : "") + "Standard</b><em>" + m3Price(Object.assign({}, st, { eng: "standard" }), n).cr + ' cr</em><small>Tripo 3D · one picture, quick</small></button>' +
+      '<button type="button" data-m3eng="pro"' + (e === "pro" ? ' class="on"' : "") + '><b>' + (e === "pro" ? "✓ " : "") + "Pro</b><em>" + m3Price(Object.assign({}, st, { eng: "pro" }), n).cr + " cr</em><small>Meshy 6 · 1–4 views, truest shape</small></button></div>";
+    h += '</div><div class="bn-lab">What is it for?</div><div class="m3-goals">' + M3G.map(function (g) {
+      return '<button type="button" class="m3-g' + ((st.goal || "present") === g[0] ? " on" : "") + '" data-m3g="' + g[0] + '"><i>' + g[1] + "</i><b>" + g[2] + "</b><small>" + g[3] + "</small></button>"; }).join("") + "</div>";
+    h += '<button type="button" class="m3-more" data-m3f><span>Fine-tune</span><span>' + (st.fopen ? "▴" : "▾") + "</span></button>";
+    if (st.fopen) {
+      var pills = function (key, opts, cur) { return '<span class="m3-p">' + opts.map(function (x) { return '<button type="button" data-m3k="' + key + ":" + x[0] + '"' + (cur === x[0] ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</span>"; };
+      h += '<div class="m3-fine"><div><span>Detail</span>' + pills("detail", [["light", "Light"], ["balanced", "Balanced"], ["fine", "Fine"]], c[0]) + "</div>" +
+        '<div><span>Surface</span>' + pills("surface", [["tri", "Triangles"], ["quad", "Quads"]], c[1]) + "</div>" +
+        '<div><span>Texture</span>' + pills("texture", [["none", "None"], ["2k", "2K"], ["4k", "4K"]], c[2]) + "</div></div>";
+    }
+    return h + "</div>";
+  }
+  // one set of clicks for the board window and Focus view; set(view, info) puts a picture in a place
+  function m3Click(b, st, ctx) {
+    var g = function (a) { return b.getAttribute(a); };
+    if (b.hasAttribute("data-m3x")) { st.views = st.views || {}; st.views[g("data-m3x")] = null; st.menu = null; }
+    else if (b.hasAttribute("data-m3v")) { var k = g("data-m3v"); st.menu = st.menu === k ? null : k; st.engOpen = false; }
+    else if (b.hasAttribute("data-m3s")) {
+      var where = st.menu, how = g("data-m3s"), put = function (info) { if (info && info.path) { st.views = st.views || {}; st.views[where] = { path: info.path, preview: info.preview || "", name: info.name || "" }; } ctx.redraw(); };
+      st.menu = null;
+      if (how === "board") ctx.pick(where);
+      else if (how === "cur") put(ctx.cur && ctx.cur());
+      else if (how === "file") (VS().api() || {}).studio_pick().then(put);
+      else if (how === "paste") (VS().api() || {}).studio_paste().then(function (r) { if (!r || !r.path) VS().toast("Nothing to paste: copy a picture first"); put(r); });
+    }
+    else if (b.hasAttribute("data-m3e")) { st.engOpen = !st.engOpen; st.menu = null; }
+    else if (b.hasAttribute("data-m3eng")) { st.eng = g("data-m3eng"); st.engOpen = false; }
+    else if (b.hasAttribute("data-m3g")) { st.goal = g("data-m3g"); st.fine = {}; }
+    else if (b.hasAttribute("data-m3f")) st.fopen = !st.fopen;
+    else if (b.hasAttribute("data-m3k")) { var kv = g("data-m3k").split(":"); st.fine = Object.assign({}, st.fine || {}); st.fine[kv[0]] = kv[1]; }
+    else return false;
+    return true;
+  }
+  // start one: views as paths, the model lands through cb(event)
+  var M3CB = {}, PICK3 = null;
+  // "Pick a tile on the board": the next picture clicked goes into that place
+  document.addEventListener("pointerdown", function (e) {
+    if (!PICK3 || !root || !root.contains(e.target)) return;
+    var el = e.target.closest && e.target.closest(".b-tile[data-id]");
+    if (!el) { if (!e.target.closest(".b-node")) PICK3 = null; return; }
+    var t = byId(el.getAttribute("data-id")), n = nodeById(PICK3.nid);
+    if (t && t.path && n) { n.m3 = n.m3 || {}; n.m3.views = n.m3.views || {}; n.m3.views[PICK3.view] = { path: t.path, preview: thumbs[t.path] || "", name: t.name }; save(); renderNodes(); }
+    PICK3 = null; e.stopPropagation(); e.preventDefault();
+  }, true);
+  function m3Start(st, front, cb) {
+    var v = m3Views(st, front), views = {}; Object.keys(v).forEach(function (k) { views[k] = v[k].path; });
+    if (!Object.keys(views).length) { VS().toast("Add a picture first"); return false; }
+    var oo = VS().S.status && VS().S.status.online;
+    if (!oo || !oo.has_mu) { VS().toast("Make 3D needs a MuAPI key: add it in Settings"); return false; }
+    var id = "m3" + Date.now(); M3CB[id] = cb; hook();
+    call("studio_make3d", { id: id, views: views, goal: st.goal || "present", fine: st.fine || {}, engine: st.eng || "" }).then(function (r) {
+      if (r && r.error) { delete M3CB[id]; cb({ state: "error", error: r.error }); }
+    });
+    return id;
+  }
+  window.VSMake3D = { html: m3HTML, click: m3Click, line: m3Line, start: m3Start, views: m3Views, cb: M3CB };
   window.VSVary = { click: varyClick, load: vcusLoad, html: varyHTML, texts: varyTexts, colours: vColoursOf, splits: VSPLITS, cols: vCols, split: vSplit };
   // Upscale's magnifier (Dec 2026, 12th): over the picture the cursor is a round glass showing that spot upscaled
   // (made with the Local upscaler, free; until it's ready the glass shows the picture enlarged); hold the mouse
@@ -1461,12 +1549,14 @@
       label = "3D View (beta)";
     } else if (n.kind === "animate") {
       body = animHTML(n); label = "Animate";
+    } else if (n.kind === "make3d") {
+      n.m3 = n.m3 || {}; body = m3HTML(n.m3, { front: byId(insOf(n)[0]), board: true }); label = "Make 3D model";
     } else if (n.kind === "upscale") {
       body = '<div class="bn-row"><span>Size</span>' + seg("nu", UPS, n.scale) + "</div>" + peekHTML(n);
       label = "Upscale";
     }
     var oo = VS().S.status && VS().S.status.online;
-    if (oo && oo.on && n.kind !== "animate") {
+    if (oo && oo.on && n.kind !== "animate" && n.kind !== "make3d") {
       // the engine as three tiles (Nov 2026: was a plain dropdown)
       var en = nodeEngine(n), up = n.kind === "upscale", k = up ? 1 : (n.vars || 1);
       var opts = [];
@@ -1490,7 +1580,7 @@
         return '<button type="button" data-neng="' + o[0] + '"' + (en === o[0] ? ' class="on"' : "") + "><b>" + o[1] + "</b><small>" + o[2] + "</small></button>";
       }).join("") + "</div></div>";
     }
-    var nr = n.kind !== "upscale" ? runsOf(n) : [], nrun = nr.filter(function (r) { return r.state === "run"; }).length;
+    var nr = n.kind !== "upscale" && n.kind !== "make3d" ? runsOf(n) : [], nrun = nr.filter(function (r) { return r.state === "run"; }).length;
     var st = n.kind !== "upscale" && nr.length ? '<div class="bn-prog"><i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i></div><div class="bn-est">' +
         (nrun ? nrun + (nrun > 1 ? " runs" : " run") + " making" : "") + (nrun && n.waiting ? " · " : "") + (n.waiting ? n.waiting + " waiting for Local" : "") + "</div>" :
       n.busy ? '<div class="bn-prog"><i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i></div><div class="bn-est">' + esc(n.status || "Working") + "</div>" :
@@ -1514,6 +1604,7 @@
     return oo.engines[e] ? e : "";
   }
   function nodeEta(n) {
+    if (n.kind === "make3d") { var v3 = m3Views(n.m3 || {}, byId(insOf(n)[0])); return m3Line(n.m3 || {}, Object.keys(v3).length); }
     if (n.kind === "upscale") return nodeEngine(n) ? VS().onlineCost(nodeEngine(n), 1, "2k") + " · sharper textures, stitching and light, then upscaled here for free" : "";
     if (nodeEngine(n)) return VS().onlineCost(nodeEngine(n), n.vars || 1, VS().S.create.res, n.imodel);
     var t = VS().S.status && VS().S.status.times, k = n.vars || 1;
@@ -1578,7 +1669,7 @@
     if (!box) { box = document.createElement("div"); box.id = "b-nodes"; world.appendChild(box); }
     var ids = {};
     nodes().forEach(function (n) {
-      if (n.kind !== "upscale") {
+      if (n.kind !== "upscale" && n.kind !== "make3d") {
         var rs = runsOf(n), run1 = rs.filter(function (r) { return r.state === "run"; })[0];
         n.busy = !!run1; n.waiting = rs.filter(function (r) { return r.state === "wait"; }).length; n.queued = 0;
         n.frac = run1 ? run1.frac : 0; n.status = run1 ? (run1.status || "Starting") : "";
@@ -1685,6 +1776,7 @@
     };
   }
   function nodeEvent(kind, data) {
+    if (kind === "make3d" && data && M3CB[data.id]) { var cb = M3CB[data.id]; if (data.state !== "running") delete M3CB[data.id]; cb(data); return; }
     if ((kind === "studio-job" || kind === "studio-result") && runEvent(kind, data)) return;
     if (kind === "studio-result" && runNode && data && data.result) {
       var p = VS().S.create;
@@ -1891,6 +1983,24 @@
     return true;
   }
   function nodeRun(n0, qs) {
+    if (n0.kind === "make3d") {
+      if (n0.busy) { VS().toast("Already making it"); return; }
+      var src3 = byId(insOf(n0)[0]);
+      var id3 = m3Start(n0.m3 || {}, src3, function (d) {
+        var n = nodeById(n0.id); if (!n) return;
+        if (d.state === "running") { n.frac = d.frac || 0; n.status = d.stage || "Making the 3D model"; renderNodes(); return; }
+        n.busy = false; n.frac = 0; n.status = "";
+        if (d.state === "error") { n.err = d.error || "Couldn't make it"; renderNodes(); VS().toast(n.err); return; }
+        n.err = "";
+        var im = Object.assign({}, d.image); im.meta = null;
+        nodeResult(n, im, null);
+        var t3 = B.tiles.filter(function (k) { return k.path === im.path; })[0];
+        if (t3) { t3.model = d.model; t3.info = { what: "Make 3D", eng: d.engine || "standard", text: (m3Line(n.m3 || {}, 1).split(" · ")[2] || "") }; save(); render(); }
+        VS().toast("3D model ready · double-click to open it");
+      });
+      if (id3) { n0.busy = true; n0.err = ""; n0.frac = 0.02; n0.status = "Starting"; renderNodes(); }
+      return;
+    }
     if (n0.kind !== "upscale") { wordsRun(n0); return; }
     var V = VS(), S = V.S, p = S.create, t = byId(n0.from);
     var n = n0, R = qs || runSet(n0);
@@ -1978,9 +2088,10 @@
   function showMenu(t, x, y) {
     var V = VS(), isLive = t.kind === "live", ps = V.S.psOn;
     var items = [["open", "Open in Focus view"]];
-    if (!isLive) items.push(["refine", "Refine…"], ["relight", "Relight…"], ["variations", "Variations…"], ["3d", "3D views…"], ["upscale", "Upscale…"]);
+    if (!isLive) items.push(["refine", "Refine…"], ["relight", "Relight…"], ["variations", "Variations…"], ["3d", "New View…"], ["make3d", "Make 3D…"], ["upscale", "Upscale…"]);
     if (!isLive && ps) items.push(["ps", "Send to Photoshop"]);
     if (!isLive && stackOf(t).length) items.push(["unstack", "Unstack"]);
+    if (t.model) items.push(["m3:glb", "Export 3D · GLB"], ["m3:fbx", "Export 3D · FBX"], ["m3:obj", "Export 3D · OBJ"], ["m3:iges", "Export 3D · IGES (mesh)"]);
     if (!isLive) items.push(["star", t.star ? "Unstar" : "Star"], ["dl", "Download"]);
     if (!isLive) items.push(["ref", "Use as reference"], ["folder", "Show in folder"], ["export", "Save a copy…"], ["-"],
                             ["copy", "Copy<k>Ctrl C</k>"], ["move", "Move to project…"], ["cover", "Use as project cover"], ["-"], ["remove", "Remove from board"]);
@@ -2009,7 +2120,8 @@
     menu.hidden = true;
     if (a === "open") open(t);
     // The tools open as a small window next to the tile (as when dragging its + out).
-    else if (a === "refine" || a === "relight" || a === "variations" || a === "upscale" || a === "3d") nodeOpen(a, t);
+    else if (/^m3:/.test(a) && t.model) call("studio_make3d_export", t.model, a.slice(3)).then(function (r) { if (r && r.error) VS().toast(r.error); else if (r) VS().toast("Saved " + r.path.split(/[\\/]/).pop()); });
+    else if (a === "refine" || a === "relight" || a === "variations" || a === "upscale" || a === "3d" || a === "make3d") nodeOpen(a, t);
     else if (a === "ps") V.sendPS(t.path);
     else if (a === "ref") call("studio_image", t.path).then(function (info) { if (info) { V.addRef(info); V.go("create"); } });
     else if (a === "folder") { var x = api(); if (x && x.reveal) x.reveal(t.path); }
@@ -2036,7 +2148,7 @@
   function infoOf0(meta, r) {
     if (r) return { what: (toolOf(r.n.kind) || ["", "", r.n.kind])[2] + (r.n.kind === "relight" && r.m.light ? " · " + ((LIGHTS.filter(function (l) { return l[0] === r.m.light; })[0] || [])[1] || "") : ""), eng: r.eng || "local", text: r.n.kind === "3d" ? (r.m.view || "front-left").replace("-", " ") + " view" : r.n.kind === "variations" ? ((r.m.vm || "form") === "colour" ? "Colour · " : "Form · ") + varyLine(r.m) : (r.m.text || "").trim() };
     if (!meta) return null;
-    var what = meta.kind === "upscale" ? "Upscale" : meta.view ? "3D view" : meta.instant ? "Instant render" : meta.painted ? "Edit of an area" : "Create";
+    var what = meta.kind === "upscale" ? "Upscale" : meta.kind === "make3d" ? "Make 3D" : meta.view ? "New View" : meta.instant ? "Instant render" : meta.painted ? "Edit of an area" : "Create";
     return { what: what, eng: meta.engine || "local", text: meta.view ? "" : (meta.text || "") };
   }
   function copyTiles(list) {
@@ -2515,6 +2627,8 @@
           if (n.kind === "animate") { animRun(n); return; }
           nodeRun(n);
         }
+        else if (n.kind === "make3d" && m3Click(nb, n.m3 = n.m3 || {}, { redraw: function () { save(); renderNodes(); },
+          pick: function (view) { PICK3 = { nid: n.id, view: view }; VS().toast("Click a picture on the board for " + view.charAt(0).toUpperCase() + view.slice(1)); } })) { save(); }
         else if (varyClick(nb, n)) { /* Variations: pairs, palettes, the person's own ones */ }
         else if (nb.hasAttribute("data-vm")) n.vm = nb.getAttribute("data-vm");
         else if (nb.hasAttribute("data-vcfin")) n.cfin = nb.getAttribute("data-vcfin");

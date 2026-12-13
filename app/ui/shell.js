@@ -253,7 +253,12 @@
 
   // AI tab: split button (▾ drops DOWN), modes switch the panel in place, icon row under the words.
   // Dec 2026 (12th): the same tools as the board's windows (Animate stays on the board)
-  var MODES = [["refine", "Refine"], ["relight", "Relight"], ["vary", "Variations"], ["3d", "3D view"], ["upscale", "Upscale"]];
+  var MODES = [["refine", "Refine"], ["relight", "Relight"], ["vary", "Variations"], ["3d", "New View"], ["make3d", "Make 3D"], ["upscale", "Upscale"]];
+  // Dec 2026 (13th): Make 3D in Focus view: the board's panel, its own state
+  var m3st = (function () { try { return JSON.parse(localStorage.getItem("vs.m3") || "null") || {}; } catch (x) { return {}; } })();
+  function m3keep() { try { var c = Object.assign({}, m3st, { menu: null, engOpen: false }); localStorage.setItem("vs.m3", JSON.stringify(c)); } catch (x) {} }
+  function m3cur() { var VV = V(), p = VV.S.create, c = VV.current ? VV.current(p) : null, s0 = c && c.path ? c : p.src; return s0 && s0.path ? { path: s0.path, preview: s0.preview || "", name: s0.name } : null; }
+  window.VSFocusM3Line = function () { var v = window.VSMake3D.views(m3st, m3cur()); return window.VSMake3D.line(m3st, Object.keys(v).length); };
   // Dec 2026 (12th): Variations in Focus view: the board's own panel (Form mixer · Colour roles), same state shape
   var vst = (function () { try { return JSON.parse(localStorage.getItem("vs.vary") || "null") || { vars: 2 }; } catch (x) { return { vars: 2 }; } })();
   function vkeep() { try { localStorage.setItem("vs.vary", JSON.stringify(vst)); } catch (x) {} }
@@ -278,7 +283,7 @@
     var so = body.querySelector(".s-opts");
     if (foot) { if (so) foot.appendChild(so); if (eng) foot.appendChild(eng); if (acts) foot.appendChild(acts); foot.appendChild(row); if (cancel) foot.appendChild(cancel); if (meta) foot.appendChild(meta); }
     else if (eng) body.appendChild(eng);
-    var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, 3D view, Upscale"; c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+    var c = document.createElement("button"); c.type = "button"; c.id = "vs-caret"; c.title = "More: Relight, Variations, New View, Make 3D, Upscale"; c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
     // Dec 2026: one split button for everything; in Relight / 3D view / Upscale its left part runs that tool
     var mr = document.createElement("button"); mr.type = "button"; mr.id = "vs-mrun"; mr.className = "s-go"; mr.hidden = true;
     mr.addEventListener("click", function () { runMode(); });
@@ -312,12 +317,13 @@
   function setMode(m) {
     mode = m; var rail = document.querySelector("#p-create .s-rail"); if (rail) rail.setAttribute("data-mode", m);
     // the heading says which tool, like the board windows' titles (Dec 2026, 12th)
-    var h3 = rail && rail.querySelector(".s-rh h3"); if (h3) h3.textContent = { refine: "Refine", mix: "Mix", relight: "Relight", vary: "Variations", "3d": "3D view", upscale: "Upscale", remove: "Remove" }[m] || "Refine";
+    var h3 = rail && rail.querySelector(".s-rh h3"); if (h3) h3.textContent = { refine: "Refine", mix: "Mix", relight: "Relight", vary: "Variations", "3d": "New View", make3d: "Make 3D", upscale: "Upscale", remove: "Remove" }[m] || "Refine";
     var md = $("vs-mode"); md.hidden = !m; paintMode();
     var mr = $("vs-mrun"); if (mr) mr.hidden = !m;
     var ct = $("c-text"); if (ct) { if (ct.dataset.ph0 == null) ct.dataset.ph0 = ct.placeholder || "";
       ct.placeholder = m === "refine" || !m ? "What to change, e.g. tan leather seats, matte black wheels" : m === "mix" ? "What to take from each, e.g. the shape of @1 with the colours of @2" : ct.dataset.ph0; }
     if (m) { var sc = md.closest(".s-rail-body"); if (sc) sc.scrollTop = 0; }
+    if (V() && V().render) setTimeout(function () { V().render(); }, 0);      // the cost line follows the tool (Make 3D has its own)
   }
   function paintMode() {
     var md = $("vs-mode"); if (!md || !mode) return;
@@ -333,6 +339,11 @@
         (out ? '<div class="vs-upout">' + (src.w + " × " + src.h) + " → <b>" + out + "</b></div>" : "") +
         '<p class="up-note">When it\'s done, hover the new picture to look closer · hold the mouse down for the original</p></div>';
     }    else if (mode === "3d") h = nav3();
+    else if (mode === "make3d" && window.VSMake3D) {
+      var cr3 = V().current ? V().current(V().S.create) : null;
+      h = '<div class="vs-m3">' + window.VSMake3D.html(m3st, { front: m3cur(), cur: true }) +
+        (cr3 && cr3.model ? '<div class="m3-exp"><span>Export this model</span>' + ["glb", "fbx", "obj", "iges"].map(function (f) { return '<button type="button" data-m3exp="' + f + '">' + (f === "iges" ? "IGES (mesh)" : f.toUpperCase()) + "</button>"; }).join("") + "</div>" : "") + "</div>";
+    }
     else if (mode === "vary" && window.VSVary) {
       var r0 = (V().S.create.refs || [])[0];
       h = '<div class="vs-vary">' + window.VSVary.html(vst, { noCount: true, pic2: null, hint: "" }) + "</div>";
@@ -341,7 +352,7 @@
     else if (mode === "mix") h = '<p class="s-hint">Add 1–3 more pictures as references, then say what to take from each, e.g. the shape of @1 with the colours of @2.</p>';
     else if (mode === "remove") h = '<p class="s-hint">Select the object with the lasso (L), then Remove. The area is filled to match its surroundings.</p>';
     md.innerHTML = head + h;
-    var mr = $("vs-mrun"); if (mr) mr.textContent = { refine: "Refine", mix: "Mix", relight: "Relight", vary: "Generate", "3d": "3D View (beta)", upscale: "Upscale" }[mode] || "";
+    var mr = $("vs-mrun"); if (mr) mr.textContent = { refine: "Refine", mix: "Mix", relight: "Relight", vary: "Generate", "3d": "New View (beta)", make3d: "Make 3D model", upscale: "Upscale" }[mode] || "";
   }
   // Dec 2026: one navigator: a top-view car, the 8 outside views round it, 3 inside spots with their cones,
   // height on the left, lens at the bottom.
@@ -399,6 +410,12 @@
       if (!c && VV.S.boardFrom && window.VSLens.pair) { var pr = window.VSLens.pair(VV.S.boardFrom); if (pr && p.src && p.src.path === pr.path) return pr; }
       return {};
     });
+  });
+  // Make 3D in Focus view: the same clicks as on the board
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#vs-mode .vs-m3 button"); if (!b) return;
+    if (b.hasAttribute("data-m3exp")) { var c3 = V().current(V().S.create); if (c3 && c3.model) V().api().studio_make3d_export(c3.model, b.getAttribute("data-m3exp")).then(function (r) { if (r && r.error) V().toast(r.error); else if (r) V().toast("Saved " + r.path.split(/[\\/]/).pop()); }); return; }
+    if (window.VSMake3D.click(b, m3st, { redraw: function () { m3keep(); paintMode(); V().render(); }, cur: m3cur, pick: function () {} })) { m3keep(); paintMode(); V().render(); }
   });
   // Variations in Focus view: the same clicks, drags and pickers as on the board
   function vredraw() { vkeep(); paintMode(); }
@@ -502,6 +519,18 @@
     }
     else if (mode === "remove") { txt("Remove the selected object and fill the area naturally so it matches its surroundings. Keep everything else exactly the same."); if (g && !g.disabled) g.click(); }
     else if (mode === "upscale") upRun();
+    else if (mode === "make3d") {
+      var P3 = V().S.create; if (P3.upBusy) { V().toast("Already making it"); return; }
+      var id3 = window.VSMake3D.start(m3st, m3cur(), function (d) {
+        if (d.state === "running") { P3.note = (d.stage || "Making the 3D model") + " · " + Math.round((d.frac || 0) * 100) + "%"; P3.frac = d.frac || 0; V().render(); return; }
+        P3.upBusy = false; P3.note = "";
+        if (d.state === "error") { V().toast(d.error || "Couldn't make the 3D model"); V().render(); return; }
+        var im = d.image || {};
+        P3.results.push({ path: im.path, name: im.name, w: im.w, h: im.h, preview: im.preview, made: Date.now(), meta: { kind: "make3d" }, model: d.model });
+        P3.sel = P3.results.length - 1; V().toast("3D model ready"); V().render(); paintMode();
+      });
+      if (id3) { P3.upBusy = true; P3.note = "Starting"; P3.frac = 0.02; V().render(); }
+    }
     else if (mode === "vary") {
       var e0 = V().engineNow ? V().engineNow() : "";
       if (!e0) { V().toast("Variations runs online: pick Standard or Pro below"); return; }

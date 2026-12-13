@@ -1221,6 +1221,74 @@ class Api:
         except Exception as exc:
             return {"error": str(exc)}
 
+    # -- Make 3D (Dec 2026): pictures to a 3D model on MuAPI ---------------------------------------
+    def studio_make3d_price(self, job, n_views=1):
+        from . import mesh3d
+        usd, cr = mesh3d.price(job or {}, int(n_views or 1))
+        eng = mesh3d.engine_of(job or {}, int(n_views or 1))
+        return {"usd": usd, "credits": cr, "engine": eng, "name": mesh3d.NAMES[eng], "choices": list(mesh3d.choices(job or {}))}
+
+    def studio_make3d(self, job):
+        """Start a 3D model. job: {id, views: {front, right, back, left: path}, goal, fine, engine}.
+        Sends 'make3d' events: {id, state: running/done/error, frac, stage, image, error}."""
+        from . import mesh3d, model3d, online
+        key = self._app.settings.get("mu_key") or ""
+        if not key:
+            return {"error": "Make 3D needs a MuAPI key (Settings · Online)."}
+        jid = str(job.get("id") or int(time.time() * 1000))
+        views = job.get("views") or {}
+        paths = [views[k] for k in mesh3d.ORDER if views.get(k)]
+        if not paths:
+            return {"error": "Add a picture first."}
+        stop = threading.Event()
+        self._m3d_stop = getattr(self, "_m3d_stop", {}); self._m3d_stop[jid] = stop
+        app_ = self._app
+
+        def say(stage, f):
+            app_.emit("make3d", {"id": jid, "state": "running", "stage": stage, "frac": f})
+
+        def work():
+            try:
+                from PIL import Image
+                imgs = [Image.open(p).convert("RGB") for p in paths]
+                stem = os.path.splitext(os.path.basename(paths[0]))[0][:40]
+                out = os.path.join(model3d.models_dir(app_.studio.home_dir()), "%s · 3D %s.glb" % (stem, time.strftime("%H%M%S")))
+                mesh3d.make(key, job, imgs, out, say, stop.is_set)
+                usd, cr = mesh3d.price(job, len(paths))
+                try:
+                    online.add_usage(app_.settings, usd, cr, "3d")
+                except Exception:
+                    pass
+                pic = model3d.new_scene(out, app_.studio.home_dir(), data_dir())
+                info = _image_info(pic); info["model"] = out
+                app_.emit("make3d", {"id": jid, "state": "done", "frac": 1, "image": info, "model": out, "engine": mesh3d.engine_of(job, len(paths))})
+            except Exception as exc:
+                log.warning("make3d failed: %s", exc)
+                app_.emit("make3d", {"id": jid, "state": "error", "error": str(exc)})
+        threading.Thread(target=work, daemon=True).start()
+        return {"id": jid}
+
+    def studio_make3d_cancel(self, jid):
+        ev = (getattr(self, "_m3d_stop", {}) or {}).get(str(jid))
+        if ev:
+            ev.set()
+        return True
+
+    def studio_make3d_export(self, model, fmt):
+        """Save the model as GLB / FBX / OBJ / IGES (mesh)."""
+        from . import mesh3d
+        fmt = (fmt or "glb").lower()
+        stem = os.path.splitext(os.path.basename(model))[0]
+        picked = self._app.window.create_file_dialog(webview.SAVE_DIALOG, save_filename=stem + "." + ("igs" if fmt == "iges" else fmt))
+        if not picked:
+            return None
+        out = picked if isinstance(picked, str) else picked[0]
+        try:
+            mesh3d.export(model, fmt, out)
+            return {"path": out}
+        except Exception as exc:
+            return {"error": str(exc)}
+
     def studio_model_read(self, path, offset=None, size=None):
         from . import model3d
         try:
