@@ -1,3 +1,11 @@
+## 0.9.34
+- Online models follow the attached picture: it goes first as the design to render (any subject), your words follow.
+- Upscale: double-click a finished upscale on the board for a big look with the glass (hover = upscaled, hold = original, Esc closes, Export below). In Focus, the glass appears once it's done.
+- Upscale no longer gets stuck part way (no background previews any more).
+- Focus Upscale: steady footer with the cost line; progress shows on the tile, the dot only when fully done.
+- Board text boxes keep their size and scroll while runs update.
+- Mac: restart after an update opens the app again (from the next update on).
+
 ## 0.9.33
 - Eraser: erased parts now show at any zoom (a sharp copy of the original showed through).
 - Board: a Focus run shows as a slim line under its tile, then a pulsing dot when done.
