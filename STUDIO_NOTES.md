@@ -1,3 +1,9 @@
+## 0.9.36
+- Make 3D Pro fixed (sends all views correctly).
+- While a model is being made, a placeholder with a turning 3D mark shows where it will land; the finished tile shows a preview render.
+- Standard uses only the Front picture, so the other views are greyed out; click one to switch to Pro.
+- The × on a view now removes the picture.
+
 ## 0.9.35
 - New: Make 3D. Turn pictures into a 3D model (MuAPI): Standard uses Tripo 3D (one picture), Pro uses Meshy 6 (Front, Back, Left, Right). Pick what it's for (Quick look, Presentation Mode, Edit, Print / CAD) or Fine-tune detail, surface and texture. On the board and in Focus view.
 - 3D model tiles carry a 3D mark; export a model as GLB, FBX, OBJ or IGES (mesh).
