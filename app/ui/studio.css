@@ -2490,3 +2490,8 @@ div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:
 #vs-m3exp button:hover{background:#f1efff}#vs-m3exp b{font-size:12.5px;color:#14161f}#vs-m3exp small{font-size:10.5px;color:#8a90a2}
 .b-tile .b-3d{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);color:#14161f;font:700 13px/46px Inter,system-ui,sans-serif;text-align:center;letter-spacing:.3px;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #p-create .s-rail[data-mode=make3d] #c-tops{display:none!important}
+.b-m3g .bg-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.m3-spin{position:relative;width:54px;height:54px;transform-style:preserve-3d;animation:m3rot 2.4s linear infinite}
+.m3-spin b{position:absolute;inset:0;border:2px solid #8b7cff;border-radius:10px;opacity:.75}
+.m3-spin b:nth-child(2){transform:rotateY(60deg)}.m3-spin b:nth-child(3){transform:rotateY(120deg)}
+@keyframes m3rot{from{transform:rotateX(18deg) rotateY(0)}to{transform:rotateX(18deg) rotateY(360deg)}}

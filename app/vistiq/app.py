@@ -1260,6 +1260,17 @@ class Api:
                 except Exception:
                     pass
                 pic = model3d.new_scene(out, app_.studio.home_dir(), data_dir())
+                # the tile shows a picture of the model straight away: MuAPI's own render when it sends one
+                import glob as _g
+                pv = (_g.glob(os.path.splitext(out)[0] + ".preview.*") or [None])[0]
+                if pv:
+                    try:
+                        bg = Image.open(pic).convert("RGB"); im = Image.open(pv).convert("RGBA")
+                        im.thumbnail((int(bg.width * 0.8), int(bg.height * 0.9)))
+                        bg.paste(im, ((bg.width - im.width) // 2, (bg.height - im.height) // 2), im)
+                        bg.save(pic, "PNG")
+                    except Exception as exc:
+                        log.info("no model preview: %s", exc)
                 info = _image_info(pic); info["model"] = out
                 app_.emit("make3d", {"id": jid, "state": "done", "frac": 1, "image": info, "model": out, "engine": mesh3d.engine_of(job, len(paths))})
             except Exception as exc:

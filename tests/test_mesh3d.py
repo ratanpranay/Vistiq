@@ -43,6 +43,7 @@ class Make3D(unittest.TestCase):
         b = mesh3d.body("standard", ["u1"], {"goal": "edit"})
         self.assertEqual((b["image_url"], b["quad"], b["face_limit"], b["texture"]), ("u1", True, 50000, True))
         p = mesh3d.body("pro", ["a", "b", "c"], {"goal": "print"})
+        self.assertEqual(p["images_list"], ["a", "b", "c"])
         self.assertEqual((p["image_urls"], p["should_texture"], p["target_polycount"], p["topology"]), (["a", "b", "c"], False, 200000, "triangle"))
 
     def test_finds_the_model_link(self):
@@ -67,3 +68,10 @@ class Make3D(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Preview(unittest.TestCase):
+    def test_finds_a_render_but_not_the_sent_pictures(self):
+        sent = ["https://cdn/x/in.jpg"]
+        self.assertEqual(mesh3d._pic_url({"outputs": ["https://cdn/x/in.jpg", "https://cdn/m.glb", "https://cdn/r.png"]}, sent), "https://cdn/r.png")
+        self.assertIsNone(mesh3d._pic_url({"outputs": ["https://cdn/x/in.jpg", "https://cdn/m.glb"]}, sent))

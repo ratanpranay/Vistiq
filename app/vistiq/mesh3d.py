@@ -54,7 +54,7 @@ def body(eng, urls, job):
     detail, surface, texture = choices(job)
     faces = FACES[detail]
     if eng == "pro":
-        return {"image_urls": urls[:4], "should_texture": texture != "none", "enable_pbr": texture == "4k",
+        return {"images_list": urls[:4], "image_urls": urls[:4], "should_texture": texture != "none", "enable_pbr": texture == "4k",
                 "topology": "quad" if surface == "quad" else "triangle", "target_polycount": faces,
                 "should_remesh": True, "symmetry_mode": "auto"}
     return {"image_url": urls[0], "texture": texture != "none", "texture_quality": "detailed" if texture == "4k" else "standard",
@@ -82,6 +82,25 @@ def _glb_url(obj):
             u = _glb_url(v)
             if u:
                 return u
+    return None
+
+
+def _pic_url(obj, skip=()):
+    """A rendered preview picture in MuAPI's answer (not one of the pictures sent)."""
+    if isinstance(obj, str):
+        low = obj.lower().split("?")[0]
+        return obj if obj.startswith("http") and low.endswith((".png", ".jpg", ".jpeg", ".webp")) and obj not in skip else None
+    vals = obj.values() if isinstance(obj, dict) else obj if isinstance(obj, list) else []
+    if isinstance(obj, dict):
+        for k in ("rendered_image", "thumbnail", "thumbnail_url", "preview", "render", "image"):
+            v = obj.get(k)
+            u = _pic_url(v.get("url") if isinstance(v, dict) else v, skip)
+            if u:
+                return u
+    for v in vals:
+        u = _pic_url(v, skip)
+        if u:
+            return u
     return None
 
 
@@ -143,6 +162,15 @@ def make(key, job, images, out_path, say=lambda s, f: None, cancelled=lambda: Fa
             os.makedirs(os.path.dirname(out_path), exist_ok=True)
             with open(out_path, "wb") as fh:
                 fh.write(data)
+            pv = _pic_url(j.get("outputs"), urls) or _pic_url(j, urls)
+            if pv:
+                try:
+                    pr = s.get(pv, timeout=60)
+                    if pr.ok:
+                        with open(os.path.splitext(out_path)[0] + ".preview" + os.path.splitext(pv.split("?")[0])[1], "wb") as fh:
+                            fh.write(pr.content)
+                except Exception:
+                    pass
             return out_path
         if st in ("failed", "cancelled", "error"):
             raise Error("MuAPI couldn't make the 3D model: " + str(j.get("error") or st))

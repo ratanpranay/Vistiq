@@ -1650,7 +1650,7 @@
   }
   // Where the pictures of a run will land: a placeholder each, at the end of the line, until they come.
   function ghosts(n) {
-    if (n.kind !== "upscale") {
+    if (n.kind !== "upscale" && n.kind !== "make3d") {
       var gs = [];
       runsOf(n).forEach(function (r) {
         for (var i = r.got; i < r.want; i++) gs.push({ x: r.slots[i].x, y: r.slots[i].y, w: r.slots[i].w, h: r.slots[i].h, first: i === r.got && r.state === "run", wait: r.state === "wait", i: i, r: r });
@@ -1713,9 +1713,11 @@
             '<span class="up-st">' + ust + " · " + Math.round(uf * 100) + "%" + "</span></div></div>";
           return;
         }
-        gh += '<div class="b-ghost" data-gn="' + n.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' + (g.first ? "Making…" : "Next") + "</span></div>" +
+        gh += '<div class="b-ghost' + (n.kind === "make3d" ? " b-m3g" : "") + '" data-gn="' + n.id + '" data-gi="' + g.i + '" style="left:' + g.x + "px;top:" + g.y + "px;width:" + g.w + 'px"><div class="b-h"><span>' + (n.kind === "make3d" ? "Making 3D · " + (n.m3eng === "pro" ? "Pro" : "Standard") : g.first ? "Making…" : "Next") + "</span></div>" +
+          (n.kind === "make3d" ? '<div class="bg-ph" style="height:' + g.h + 'px"><div class="m3-spin"><b></b><b></b><b></b></div><span>' + esc((n.status || "Starting")) + " · " + Math.round((n.frac || 0) * 100) + '%</span><i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i></div></div>' : "") +
           '<div class="bg-ph" style="height:' + g.h + 'px"><span>' + (g.first ? esc((n.status || "Starting").replace(/ · \d+%$/, "")) : "waiting") + "</span>" +
           (g.first ? '<i style="width:' + Math.round((n.frac || 0) * 100) + '%"></i>' : "") + "</div></div>";
+        if (n.kind === "make3d") gh = gh.replace(/<div class="bg-ph" style="height:\d+px"><span>[^<]*<\/span>(<i [^>]*><\/i>)?<\/div><\/div>$/, "");
       });
     });
     var gb = world.querySelector("#b-ghosts");
@@ -1998,7 +2000,8 @@
         if (t3) { t3.model = d.model; t3.info = { what: "Make 3D", eng: d.engine || "standard", text: (m3Line(n.m3 || {}, 1).split(" · ")[2] || "") }; save(); render(); }
         VS().toast("3D model ready · double-click to open it");
       });
-      if (id3) { n0.busy = true; n0.err = ""; n0.frac = 0.02; n0.status = "Starting"; renderNodes(); }
+      if (id3) { n0.busy = true; n0.err = ""; n0.frac = 0.02; n0.status = "Starting"; n0.got = 0; n0.slots = null;
+        n0.m3eng = m3Eng(n0.m3 || {}, Object.keys(m3Views(n0.m3 || {}, src3)).length); planRun(n0, 1); render(); }
       return;
     }
     if (n0.kind !== "upscale") { wordsRun(n0); return; }

@@ -51,6 +51,9 @@ const IMG = fs.existsSync("/tmp/seat.png") ? "data:image/png;base64," + fs.readF
   const j = await p.evaluate(() => window.__jobs[0]);
   check("Make 3D model sends the 4 views, Edit, the texture and Pro", !!j && j.views.front === "C:/a/seat.png" && j.views.right === "C:/a/side.png" && j.views.back === "C:/a/back.png" && j.views.left === "C:/a/seat.png" && j.goal === "edit" && j.fine.texture === "4k" && j.engine === "pro", JSON.stringify(j));
   await p.evaluate((id) => window.vistiq.event("make3d", { id: id, state: "running", stage: "Making the 3D model · Meshy 6", frac: 0.4 }), j.id); await p.waitForTimeout(150);
+  check("a placeholder with a turning 3D mark waits where the model will land", await p.evaluate(() => { const g = document.querySelector('.b-ghost.b-m3g[data-gn="m1"]'); return !!g && !!g.querySelector(".m3-spin") && /Making 3D · Pro/.test(g.textContent) && /40%/.test(g.textContent); }),
+    await p.evaluate(() => (document.querySelector('.b-ghost[data-gn="m1"]') || {}).outerHTML || "none"));
+  await p.screenshot({ path: "m3_ghost.png", clip: await p.evaluate(() => { const r = document.querySelector('.b-ghost[data-gn="m1"]').getBoundingClientRect(); return { x: r.left - 10, y: r.top - 10, width: r.width + 20, height: r.height + 20 }; }) });
   check("progress shows in the window", await p.evaluate((N) => /Making the 3D model/.test(document.querySelector(N).textContent), N), "");
   await p.evaluate((id) => window.vistiq.event("make3d", { id: id, state: "done", frac: 1, model: "C:/m/seat · 3D.glb", image: { path: "C:/m/seat · 3D.png", name: "seat · 3D.png", w: 1920, h: 1080, preview: window.__img } }), j.id);
   await p.waitForTimeout(300);
