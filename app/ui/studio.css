@@ -2497,3 +2497,9 @@ div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:
 @keyframes m3rot{from{transform:rotateX(18deg) rotateY(0)}to{transform:rotateX(18deg) rotateY(360deg)}}
 .m3-v.m3-off{background:#ecebf1!important;border-color:#d9d7e2!important;color:#a9a6b6;filter:grayscale(1);opacity:.75}
 .m3-v.m3-off:hover{opacity:1;color:#5b4fe0}
+.b-msub{position:relative}.b-msub>.b-msubh{display:flex;width:100%;align-items:center}
+.b-mfly{display:none;position:absolute;left:100%;top:-6px;margin-left:4px;min-width:220px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(20,22,40,.16);padding:6px;z-index:5}
+.b-msub:hover .b-mfly,.b-msub:focus-within .b-mfly{display:block}
+.b-mfly button{display:flex!important;justify-content:space-between;gap:12px;width:100%}.b-mfly button small{color:#9aa0b0}
+.b-mnote{font-size:11px;color:#8a8fa0;padding:6px 10px 4px;border-top:1px solid #eef0f4;margin-top:4px}
+.b-menu.b-flip .b-mfly{left:auto;right:100%;margin:0 4px 0 0}

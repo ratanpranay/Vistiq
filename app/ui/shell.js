@@ -420,11 +420,13 @@
     var b = e.target.closest && e.target.closest('#p-create .s-rail-foot [data-ra="export"]'); if (!b) { var pp = $("vs-m3exp"); if (pp && !e.target.closest("#vs-m3exp")) pp.remove(); return; }
     e.preventDefault(); e.stopPropagation();
     var c = V().current ? V().current(V().S.create) : null;
+    if (c && !c.model && !b.__m3try) { b.__m3try = 1; V().api().studio_model_of(c.path).then(function (m) { if (m) c.model = m; b.click(); b.__m3try = 0; }); return; }
+    b.__m3try = 0;
     if (!c || !c.model) { V().toast("Make a 3D model first: then Export saves it as GLB, FBX, OBJ or IGES"); return; }
     var old = $("vs-m3exp"); if (old) { old.remove(); return; }
     var pop = document.createElement("div"); pop.id = "vs-m3exp";
     pop.innerHTML = '<div class="m3x-h">Export the 3D model</div>' + [["glb", "GLB", "for the web, Blender, KeyShot"], ["fbx", "FBX", "for Blender, Maya, 3ds Max"], ["obj", "OBJ", "simple mesh, opens almost anywhere"], ["iges", "IGES (mesh)", "for CAD, as a faceted mesh"]]
-      .map(function (f) { return '<button type="button" data-m3fmt="' + f[0] + '"><b>' + f[1] + "</b><small>" + f[2] + "</small></button>"; }).join("");
+      .map(function (f) { return '<button type="button" data-m3fmt="' + f[0] + '"><b>' + f[1] + "</b><small>" + f[2] + "</small></button>"; }).join("") + '<div class="b-mnote">Kept in Vistiq for a week: export to keep it</div>';
     var r = b.getBoundingClientRect(); pop.style.left = r.left + "px"; pop.style.bottom = (window.innerHeight - r.top + 6) + "px";
     document.body.appendChild(pop);
   }, true);

@@ -1159,6 +1159,9 @@
              ["edit", "✎", "Edit", "clean quads for Blender"], ["print", "⬡", "Print / CAD", "dense shape, no texture"]];
   var M3GO = { quick: ["light", "tri", "none"], present: ["balanced", "tri", "2k"], edit: ["balanced", "quad", "2k"], print: ["fine", "tri", "none"] };
   var M3F = { light: "10k", balanced: "50k", fine: "200k" };
+  var M3SUB = '<div class="b-msub"><button type="button" class="b-msubh">Export 3D model<span class="b-more">›</span></button><div class="b-mfly">' +
+    [["glb", "GLB", "web, Blender, KeyShot"], ["fbx", "FBX", "Blender, Maya, 3ds Max"], ["obj", "OBJ", "opens almost anywhere"], ["iges", "IGES (mesh)", "CAD, faceted"]].map(function (f) { return '<button type="button" data-m="m3:' + f[0] + '">' + f[1] + "<small>" + f[2] + "</small></button>"; }).join("") +
+    '<div class="b-mnote">Kept in Vistiq for a week: export to keep it</div></div></div>';
   function m3Views(st, front) { var v = {}; M3V.forEach(function (k) { var x = (st.views || {})[k[0]]; if (x && x.path) v[k[0]] = x; }); if (!v.front && front && front.path && !(st.views && st.views.front === null)) v.front = front; return v; }
   function m3Choice(st) { var g = M3GO[st.goal || "present"], f = st.fine || {}; return [f.detail || g[0], f.surface || g[1], f.texture || g[2]]; }
   function m3Eng(st, n) { return st.eng || (n > 1 ? "pro" : "standard"); }
@@ -2097,15 +2100,16 @@
     if (!isLive) items.push(["refine", "Refine…"], ["relight", "Relight…"], ["variations", "Variations…"], ["3d", "New View…"], ["make3d", "Make 3D…"], ["upscale", "Upscale…"]);
     if (!isLive && ps) items.push(["ps", "Send to Photoshop"]);
     if (!isLive && stackOf(t).length) items.push(["unstack", "Unstack"]);
-    if (t.model) items.push(["m3:glb", "Export 3D · GLB"], ["m3:fbx", "Export 3D · FBX"], ["m3:obj", "Export 3D · OBJ"], ["m3:iges", "Export 3D · IGES (mesh)"]);
+    if (t.model) items.push(["m3sub"]);
     if (!isLive) items.push(["star", t.star ? "Unstar" : "Star"], ["dl", "Download"]);
     if (!isLive) items.push(["ref", "Use as reference"], ["folder", "Show in folder"], ["export", "Save a copy…"], ["-"],
                             ["copy", "Copy<k>Ctrl C</k>"], ["move", "Move to project…"], ["cover", "Use as project cover"], ["-"], ["remove", "Remove from board"]);
     menu.onclick = null;
-    menu.innerHTML = items.map(function (i) { return i[0] === "-" ? "<hr>" : '<button type="button" data-m="' + i[0] + '">' + i[1] + "</button>"; }).join("");
+    menu.innerHTML = items.map(function (i) { return i[0] === "-" ? "<hr>" : i[0] === "m3sub" ? M3SUB : '<button type="button" data-m="' + i[0] + '">' + i[1] + "</button>"; }).join("");
     menu.hidden = false; menu.vx = B.view.x; menu.vy = B.view.y; menu.vz = B.view.z;
     var r = root.getBoundingClientRect();
     menu.style.left = Math.min(x - r.left, r.width - 210) + "px";
+    menu.classList.toggle("b-flip", Math.min(x - r.left, r.width - 210) + 460 > r.width);
     menu.style.top = Math.min(y - r.top, r.height - menu.offsetHeight - 10) + "px";
     menu.setAttribute("data-id", t.id);
   }

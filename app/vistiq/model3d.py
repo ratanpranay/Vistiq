@@ -86,7 +86,7 @@ def keep(path, home, progress=None):
     d = models_dir(home)
     os.makedirs(d, exist_ok=True)
     src = os.path.abspath(path)
-    if src.lower().startswith(os.path.abspath(d).lower() + os.sep):
+    if src.lower().startswith(os.path.abspath(d).lower() + os.sep) or os.path.basename(os.path.dirname(src)) == ".models3d":
         return src
     base, ext = os.path.splitext(os.path.basename(src))
     size = os.path.getsize(src)

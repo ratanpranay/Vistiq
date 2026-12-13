@@ -7,6 +7,7 @@ Windows). JavaScript calls the methods of `Api`; the app answers by calling
 import json
 import logging
 import os
+import glob
 import shutil
 import subprocess
 import sys
@@ -1224,6 +1225,12 @@ class Api:
     # -- Make 3D (Dec 2026): pictures to a 3D model on MuAPI ---------------------------------------
     def studio_make3d_price(self, job, n_views=1):
         from . import mesh3d
+        if not getattr(self, "_m3d_swept", False):
+            self._m3d_swept = True
+            try:
+                self._m3d_dir()
+            except Exception:
+                pass
         usd, cr = mesh3d.price(job or {}, int(n_views or 1))
         eng = mesh3d.engine_of(job or {}, int(n_views or 1))
         return {"usd": usd, "credits": cr, "engine": eng, "name": mesh3d.NAMES[eng], "choices": list(mesh3d.choices(job or {}))}
@@ -1252,7 +1259,7 @@ class Api:
                 from PIL import Image
                 imgs = [Image.open(p).convert("RGB") for p in paths]
                 stem = os.path.splitext(os.path.basename(paths[0]))[0][:40]
-                out = os.path.join(model3d.models_dir(app_.studio.home_dir()), "%s · 3D %s.glb" % (stem, time.strftime("%H%M%S")))
+                out = os.path.join(self._m3d_dir(), "%s · 3D %s.glb" % (stem, time.strftime("%H%M%S")))
                 mesh3d.make(key, job, imgs, out, say, stop.is_set)
                 usd, cr = mesh3d.price(job, len(paths))
                 try:
@@ -1284,6 +1291,45 @@ class Api:
         if ev:
             ev.set()
         return True
+
+    def _m3d_dir(self):
+        """Models made with Make 3D stay inside the app for a week (like videos), then go,
+        with their board picture; exporting keeps a copy (Dec 2026)."""
+        from . import model3d
+        home = self._app.studio.home_dir()
+        d = os.path.join(home, ".models3d")
+        os.makedirs(d, exist_ok=True)
+        try:
+            cut = time.time() - 7 * 86400
+            for f in os.listdir(d):
+                fp = os.path.join(d, f)
+                if not (os.path.isfile(fp) and os.path.getmtime(fp) < cut):
+                    continue
+                os.remove(fp)
+                if f.endswith(".glb"):
+                    stem = f[:-4]
+                    for pic in glob.glob(os.path.join(glob.escape(model3d.models_dir(home)), glob.escape(stem) + " · 3D*.png")):
+                        try:
+                            shutil.rmtree(model3d.doc_dir(data_dir(), pic), ignore_errors=True)
+                            os.remove(pic)
+                        except Exception:
+                            pass
+        except Exception:
+            pass
+        return d
+
+    def studio_model_of(self, pic):
+        """The 3D model behind a picture (its live 3D layer), if it has one."""
+        from . import model3d
+        try:
+            with open(os.path.join(model3d.doc_dir(data_dir(), pic), "doc.json"), encoding="utf-8") as fh:
+                for L in json.load(fh).get("layers", []):
+                    m = (L.get("three") or {}).get("model")
+                    if m and os.path.isfile(m):
+                        return m
+        except Exception:
+            pass
+        return None
 
     def studio_make3d_export(self, model, fmt):
         """Save the model as GLB / FBX / OBJ / IGES (mesh)."""
