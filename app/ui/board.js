@@ -1760,7 +1760,8 @@
   var fWas = false, fDone = null, fTile = null;
   setInterval(function () {
     var V = VS(); if (!V || !root) return;
-    var S = V.S, p = S.create || {}, run = !!p.job || !!p.upBusy;
+    var S = V.S, p = S.create || {}, run = (!!p.job && !runNode && !RUNS.length) || !!p.upBusy;     // board's own runs show on their placeholders
+    if (runNode || RUNS.length) { if (!p.upBusy) fWas = false; }
     if (run) fTile = S.boardFrom || fTile;
     if (S.page === "create") fDone = null;                         // opened: nothing to tell
     else if (fWas && !run && !p.error) fDone = fTile;

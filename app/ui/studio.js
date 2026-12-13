@@ -2107,6 +2107,7 @@
         // Dec 2026: a slim switch (the cost is in the line under the button) and the picture model beside it
         var eh = '<div class="s-engseg">' + opts.map(function (o) { return '<button type="button" data-ce="' + o[0] + '"' + (eng === o[0] ? ' class="on"' : "") + ' title="' + esc(o[2]) + '">' + o[1] + "</button>"; }).join("") + "</div>";
         var IM = [["nb", "Nano Banana"], ["seedream", "Seedream 5.0 Pro"], ["flux", "FLUX Kontext"]], have = oo.models || [];
+        if (!have.length) have = [oo.default_model || "nb"];                 // always the same rows: nothing jumps
         if (have.length) { var cm = have.indexOf(S.imodel) >= 0 ? S.imodel : oo.default_model;
           eh += '<label class="s-engm' + (eng ? "" : " off") + '"><span>Model</span><select data-cm' + (eng ? "" : ' disabled title="Pick Standard or Pro to choose"') + ">" + IM.map(function (x) { var ok = have.indexOf(x[0]) >= 0;
             return '<option value="' + x[0] + '"' + (cm === x[0] ? " selected" : "") + (ok ? "" : " disabled") + ">" + x[1] + (ok ? "" : " · needs a key") + "</option>"; }).join("") + "</select></label>"; }
@@ -3428,6 +3429,7 @@
           if (p === S.create && p.source === "live" && p.src && p.src.frozen) {
             var keepSel2 = p.sel; if (p.liveSrc) p.src = p.liveSrc; p.sel = keepSel2;
           }
+          if (data.state === "error" || data.state === "cancelled") { if (p.upAfter) { p.upAfter = null; p.upBusy = false; } }
           p.error = data.state === "error" ? (data.message || "Something went wrong.") : (p.note || "");
           p.note = "";
           // the next queued run starts by itself (a cancel clears the queue)

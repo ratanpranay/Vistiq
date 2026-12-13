@@ -2319,7 +2319,6 @@ body.studio .s-rail{position:relative;z-index:10;transform:translateZ(0)}
 .vs-upout{font-size:12.5px;color:#6b7080;background:#f7f7fa;border-radius:9px;padding:8px 10px}.vs-upout b{color:#16161d}
 #p-create .s-rail-foot .s-opts .s-label{margin:0 0 6px!important;line-height:1.2}
 #p-create .s-rail-foot .s-opts > div{display:flex;flex-direction:column}
-#p-create .s-rail[data-mode=upscale] .s-rail-foot #c-meta{visibility:hidden}
 
 /* Dec 2026 (12th): Upscale · zoomed-in check */
 .up-pv{position:relative;border-radius:10px;overflow:hidden;cursor:none;background:#f3f2f8;margin-top:8px;line-height:0}
@@ -2415,3 +2414,7 @@ div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:
 .b-tile .b-tping{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#ff4f73;pointer-events:none;z-index:3}
 .b-tile .b-tping::after{content:"";position:absolute;inset:0;border-radius:50%;background:#ff4f73;animation:bping 1.4s ease-out infinite}
 @keyframes bping{0%{transform:scale(1);opacity:.7}100%{transform:scale(3);opacity:0}}
+#p-create .s-rail-foot #c-meta{min-height:34px}
+.bg-up .sharp img{max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important}
+.bg-up{container-type:inline-size}
+.bg-up .sharp img{width:100cqw!important;height:100%!important;object-fit:cover}

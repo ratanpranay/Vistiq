@@ -391,8 +391,8 @@
   var fpeek = null;
   document.addEventListener("pointerover", function (e) {
     if (mode !== "upscale" || !e.target.closest || !window.VSLens) return;
-    var fit = e.target.closest("#c-view .s-fit"); if (!fit || fit.__lens) return;
-    window.VSLens.attach(fit, function () { var src = V().S.create.src; return { path: src && src.path, scale: { "2x": "2", "4x": "4", Max: "max" }[upx] }; });
+    var fit = e.target.closest("#c-view .s-pane, #c-view .s-fit"); if (!fit || fit.__lens) return;
+    window.VSLens.attach(fit, function () { var VV = V(), p = VV.S.create, c = VV.current ? VV.current(p) : null, src = c && c.path ? c : p.src; return { path: src && src.path, scale: { "2x": "2", "4x": "4", Max: "max" }[upx] }; });
   });
   // Variations in Focus view: the same clicks, drags and pickers as on the board
   function vredraw() { vkeep(); paintMode(); }
@@ -469,8 +469,8 @@
     var VV = V(), p = VV.S.create, eng = fromPath ? "" : (VV.engineNow ? VV.engineNow() : ""), c = VV.current ? VV.current(p) : null;
     var path = fromPath || (c && c.path) || (p.src && p.src.path), sc = { "2x": "2", "4x": "4", Max: "max" }[upx] || "2";
     if (!path) { VV.toast("Open a picture first"); return; }
-    if (p.upBusy || p.job) { VV.toast("Already working: wait for it to finish"); return; }
-    if (eng) { p.upAfter = upx; VV.job("c", { enhance: true, engine: eng, res: "2k", variations: 1, text: "", preset: "", refs: [], mask: null, instant: false }); return; }
+    if (!fromPath && (p.upBusy || p.job)) { VV.toast("Already working: wait for it to finish"); return; }
+    if (eng) { p.upAfter = upx; p.upBusy = true; p.note = "Enhancing"; VV.job("c", { enhance: true, engine: eng, res: "2k", variations: 1, text: "", preset: "", refs: [], mask: null, instant: false }); return; }
     if (!window.VSBoard || !window.VSBoard.focusUp) return;
     p.upBusy = true; p.note = "Upscaling · starting"; VV.render();
     window.VSBoard.focusUp(path, sc, function (d) {
@@ -479,7 +479,7 @@
         p.results.push({ path: d.out_path, name: d.out_path.split(/[\\/]/).pop(), w: d.out_w, h: d.out_h, preview: d.out_preview, made: Date.now(), meta: { kind: "upscale" } });
         p.sel = p.results.length - 1; VV.toast("Upscaled · " + (d.out_w ? d.out_w + " × " + d.out_h : "done"));
       } else if (d.status === "error") { p.upBusy = false; p.note = ""; VV.toast(d.error || "Couldn't upscale it"); }
-      else p.note = (d.stage || "Upscaling") + (d.progress ? " · " + Math.round(d.progress * 100) + "%" : "");
+      else { p.note = (d.stage || "Upscaling") + (d.progress ? " · " + Math.round(d.progress * 100) + "%" : ""); p.frac = d.progress || 0; }
       VV.render();
     });
   }
