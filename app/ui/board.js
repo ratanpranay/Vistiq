@@ -58,7 +58,7 @@
       '<div class="b-psmsg" id="b-psmsg" hidden></div><div class="b-livefloat" id="b-livefloat"></div></div></div>' +
       '<div class="b-bar"><button type="button" class="b-plus" data-b="plus" title="Add: blank canvas, image, paste, phone">' +
       '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span class="b-sep"></span>' +
-      '<button type="button" data-b="fit">Fit</button><span class="b-zoom" id="b-zoom">80%</span><button type="button" class="b-fjob" id="b-fjob" data-b="focus" hidden></button></div>' +
+      '<button type="button" data-b="fit">Fit</button><span class="b-zoom" id="b-zoom">80%</span></div>' +
       '<div class="b-hint" id="b-hint">Click + for a blank canvas, an image or your phone · paste with Ctrl V or drop images here. Double-click a tile to work on it, or drag its + out for Refine, Relight, Variations, 3D views and Upscale. Drag to select · hold Space or the middle button to pan.</div>' +
       '<div class="b-menu" id="b-menu" hidden></div><div class="b-group" id="b-group" hidden></div>' +
       '<div class="b-marq" id="b-marq" hidden></div><div class="b-acts" id="b-acts" hidden></div>';
@@ -1757,22 +1757,24 @@
     });
   }
   // Dec 2026: a run started in Focus view, seen from the board: a small ring with how far it is, then a dot when done
-  var fWas = false, fDone = false;
+  var fWas = false, fDone = null, fTile = null;
   setInterval(function () {
     var V = VS(); if (!V || !root) return;
-    var S = V.S, p = S.create || {}, el = root.querySelector("#b-fjob"); if (!el) return;
-    var run = !!p.job;
-    if (S.page === "create") fDone = false;
-    else if (fWas && !run && !p.error) fDone = true;
+    var S = V.S, p = S.create || {}, run = !!p.job || !!p.upBusy;
+    if (run) fTile = S.boardFrom || fTile;
+    if (S.page === "create") fDone = null;                         // opened: nothing to tell
+    else if (fWas && !run && !p.error) fDone = fTile;
     fWas = run;
-    if (S.page !== "board" || (!run && !fDone)) { if (!el.hidden) el.hidden = true; return; }
-    var f = run ? Math.round(Math.max(0, Math.min(1, p.frac || 0)) * 100) : 100, C = 2 * Math.PI * 7;
-    var h = run ? '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" class="bg"/><circle cx="9" cy="9" r="7" class="fg" stroke-dasharray="' + (C * f / 100).toFixed(1) + " " + C.toFixed(1) + '"/></svg><span>Focus · ' + f + "%</span>"
-      : '<i class="dot"></i><span>Focus · done</span>';
-    if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
-    el.title = run ? (p.stage || "Working") + " · click to open Focus view" : "New results in Focus view · click to see them";
-    el.classList.toggle("done", !run); el.hidden = false;
-  }, 500);
+    root.querySelectorAll(".b-tprog,.b-tping").forEach(function (e) { var t = e.closest(".b-tile"); if (!t || (t.getAttribute("data-id") !== fTile && t.getAttribute("data-id") !== fDone) || S.page !== "board") e.remove(); });
+    if (S.page !== "board") return;
+    var el = fTile && root.querySelector('.b-tile[data-id="' + fTile + '"]');
+    if (run && el) {
+      var bar = el.querySelector(".b-tprog"); if (!bar) { bar = document.createElement("i"); bar.className = "b-tprog"; bar.innerHTML = "<b></b>"; el.appendChild(bar); }
+      bar.firstChild.style.width = Math.round(Math.max(0.03, Math.min(1, p.frac || 0)) * 100) + "%";
+    } else if (el) { var b2 = el.querySelector(".b-tprog"); if (b2) b2.remove(); }
+    var de = fDone && root.querySelector('.b-tile[data-id="' + fDone + '"]');
+    if (de && !de.querySelector(".b-tping")) { var pg = document.createElement("i"); pg.className = "b-tping"; pg.title = "New results · open it to see them"; de.appendChild(pg); }
+  }, 400);
   // keep the queue moving even if a nudge was missed (Dec 2026: waiting runs sometimes needed extra clicks)
   setInterval(function () { if (RUNS.some(function (r) { return r.state === "wait"; })) { pump(); renderNodes(); } }, 3000);
   function runEnd(r, err) {
