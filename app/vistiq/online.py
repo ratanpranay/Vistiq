@@ -292,6 +292,14 @@ FREE_SHAPE = _re.compile(r"\b(ignore (the )?(picture|image|sketch)|from scratch|
 START_TEXT = ("The picture is the design to start from (it may be a sketch or a rough render): keep its silhouette, "
               "proportions, stance, layout and key lines, and turn it into what the words ask for (style, colours, "
               "materials, finish, details). Don't replace it with a different or generic design.")
+ANCHOR = ("Picture 1 is the design to render (it may be a sketch or a rough render). Render this exact design: "
+          "keep its silhouette, proportions, stance, body sections and their positions, cabin and wheel positions, "
+          "layout and key lines. Treat the request as styling, detail and finish on this design, and where it describes "
+          "shapes, change only those parts and only as far as asked. Never replace it with a different or generic design.")
+ANCHOR_CAM = ("Picture 1 is the design to render (it may be a sketch or a rough render). Show this exact design from the "
+              "camera described: the same silhouette, proportions, body sections, cabin and wheel positions and key lines, "
+              "seen from the new angle. Treat the rest of the request as styling, detail and finish on this design. Never "
+              "replace it with a different or generic design.")
 ZOOM = _re.compile(r"\b(zoom(ed)?[- ]?in|close[- ]?up|closeup|macro|detail(ed)? shot|cinematic shot)\b", _re.I)
 CLOSE = _re.compile(r"\b(zoom(ed)?[- ]?in|zoomed|close[- ]?up|closeup|macro|detail(ed)? shot|cinematic shot|in shot of)\b", _re.I)
 # Dec 2026: a close-up asked for in words (no painted area): Nano Banana kept the framing and only nudged it.
@@ -350,6 +358,11 @@ def context_text_words(words, uses=()):
         return "Make this a finished, photorealistic render. Keep the design and camera as they are."
     out = [w + "."]
     close = bool(CLOSE.search(w))
+    # Dec 2026 (13th): a long description after a sketch made random cars on every online model: the picture
+    # goes first, as the design to render, and the words follow as what to do with it.
+    lead = ""
+    if "design" not in uses and not close and not FREE_SHAPE.search(w):
+        lead = (ANCHOR_CAM if _CAMERA.search(w) else ANCHOR) + " Request: "
     if (_COLOUR.search(w) or _MATERIAL.search(w)) and not close:
         out.append("Apply it to every part that matches, not just the most obvious one.")
     keep = []
@@ -359,7 +372,7 @@ def context_text_words(words, uses=()):
         keep.append("lighting")
     if not _NEW.search(w) and "design" not in uses:
         keep.append("overall design and shapes")
-    if _NEW.search(w) and "design" not in uses and not close and not FREE_SHAPE.search(w):
+    if False and _NEW.search(w) and "design" not in uses and not close and not FREE_SHAPE.search(w):
         # Dec 2026 (11th): "imagine a red bike concept…" with a sketch connected made random bikes: the picture is
         # always the design to start from; the words say what to make of it.
         out.append(START_TEXT)
@@ -368,7 +381,7 @@ def context_text_words(words, uses=()):
         keep = []
     if keep:
         out.append("Keep the " + ", ".join(keep[:-1]) + (" and " if len(keep) > 1 else "") + keep[-1] + " as they are.")
-    return " ".join(out)
+    return lead + " ".join(out)
 
 
 # -- the month's count ---------------------------------------------------------------

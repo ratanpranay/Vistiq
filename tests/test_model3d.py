@@ -50,9 +50,14 @@ class ImagineKeepsThePicture(unittest.TestCase):
     def test_imagine_starts_from_the_picture(self):
         from vistiq import online
         t = online.context_text_words("imagine a red bike concept from Ferrari")
-        self.assertIn("design to start from", t)
-        self.assertNotIn("design to start from", online.context_text_words("ignore the sketch, imagine a new bike from scratch"))
-        self.assertNotIn("design to start from", online.context_text_words("make the seats red"))
+        self.assertTrue(t.startswith("Picture 1 is the design to render"))
+        self.assertNotIn("design to render", online.context_text_words("ignore the sketch, imagine a new bike from scratch"))
+        # Dec 2026 (13th): a long description with a new angle still renders the drawn car, and says so first
+        long = ("image a dynamic low front 3/4 view of concept car picture 1. Extremely low nose. Cabin extremely forward. "
+                "Large intake integrated into the top surface of the rear fender. Vertical front lights.")
+        t = online.context_text_words(long)
+        self.assertTrue(t.startswith("Picture 1 is the design to render") and "from the camera described" in t)
+        self.assertLess(t.index("same silhouette"), t.index("Extremely low nose"))
 
 
 class GoogleOutOfCredit(unittest.TestCase):
