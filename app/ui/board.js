@@ -1642,9 +1642,10 @@
       if (runNode.enhancing) { runNode.enhPath = data.result.path; return; }
       nodeResult(runNode, data.result);
     } else if (kind === "item" && data) {
-      if (FUP && data.path === FUP.path) { try { FUP.cb(data); } catch (e) {} if (data.status === "done" || data.status === "error") FUP = null; }
+      if (FUP && ((FUP.id && data.id === FUP.id) || upNorm(data.path) === upNorm(FUP.path))) { try { FUP.cb(data); } catch (e) {} if (data.status === "done" || data.status === "error") FUP = null; }
       nodes().forEach(function (n) {
-        if (!n.busy || n.kind !== "upscale" || data.path !== n.upPath) return;
+        // Dec 2026: match by the queue item too (the path can come back spelled differently on a Mac)
+        if (!n.busy || n.kind !== "upscale" || !((n.upId && data.id === n.upId) || upNorm(data.path) === upNorm(n.upPath))) return;
         if (data.status === "done" && data.out_path) {
           n.busy = false; n.status = ""; nodeResult(n, { path: data.out_path, name: data.out_path.split(/[\\/]/).pop(), w: data.out_w, h: data.out_h, preview: data.out_preview });
         } else if (data.status === "error") { n.busy = false; n.err = data.error || "Couldn't upscale it."; }
@@ -1660,7 +1661,7 @@
     return call("set_setting", "scale", scale).then(function () { return call("studio_to_upscale", path); }).then(function (added) {
       var it = (added || [])[0]; if (!it) { cb({ status: "error", error: "Couldn't add it to Upscale." }); return; }
       (added || []).forEach(function (a) { boardUps[upNorm(a.path)] = 1; });
-      FUP = { path: it.path, cb: cb };
+      FUP = { path: it.path, id: it.id, cb: cb };
       if (it.status === "done" && it.out_path) { var f = FUP; FUP = null; f.cb(it); return; }
       cb({ status: "running", stage: "Starting", progress: 0 });
       return (VS().api() && VS().api().enqueue ? call("enqueue", it.id) : call("start"));
@@ -1870,7 +1871,7 @@
         (added || []).forEach(function (a) { boardUps[upNorm(a.path)] = 1; });
         var it = (added || [])[0];
         if (!it) { n.err = "Couldn't add it to Upscale."; render(); return; }
-        hook(); n.upPath = it.path; n.busy = true; n.frac = 0; n.got = 0; n.status = "Starting"; B.selNode = n.id; planRun(n, 1); render();
+        hook(); n.upPath = it.path; n.upId = it.id; n.busy = true; n.frac = 0; n.got = 0; n.status = "Starting"; B.selNode = n.id; planRun(n, 1); render();
         if (it.status === "done" && it.out_path) { nodeEvent("item", it); return; }
         // only this picture joins the upscales (anything else waiting on the Upscale page stays put)
         (VS().api() && VS().api().enqueue ? call("enqueue", it.id) : call("start")).then(function (ok) { if (!ok && n.busy && it.status !== "running" && it.status !== "queued") { n.busy = false; n.err = "Upscale is busy: try again when it's done."; render(); } });

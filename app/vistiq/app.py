@@ -1684,9 +1684,8 @@ class App:
             self._model_in_use = model
             # Dec 2026: a hover preview may be using the upscaler: let it finish first (two at once
             # left the real upscale stuck part way)
-            t0 = time.time()
-            while getattr(self, "_peek_busy", False) and time.time() - t0 < 120:
-                time.sleep(0.1)
+            with self._peek_guard():          # waits for a preview already running; new ones now say busy
+                pass
             rate = (s.get("speeds") or {}).get(model)
             phase_hist = (s.get("phase_speeds") or {}).get(model)
             self.update(item, status="running", stage="Starting", progress=0,
@@ -1751,11 +1750,32 @@ class App:
                 self.update(i, status="ready", stage="")
         self.emit("batch", {"state": "idle"})
 
+    def _peek_guard(self):
+        lk = getattr(self, "_peek_lk", None)
+        if lk is None:
+            lk = self._peek_lk = threading.Lock()
+        return lk
+
     def upscale_peek(self, path, u, v, scale):
         import base64, io
         from PIL import Image
         try:
-            if self._model_in_use or getattr(self, "_peek_busy", False):
+            lk = self._peek_guard()
+            if self._model_in_use or not lk.acquire(blocking=False):     # one preview at a time, never beside an upscale
+                return {"error": "The upscaler is busy: try again in a moment."}
+            try:
+                return self._peek(path, u, v, scale)
+            finally:
+                lk.release()
+        except Exception as exc:
+            log.exception("upscale peek failed")
+            return {"error": "Couldn't make the preview: %s" % exc}
+
+    def _peek(self, path, u, v, scale):
+        import base64, io
+        from PIL import Image
+        try:
+            if self._model_in_use:
                 return {"error": "The upscaler is busy: try again in a moment."}
             eng = self.engine
             if not eng or eng.state != "ready":
