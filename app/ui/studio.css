@@ -2427,3 +2427,18 @@ div.vl-it{padding:0 2px 0 0}.vl-main{flex:1;display:flex;align-items:center;gap:
 .up-view .uv-bar button{border:0;border-radius:8px;padding:7px 14px;background:#eeeef4;font:inherit;cursor:pointer}
 .up-view .uv-bar button.pri{background:#6b5cff;color:#fff}
 .up-view .uv-bar button.x{background:transparent;font-size:18px;padding:4px 8px}
+.vl-mk{margin:6px 4px 4px;padding:10px;border:1px solid #e6e4f2;border-radius:12px;background:#faf9ff}
+.vl-mkh{font-size:12px;font-weight:600;color:#14161f;margin-bottom:8px}
+.vl-mkh span{font-weight:400;color:#8a90a2;margin-left:4px}
+.vl-sws{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.vl-swb{position:relative;height:36px;border-radius:8px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.vl-swb input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.vl-swb::after{content:"✎";position:absolute;right:4px;bottom:2px;font-size:10px;color:rgba(255,255,255,.85);text-shadow:0 0 2px rgba(0,0,0,.5)}
+.vl-sws.small{display:flex;gap:0;border-radius:6px;overflow:hidden;height:14px}
+.vl-sws.small i{flex:1}
+.vl-mk .vl-in{width:100%;box-sizing:border-box;margin-bottom:8px}
+.vl-mkb{display:flex;justify-content:flex-end;gap:6px}
+.vl-mkb button{border:0;border-radius:8px;padding:5px 14px;font:inherit;font-size:12px;cursor:pointer}
+.vl-mkb .vl-cx{background:#eeeef4;color:#4a4f60}
+.vl-mkb .vl-ok{background:#6b5cff!important;color:#fff!important;opacity:1!important}
+.vl-mkh span{display:block;margin:2px 0 0}

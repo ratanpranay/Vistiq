@@ -77,8 +77,14 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.click(N + ' [data-vcpick="5"]'); await p.waitForTimeout(100);
   check("picking one applies at once and closes the list", await p.evaluate((N) => /Racing Red/.test(document.querySelector(N + " .vc-pbtn").textContent) && !document.querySelector(N + " .vc-list"), N), "");
   await p.click(N + " [data-vcpo]"); await p.waitForTimeout(100); await p.click(N + " [data-vcnew]"); await p.waitForTimeout(100);
-  await p.fill(N + " [data-vcnm]", "Forest Copper"); await p.click(N + " [data-vcsave]"); await p.waitForTimeout(150);
-  check("saving the colours as a named palette (kept for every project)", await p.evaluate((N) => /Forest Copper/.test(document.querySelector(N + " .vc-pbtn").textContent) && window.__custom.pals[0][0] === "Forest Copper" && window.__custom.pals[0][1][0] === "#b3121b", N), await p.evaluate(() => JSON.stringify(window.__custom.pals)));
+  const shotList = async (nm) => p.screenshot({ path: nm, clip: await p.evaluate((N) => { const r = document.querySelector(N + " .vl-mk").getBoundingClientRect(); return { x: r.left - 10, y: r.top - 70, width: r.width + 20, height: r.height + 80 }; }, N) });
+  check("Create your own palette: 4 colour boxes, then OK", await p.evaluate((N) => document.querySelectorAll(N + " .vl-swb input[type=color]").length === 4 && !!document.querySelector(N + " [data-vcnext]"), N), "");
+  await p.locator(N + ' [data-vcnc="1"]').fill("#2e7d4f"); await p.waitForTimeout(80);
+  await shotList("mkpal_1.png");
+  await p.click(N + " [data-vcnext]"); await p.waitForTimeout(100);
+  await p.fill(N + " [data-vcnm]", "Forest Copper"); await shotList("mkpal_2.png");
+  await p.click(N + " [data-vcsave]"); await p.waitForTimeout(150);
+  check("OK, name it, OK: saved with the picked colours (kept for every project)", await p.evaluate((N) => /Forest Copper/.test(document.querySelector(N + " .vc-pbtn").textContent) && window.__custom.pals[0][0] === "Forest Copper" && window.__custom.pals[0][1][0] === "#b3121b" && window.__custom.pals[0][1][1] === "#2e7d4f", N), await p.evaluate(() => JSON.stringify(window.__custom.pals)));
   await p.click(N + " [data-vcpo]"); await p.waitForTimeout(100); await p.click(N + ' [data-vcren="0"]'); await p.waitForTimeout(100);
   await p.fill(N + " [data-vcrn]", "Copper Night"); await p.click(N + ' [data-vcrsave="0"]'); await p.waitForTimeout(150);
   check("✎ renames it", await p.evaluate(() => window.__custom.pals[0][0] === "Copper Night"), await p.evaluate(() => JSON.stringify(window.__custom.pals)));

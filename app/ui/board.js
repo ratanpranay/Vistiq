@@ -1069,6 +1069,11 @@
       '<button type="button" class="vl-new" data-vfnew="' + i + '">+ Your own pair</button>';
     return h + "</div>";
   }
+  var VNEW = ["#2e4a3a", "#e8e0d0", "#c8642c", "#ffd27a"];
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-vcnc")) return;
+    VNEW[+t.getAttribute("data-vcnc")] = t.value; t.parentNode.style.background = t.value;
+  }, true);
   function palList(n) {
     if (!n.cpopen) return "";
     var c = vCols(n), sw = function (cs) { return '<span class="vc-sw">' + cs.slice(0, 4).map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") + "</span>"; };
@@ -1078,12 +1083,20 @@
       if (n.cren === j) return '<div class="vl-add">' + sw(p2[1]) + '<input class="vl-in" data-vcrn value="' + esc(p2[0]) + '" maxlength="40"><button type="button" class="vl-ok" data-vcrsave="' + j + '">Save</button></div>';
       return '<div class="vl-it' + (same(p2[1]) && n.cname === p2[0] ? " on" : "") + '"><button type="button" class="vl-main" data-vcmine="' + j + '">' + sw(p2[1]) + "<b>" + esc(p2[0]) + '</b></button><button type="button" class="vl-ed" data-vcren="' + j + '" title="Rename">✎</button><button type="button" class="vl-x" data-vcdel="' + j + '" title="Delete">×</button></div>'; }).join("");
     h += '<div class="vl-sec">Vistiq</div>' + VPALS.map(function (p2, j) { return '<button type="button" class="vl-it' + (cur === j ? " on" : "") + '" data-vcpick="' + j + '">' + sw(p2[1]) + "<b>" + p2[0] + "</b></button>"; }).join("");
-    h += n.cadd ? '<div class="vl-add">' + sw(c) + '<input class="vl-in" data-vcnm placeholder="Name it, e.g. Forest Copper" maxlength="40"><button type="button" class="vl-ok" data-vcsave>Save</button></div>' :
-      '<button type="button" class="vl-new" data-vcnew>+ Save these colours as a palette</button>';
+    // Dec 2026 (13th): make your own: pick 4 colours → OK → name it → OK, in one small panel
+    if (n.cadd === 1) h += '<div class="vl-mk"><div class="vl-mkh">Create your own palette <span>1 · pick 4 colours</span></div><div class="vl-sws">' +
+      VNEW.map(function (x, i) { return '<label class="vl-swb" style="background:' + x + '"><input type="color" value="' + x + '" data-vcnc="' + i + '"></label>'; }).join("") +
+      '</div><div class="vl-mkb"><button type="button" class="vl-cx" data-vccx>Cancel</button><button type="button" class="vl-ok" data-vcnext>OK</button></div></div>';
+    else if (n.cadd === 2) h += '<div class="vl-mk"><div class="vl-mkh">Create your own palette <span>2 · name it</span></div><div class="vl-sws small">' +
+      VNEW.map(function (x) { return '<i style="background:' + x + '"></i>'; }).join("") + '</div><input class="vl-in" data-vcnm placeholder="e.g. Forest Copper" maxlength="40">' +
+      '<div class="vl-mkb"><button type="button" class="vl-cx" data-vcback>Back</button><button type="button" class="vl-ok" data-vcsave>OK</button></div></div>';
+    else h += '<button type="button" class="vl-new" data-vcnew>+ Create your own palette</button>';
     return h + "</div>";
   }
   // one set of clicks for the board windows and Focus view; true when it was a Variations click
   function varyClick(b, n) {
+    if (b.hasAttribute("data-vcnew") || b.hasAttribute("data-vcnext") || b.hasAttribute("data-vcback"))
+      setTimeout(function () { document.querySelectorAll(".vc-list").forEach(function (l) { l.scrollTop = l.scrollHeight; }); }, 40);
     var g = function (a) { return b.getAttribute(a); }, ij = function (a) { var x = g(a).split(":"); return [+x[0], +x[1]]; }, box = b.closest(".vf-list,.vc-list");
     if (b.hasAttribute("data-vfo")) { var i0 = +g("data-vfo"); n.vfo = n.vfo === i0 ? null : i0; n.vfadd = null; vcusLoad(); }
     else if (b.hasAttribute("data-vfpick")) { var a = ij("data-vfpick"); n.fp = (n.fp || [0, 0, 0]).slice(); n.fp[a[0]] = a[1]; n.fpw = (n.fpw || []).slice(); n.fpw[a[0]] = null; n.vfo = null; }
@@ -1101,10 +1114,13 @@
     else if (b.hasAttribute("data-vcdel")) { VCUS.pals.splice(+g("data-vcdel"), 1); vcusSave(); }
     else if (b.hasAttribute("data-vcren")) n.cren = +g("data-vcren");
     else if (b.hasAttribute("data-vcrsave")) { var j2 = +g("data-vcrsave"), rn = box && box.querySelector("[data-vcrn]"), nm2 = rn && rn.value.trim(); if (nm2 && VCUS.pals[j2]) { if (n.cname === VCUS.pals[j2][0]) n.cname = nm2; VCUS.pals[j2][0] = nm2; vcusSave(); } n.cren = null; }
-    else if (b.hasAttribute("data-vcnew")) n.cadd = true;
+    else if (b.hasAttribute("data-vcnew")) { VNEW = vCols(n).slice(0, 4); while (VNEW.length < 4) VNEW.push("#cccccc"); n.cadd = 1; }
+    else if (b.hasAttribute("data-vccx")) n.cadd = false;
+    else if (b.hasAttribute("data-vcnext")) { n.cadd = 2; setTimeout(function () { var q = document.querySelector(".vl-mk [data-vcnm]"); if (q) q.focus(); }, 60); }
+    else if (b.hasAttribute("data-vcback")) n.cadd = 1;
     else if (b.hasAttribute("data-vcsave")) {
       var nm = box && box.querySelector("[data-vcnm]"), name = nm && nm.value.trim(); if (!name) { VS().toast("Give the palette a name"); return true; }
-      VCUS.pals.unshift([name, vCols(n).slice()]); vcusSave(); n.ccol = vCols(n).slice(); n.cname = name; n.cadd = false; n.cpopen = false;
+      VCUS.pals.unshift([name, VNEW.slice()]); vcusSave(); n.ccol = VNEW.slice(); n.cname = name; n.cadd = false; n.cpopen = false;
     }
     else return false;
     return true;
