@@ -56,8 +56,8 @@ class ImagineKeepsThePicture(unittest.TestCase):
         long = ("image a dynamic low front 3/4 view of concept car picture 1. Extremely low nose. Cabin extremely forward. "
                 "Large intake integrated into the top surface of the rear fender. Vertical front lights.")
         t = online.context_text_words(long)
-        self.assertTrue(t.startswith("Picture 1 is the design to render") and "from the camera described" in t)
-        self.assertLess(t.index("same silhouette"), t.index("Extremely low nose"))
+        self.assertTrue(t.startswith("Picture 1 is the design to render") and "from the view described" in t)
+        self.assertLess(t.index("same overall shape"), t.index("Extremely low nose"))
 
 
 class GoogleOutOfCredit(unittest.TestCase):

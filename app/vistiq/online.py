@@ -292,13 +292,14 @@ FREE_SHAPE = _re.compile(r"\b(ignore (the )?(picture|image|sketch)|from scratch|
 START_TEXT = ("The picture is the design to start from (it may be a sketch or a rough render): keep its silhouette, "
               "proportions, stance, layout and key lines, and turn it into what the words ask for (style, colours, "
               "materials, finish, details). Don't replace it with a different or generic design.")
-ANCHOR = ("Picture 1 is the design to render (it may be a sketch or a rough render). Render this exact design: "
-          "keep its silhouette, proportions, stance, body sections and their positions, cabin and wheel positions, "
-          "layout and key lines. Treat the request as styling, detail and finish on this design, and where it describes "
+# Dec 2026 (13th): any subject (a car, an interior, a shoe, a lamp, a garment, a building…): what makes it this design
+ANCHOR = ("Picture 1 is the design to render (it may be a sketch or a rough render). Render this exact design: keep its "
+          "overall shape and silhouette, proportions, structure, layout, its main parts and where they sit, and its key "
+          "lines. Treat the request as styling, detail, materials and finish on this design, and where it describes "
           "shapes, change only those parts and only as far as asked. Never replace it with a different or generic design.")
 ANCHOR_CAM = ("Picture 1 is the design to render (it may be a sketch or a rough render). Show this exact design from the "
-              "camera described: the same silhouette, proportions, body sections, cabin and wheel positions and key lines, "
-              "seen from the new angle. Treat the rest of the request as styling, detail and finish on this design. Never "
+              "view described: the same overall shape, proportions, structure, layout, main parts and key lines, seen from "
+              "the new angle. Treat the rest of the request as styling, detail, materials and finish on this design. Never "
               "replace it with a different or generic design.")
 ZOOM = _re.compile(r"\b(zoom(ed)?[- ]?in|close[- ]?up|closeup|macro|detail(ed)? shot|cinematic shot)\b", _re.I)
 CLOSE = _re.compile(r"\b(zoom(ed)?[- ]?in|zoomed|close[- ]?up|closeup|macro|detail(ed)? shot|cinematic shot|in shot of)\b", _re.I)
