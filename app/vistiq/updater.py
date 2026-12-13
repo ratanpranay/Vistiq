@@ -200,6 +200,15 @@ def relaunch():
         cmd = [sys.executable]
     else:
         cmd = [sys.executable] + sys.argv
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        # Dec 2026: on a Mac, start the app bundle again once this copy has quit (started directly while
+        # this one was still open, the new copy closed straight away)
+        exe = os.path.realpath(sys.executable)
+        app = exe.split(".app/Contents/")[0] + ".app" if ".app/Contents/" in exe else None
+        if app:
+            subprocess.Popen(["/bin/sh", "-c", 'for i in $(seq 40); do kill -0 %d 2>/dev/null || break; sleep 0.25; done; sleep 0.5; /usr/bin/open -n "$0"' % os.getpid(), app],
+                             close_fds=True, start_new_session=True)
+            return
     flags = 0
     if sys.platform == "win32":
         flags = 0x00000008 | 0x00000200   # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
