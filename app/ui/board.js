@@ -917,8 +917,9 @@
   function hlHTML(v, n) { return esc(v || "").replace(/@([1-8])\b/g, function (m, k) { return atLive(n, k) ? "<b>@" + k + "</b>" : m; }) + "\n"; }
   function atClean(n, w) { return (w || "").replace(/\s*@([1-8])\b/g, function (m, k) { return atLive(n, k) ? m : ""; }).replace(/\s{2,}/g, " ").trim(); }
   function ntArea(n, rows, ph) {
-    if (!MULTI[n.kind]) return '<textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea>";
-    return '<div class="bn-tw"><div class="bn-hl" aria-hidden="true">' + hlHTML(n.text, n) + '</div><textarea rows="' + rows + '" data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea></div>";
+    var hs = n.taH ? ' style="height:' + n.taH + 'px"' : "";
+    if (!MULTI[n.kind]) return '<textarea rows="' + rows + '"' + hs + ' data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea>";
+    return '<div class="bn-tw"><div class="bn-hl" aria-hidden="true">' + hlHTML(n.text, n) + '</div><textarea rows="' + rows + '"' + hs + ' data-nt placeholder="' + ph + '">' + esc(n.text || "") + "</textarea></div>";
   }
   function hlSync(ta) { var w = ta.parentNode, h = w && w.classList.contains("bn-tw") && w.querySelector(".bn-hl"); if (h) {
     // the coloured copy under the box must lay out exactly like the box, or the cursor drifts
@@ -1571,10 +1572,13 @@
       ids[n.id] = 1;
       var h = nodeHTML(n), el = box.querySelector('[data-nid="' + n.id + '"]');
       if (el && el.getAttribute("data-h") === h) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; return; }
-      if (el && (el.querySelector(".vs-sel-open") || (document.activeElement && document.activeElement.type === "color" && el.contains(document.activeElement)))) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; return; }   // a dropdown is open in it: redraw after
+      // Dec 2026: never redraw a window while its text box is being typed in, resized or scrolled
+      if (el && (el.__busyTa || el.querySelector(".vs-sel-open") || (document.activeElement && document.activeElement.type === "color" && el.contains(document.activeElement)))) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; return; }   // a dropdown is open in it: redraw after
       var foc = document.activeElement, keep = foc && el && el.contains(foc) && foc.tagName === "TEXTAREA" ? [foc.selectionStart, foc.selectionEnd] : null;
       var tmp = document.createElement("div"); tmp.innerHTML = h; var nu = tmp.firstChild; nu.setAttribute("data-h", h);
+      var ost = el && el.querySelector("textarea[data-nt]"), osc = ost ? ost.scrollTop : 0;
       if (el) el.replaceWith(nu); else box.appendChild(nu);
+      if (osc) { var nta = nu.querySelector("textarea[data-nt]"); if (nta) nta.scrollTop = osc; }
       if (keep) { var ta = nu.querySelector("textarea"); if (ta) { ta.focus(); ta.setSelectionRange(keep[0], keep[1]); } }
     });
     box.querySelectorAll(".b-node").forEach(function (el) { if (!ids[el.getAttribute("data-nid")]) el.remove(); });
@@ -2237,6 +2241,21 @@
       if (d.n.kf.some(function (o, j) { return j !== d.i && Math.round(o.f * dur) === d.sec; })) { renderNodes(); return; }
       snap(); k.f = d.sec / dur; d.n.kf.sort(function (x, y) { return x.f - y.f; }); kfSync(d.n); save(); renderNodes();
     });
+    // a window's text box: resizing or scrolling it holds that window still (its size is kept)
+    root.addEventListener("pointerdown", function (e) {
+      var ta = e.target.closest && e.target.closest("textarea[data-nt]"); if (!ta) return;
+      var nd = ta.closest(".b-node"); if (!nd) return; nd.__busyTa = true;
+      var h0 = ta.offsetHeight;
+      var up = function () { window.removeEventListener("pointerup", up, true); nd.__busyTa = false;
+        var n = nodeById(nd.getAttribute("data-nid")); if (n && Math.abs(ta.offsetHeight - h0) > 2) { n.taH = ta.offsetHeight; save(); } renderNodes(); };
+      window.addEventListener("pointerup", up, true);
+    }, true);
+    root.addEventListener("wheel", function (e) {
+      var ta = e.target.closest && e.target.closest("textarea[data-nt]"); if (!ta) return;
+      var nd = ta.closest(".b-node"); if (!nd) return; nd.__busyTa = true; clearTimeout(nd.__wt);
+      nd.__wt = setTimeout(function () { nd.__busyTa = false; renderNodes(); }, 900);
+      if (ta.scrollHeight > ta.clientHeight + 1) e.stopPropagation();
+    }, true);
     // the Upscale window's magnifier, joined to each preview as it appears
 
     // Variations: faders (click or drag to a step), the balance dividers, the colour swatches
