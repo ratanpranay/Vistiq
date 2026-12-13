@@ -107,6 +107,9 @@
       el.style.mixBlendMode = L.blend === "normal" ? "" : L.blend;
       if (L.id === doc.active) { buf.style.zIndex = z++; magicBuf.style.zIndex = z++; }
     });
+    // the sharp close-up of the picture follows the picture (hidden picture = hidden close-up; it showed
+    // through erased parts of the Background layer)
+    fit.querySelectorAll("img.s-sharp").forEach(function (im) { im.style.zIndex = base.style.zIndex; im.style.opacity = base.style.opacity; im.style.mixBlendMode = base.style.mixBlendMode; });
     var top = z + 1;
     fit.querySelectorAll(".s-pathov").forEach(function (e) { e.style.zIndex = top + 1; });
     var sel = V().painter.canvas; if (sel) sel.style.zIndex = top;

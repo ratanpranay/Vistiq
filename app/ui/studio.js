@@ -2803,6 +2803,7 @@
         var ox = ref === box ? 0 : ref.offsetLeft, oy = ref === box ? 0 : ref.offsetTop, rw = ref === box ? box.clientWidth : ref.offsetWidth, rh = ref === box ? box.clientHeight : ref.offsetHeight;
         im.style.left = ox + g.u0 * rw + "px"; im.style.top = oy + g.v0 * rh + "px"; im.style.width = (g.u1 - g.u0) * rw + "px"; im.style.height = (g.v1 - g.v0) * rh + "px";
         im.src = g.src;
+        if (under && under.classList.contains("sk-base")) { im.style.zIndex = under.style.zIndex; im.style.opacity = under.style.opacity; im.style.mixBlendMode = under.style.mixBlendMode; }
       });
     }, 280);
   }
