@@ -60,6 +60,8 @@ const IMG = fs.existsSync("/tmp/seat.png") ? "data:image/png;base64," + fs.readF
   await p.mouse.click(rt[0], rt[1], { button: "right" }); await p.waitForTimeout(150);
   check("right-click the model: Export 3D as GLB, FBX, OBJ or IGES (mesh)", await p.evaluate(() => { const t = document.getElementById("b-menu").textContent; return /Export 3D · GLB/.test(t) && /FBX/.test(t) && /OBJ/.test(t) && /IGES \(mesh\)/.test(t); }), "");
   await p.keyboard.press("Escape");
+  check("the model tile carries a 3D mark, like the ▶ on videos", await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((k) => k.model); return !!document.querySelector('.b-tile[data-id="' + t.id + '"] .b-3d'); }), "");
+  await p.screenshot({ path: "m3_tile.png", clip: await p.evaluate(() => { const t = window.VSBoard._state().tiles.find((k) => k.model); const r = document.querySelector('.b-tile[data-id="' + t.id + '"]').getBoundingClientRect(); return { x: r.left - 10, y: r.top - 10, width: r.width + 20, height: r.height + 60 }; }) });
   await p.screenshot({ path: "m3_board4.png", clip: await p.evaluate(() => { const r = document.querySelector('.b-node[data-nid="m1"]').getBoundingClientRect(); return { x: r.left - 400, y: r.top - 10, width: r.width + 900, height: r.height + 20 }; }) });
   // Focus view
   await p.evaluate(() => { window.VS.go("create"); const S = window.VS.S.create; S.source = "image"; window.VS.setImage(S, "src", { path: "C:/a/seat.png", name: "seat.png", w: 1570, h: 1670, preview: window.__img }); S.results = []; S.sel = -1; window.VS.render(); });
@@ -74,6 +76,10 @@ const IMG = fs.existsSync("/tmp/seat.png") ? "data:image/png;base64," + fs.readF
   const j2 = await p.evaluate(() => window.__jobs[1]);
   await p.evaluate((id) => window.vistiq.event("make3d", { id: id, state: "done", frac: 1, model: "C:/m/s2.glb", image: { path: "C:/m/s2 · 3D.png", name: "s2 · 3D.png", w: 1920, h: 1080, preview: window.__img } }), j2 && j2.id); await p.waitForTimeout(250);
   check("on the new model Focus offers Export as GLB, FBX, OBJ, IGES (mesh)", await p.evaluate(() => /IGES \(mesh\)/.test((document.querySelector("#vs-mode .m3-exp") || {}).textContent || "")), "");
+  check("Make 3D in Focus: no Photoshop button", await p.evaluate(() => { const b = document.getElementById("c-tops"); return !b || !b.offsetParent; }), "");
+  await p.click('#p-create .s-rail-foot [data-ra="export"]'); await p.waitForTimeout(150);
+  check("Export there offers GLB, FBX, OBJ and IGES for the model", await p.evaluate(() => { const m = document.getElementById("vs-m3exp"); return !!m && m.querySelectorAll("[data-m3fmt]").length === 4 && /IGES/.test(m.textContent) && !/Upscale/.test(m.textContent); }), "");
+  await p.screenshot({ path: "m3_export.png", clip: await p.evaluate(() => { const r = document.getElementById("vs-m3exp").getBoundingClientRect(); const f = document.querySelector("#p-create .s-rail").getBoundingClientRect(); return { x: f.left, y: r.top - 20, width: f.width, height: window.innerHeight - r.top + 20 }; }) });
   check("in Focus the model lands in the strip", !!j2 && await p.evaluate(() => window.VS.S.create.results.some((r) => r.path === "C:/m/s2 · 3D.png")), JSON.stringify(j2));
   check("no page errors", errs.length === 0, errs.join(" | "));
   await b.close();
