@@ -1,3 +1,8 @@
+## 0.9.37
+- 3D tiles: right-click shows only model options; "Export 3D model ›" opens GLB, FBX, OBJ, IGES on hover.
+- Export in Focus view now works for models opened from the board.
+- Models made with Make 3D are kept for a week (like videos); export to keep them. A notice says so.
+
 ## 0.9.36
 - Make 3D Pro fixed (sends all views correctly).
 - While a model is being made, a placeholder with a turning 3D mark shows where it will land; the finished tile shows a preview render.
