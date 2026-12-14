@@ -2,7 +2,7 @@
 (Vistiq Plus, through Vistiq's own service, comes later). Two engines:
 
     standard  Nano Banana 2.1   1 credit at 1K, 1.5 at 2K
-    pro       Nano Banana Pro   4 credits
+    pro       Nano Banana 3 (falls back to Nano Banana Pro)   4 credits
 
 The key stays on this computer (settings.json). Vistiq counts pictures and their cost each month and stops
 online pictures at the person's limit; Google bills the key's owner."""
@@ -20,7 +20,7 @@ API = "https://generativelanguage.googleapis.com/v1beta"
 ENGINES = {
     "standard": {"label": "Standard", "model": "gemini-nano-banana-2.1", "fallback": "gemini-3.1-flash-image",
                  "usd": {"1K": 0.0336, "2K": 0.0504}, "credits": {"1K": 1.0, "2K": 1.5}},
-    "pro": {"label": "Pro", "model": "gemini-3-pro-image", "fallback": "gemini-3-pro-image-preview",
+    "pro": {"label": "Pro", "model": "gemini-nano-banana-3", "fallback": "gemini-3-pro-image",
             "usd": {"1K": 0.134, "2K": 0.134}, "credits": {"1K": 4.0, "2K": 4.0}},
 }
 SIZES = ("1K", "2K")          # 4K is left to the free upscaler on this computer
@@ -37,12 +37,12 @@ class OnlineError(RuntimeError):
 _R7 = ("1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2")
 FAMILIES = {
     "seedream": {"label": "Seedream",
-                 "standard": ("Seedream 5.0 Pro · 1K", ("seedream-5.0-pro-edit",), {"resolution": "1K"}, _R7, 0.045, None),
-                 "pro": ("Seedream 5.0 Pro · 2K", ("seedream-5.0-pro-edit",), {}, _R7, 0.045, "2K")},
+                 "standard": ("Seedream 5.5 · 1K", ("seedream-5.5-edit",), {"resolution": "1K"}, _R7 + ("21:9",), 0.028, None),
+                 "pro": ("Seedream 5.5 · 2K", ("seedream-5.5-edit",), {"resolution": "2K"}, _R7 + ("21:9",), 0.028, None)},
     # Nano Banana through MuAPI (Dec 2026): the same Google models when there's no Google key
     "nb_mu": {"label": "Nano Banana",
               "standard": ("Nano Banana 2", ("nano-banana-2-edit",), {"resolution": "2k"}, _R7 + ("21:9", "5:4", "4:5"), 0.06, None),
-              "pro": ("Nano Banana Pro", ("nano-banana-pro-edit",), {"resolution": "2k"}, _R7 + ("21:9", "5:4", "4:5"), 0.15, None)},
+              "pro": ("Nano Banana 3", ("nano-banana-3-edit",), {"resolution": "2K", "_ratio_key": "size"}, _R7 + ("21:9", "5:4", "4:5"), 0.045, None)},
     "flux": {"label": "FLUX",
              "standard": ("FLUX Kontext Pro", ("flux-kontext-pro-i2i",), {}, _R7 + ("21:9",), 0.03, None),
              "pro": ("FLUX.2 Pro", ("flux-2-pro-edit",), {"resolution": "2k"}, _R7, 0.05, None)},
@@ -84,6 +84,9 @@ def mu_body(engine, urls, text, size, ratio, fam="seedream"):
     ar = ratio if ratio in ratios else min(ratios, key=lambda k: abs(RATIOS.get(k, 1) - RATIOS.get(ratio, 1)))
     body = {"prompt": text, "images_list": urls, "aspect_ratio": ar}
     body.update(e[2])
+    rk = body.pop("_ratio_key", None)
+    if rk:
+        body[rk] = body.pop("aspect_ratio")
     if e[5]:
         body["resolution"] = "1K" if (fam == "seedream" and ar in ("16:9", "9:16")) else e[5]   # 2K isn't offered for 16:9 / 9:16
     return body

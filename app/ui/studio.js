@@ -2106,7 +2106,7 @@
         ["standard", "pro"].forEach(function (k) { var e = oo.engines[k], c = e.credits[rz]; opts.push([k, e.label, c + (c === 1 ? " credit" : " credits") + " · " + money(e.usd[rz])]); });
         // Dec 2026: a slim switch (the cost is in the line under the button) and the picture model beside it
         var eh = '<div class="s-engseg">' + opts.map(function (o) { return '<button type="button" data-ce="' + o[0] + '"' + (eng === o[0] ? ' class="on"' : "") + ' title="' + esc(o[2]) + '">' + o[1] + "</button>"; }).join("") + "</div>";
-        var IM = [["nb", "Nano Banana"], ["seedream", "Seedream 5.0 Pro"], ["flux", "FLUX Kontext"]], have = oo.models || [];
+        var IM = [["nb", "Nano Banana"], ["seedream", "Seedream 5.5"], ["flux", "FLUX Kontext"]], have = oo.models || [];
         if (!have.length) have = [oo.default_model || "nb"];                 // always the same rows: nothing jumps
         if (have.length) { var cm = have.indexOf(S.imodel) >= 0 ? S.imodel : oo.default_model;
           eh += '<label class="s-engm' + (eng ? "" : " off") + '"><span>Model</span><select data-cm' + (eng ? "" : ' disabled title="Pick Standard or Pro to choose"') + ">" + IM.map(function (x) { var ok = have.indexOf(x[0]) >= 0;

@@ -323,7 +323,7 @@ class WholeRun(unittest.TestCase):
         self.assertGreater(out.getpixel((400, 300))[0], 150)                           # inside: changed
         u = online.usage(self.settings)
         self.assertEqual(u["n"], 2); self.assertAlmostEqual(u["usd"], 0.268, places=3); self.assertEqual(u["credits"], 8)
-        self.assertIn("NanoBananaPro", r[0]["name"])
+        self.assertIn("NanoBanana3", r[0]["name"])
         # Enhance (before upscaling): the whole picture at 2K, words that keep the design
         sent.clear()
         with mock.patch.object(online, "generate", fake):

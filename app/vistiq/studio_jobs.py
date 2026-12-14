@@ -1377,7 +1377,7 @@ class Studio:
                     result = juicy_finish(result)
                 buf = io.BytesIO()
                 result.save(buf, "PNG")
-                mname = online.FAMILIES[fam][eng][0].split(" · ")[0] if fam in online.FAMILIES else ("Nano Banana Pro" if eng == "pro" else "Nano Banana 2.1")
+                mname = online.FAMILIES[fam][eng][0].split(" · ")[0] if fam in online.FAMILIES else ("Nano Banana 3" if eng == "pro" else "Nano Banana 2.1")
                 path, w, h = imaging.save(buf.getvalue(), stem + ".png", out_dir, "PNG", "%s_v%d_%s%s" % (tag, v + 1, mname.replace(" ", "").replace(".", ""), label_e), limit=16384)
                 meta = {"mode": "create", "preset": job.get("preset"), "view": job.get("view"), "text": words,
                         "source": src_path, "painted": mask is not None, "instant": bool(job.get("instant")),

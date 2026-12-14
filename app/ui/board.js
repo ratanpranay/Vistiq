@@ -1570,11 +1570,11 @@
       ["standard", "pro"].forEach(function (e) {
         var fm = oo.families && oo.families[(oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model];
         var cr = fm ? fm[e].credits * k : oo.engines[e].credits[up ? "2K" : (/2k|4k/i.test(VS().S.create.res || "2k") ? "2K" : "1K")] * k;
-        var mname = fm ? fm[e].name.replace(/ · .*/, "") : (e === "pro" ? "Nano Banana Pro" : "Nano Banana 2.1");    // which model makes it
+        var mname = fm ? fm[e].name.replace(/ · .*/, "") : (e === "pro" ? "Nano Banana 3" : "Nano Banana 2.1");    // which model makes it
         opts.push([e, oo.engines[e].label, (up ? "Enhance · " : "") + (Math.round(cr * 10) / 10) + (up ? " cr" : cr === 1 ? " credit" : " credits")]);
       });
       // which online picture model (Dec 2026): Nano Banana with a Google key; Seedream or FLUX with a MuAPI key
-      var IM = [["nb", "Nano Banana", "Google key"], ["seedream", "Seedream 5.0 Pro", "MuAPI key"], ["flux", "FLUX Kontext · FLUX.2 Pro", "MuAPI key"]];
+      var IM = [["nb", "Nano Banana", "Google key"], ["seedream", "Seedream 5.5", "MuAPI key"], ["flux", "FLUX Kontext · FLUX.2 Pro", "MuAPI key"]];
       if (!up && (oo.models || []).length) {
         var cur = (oo.models || []).indexOf(n.imodel) >= 0 ? n.imodel : oo.default_model;
         var loc = !nodeEngine(n);       // Local: the model choice doesn't apply (greyed until Standard or Pro)

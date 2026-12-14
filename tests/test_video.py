@@ -21,7 +21,9 @@ def test_models_listed():
 def test_mu_pictures():
     from vistiq import online
     b = online.mu_body("pro", ["u1", "u2"], "red seats", "2K", "16:9")
-    assert b["images_list"] == ["u1", "u2"] and b["aspect_ratio"] == "16:9" and b["resolution"] == "1K"
+    assert b["images_list"] == ["u1", "u2"] and b["aspect_ratio"] == "16:9" and b["resolution"] == "2K"
+    b = online.mu_body("pro", ["u"], "x", "2K", "4:3", "nb_mu")
+    assert b["size"] == "4:3" and "aspect_ratio" not in b and b["resolution"] == "2K" and "_ratio_key" not in b
     b = online.mu_body("standard", ["u"], "x", "2K", "5:4")
     assert b["aspect_ratio"] in online.FAMILIES["seedream"]["standard"][3] and b["resolution"] == "1K"
     b = online.mu_body("pro", ["u"], "x", "2K", "4:3", "flux")
