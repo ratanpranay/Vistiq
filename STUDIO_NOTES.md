@@ -1,3 +1,8 @@
+## 0.9.40
+- Warp: several warp lines on one picture; Ctrl/Cmd click a line adds a point; click elsewhere starts a new line.
+- Warp bends what you see (all visible layers), not only the Background.
+- Save + Clean up re-renders only where the picture moved, and a shape lock keeps your bent outlines.
+
 ## 0.9.39
 - Warp: the bar sits under the top toolbar; Influence starts at 0; ＋ Point adds control points on the line; hold Before / After to compare.
 
