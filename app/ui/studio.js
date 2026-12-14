@@ -1940,7 +1940,7 @@
     // -- Path Warp (Dec 2026): a pen path gets two choices: Warp (bend the picture along it, free,
     // live, on this computer) or Selection (the path closes into a normal selection).
     pathPill: function () {
-      var P = this.path, host = this.svg && this.svg.parentNode, el = host && host.querySelector(".s-penpill");
+      var P = this.path, host = document.getElementById("c-view"), el = host && host.querySelector(".s-penpill");
       var want = (P && P.kind === "pen" && P.nodes.length >= 2 && !P.down) || this.warp;
       if (!want) { if (el) el.remove(); return; }
       if (!el) {
@@ -1955,15 +1955,17 @@
           else if (a === "cancel") self.cancelPath();
           else if (a === "save") self.warpSave(false);
           else if (a === "clean") self.warpSave(true);
+          else if (a === "add" && self.warp) { self.warp.adding = !self.warp.adding; el.setAttribute("data-k", ""); self.pathPill(); self.hint(self.warp.adding ? "Click the line to add a point" : "Drag the points: the picture bends with the line · Enter saves · Esc cancels"); }
         });
-        el.addEventListener("input", function (x) { if (x.target.id === "s-pwinf" && self.warp) { self.warp.inf = +x.target.value; try { localStorage.setItem("vs.pwinf", x.target.value); } catch (z) {} self.warpLive(); } });
+        var ba = function (on) { if (self.warp && self.warp.cv) { self.warp.cv.style.visibility = on ? "hidden" : ""; var b = el.querySelector('[data-pw="ba"]'); if (b) { b.classList.toggle("on", on); b.textContent = on ? "Before" : "Before / After"; } } };
+        el.addEventListener("pointerdown", function (x) { if (x.target.closest('[data-pw="ba"]')) ba(true); });
+        ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { el.addEventListener(ev, function () { ba(false); }); });
+        el.addEventListener("input", function (x) { if (x.target.id === "s-pwinf" && self.warp) { self.warp.inf = +x.target.value; self.warpLive(); } });
       }
-      var nodes = this.warp ? this.warp.nodes : P.nodes, ys = nodes.map(function (n) { return n.y; }), xs = nodes.map(function (n) { return n.x; });
-      var cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, by = Math.max.apply(null, ys);
-      el.style.left = Math.max(12, Math.min(88, cx / this.w * 100)) + "%";
-      el.style.top = Math.min(88, by / this.h * 100 + 6) + "%";
       var html = this.warp
-        ? '<label>Influence <input type="range" id="s-pwinf" min="0.04" max="0.5" step="0.01" value="' + this.warp.inf + '"></label>' +
+        ? '<label>Influence <input type="range" id="s-pwinf" min="0" max="1" step="0.01" value="' + this.warp.inf + '"></label>' +
+          '<button type="button" data-pw="add" class="g' + (this.warp.adding ? " on" : "") + '" title="Then click the line to add a point (or Alt-click the line any time)">＋ Point</button>' +
+          '<button type="button" data-pw="ba" class="g" title="Hold to see the picture before the warp">Before / After</button><span class="sep"></span>' +
           '<button type="button" data-pw="cancel" class="g">Cancel</button><button type="button" data-pw="clean" title="Save, then re-render only the bent area so light and reflections look right (uses the engine you picked)">✨ Save + Clean up</button>' +
           '<button type="button" data-pw="save" class="k" title="Enter">Save as new tile ↵</button>'
         : '<button type="button" data-pw="warp" title="Drag the points: the picture bends with the line (free, instant)">⤳ Warp</button><button type="button" data-pw="sel" class="g">⬚ Selection</button>';
@@ -1972,7 +1974,7 @@
     warpStart: function () {
       var P = this.path, base = document.querySelector(".sk-fit .sk-base") || document.querySelector("#c-view .s-fit img");
       if (!P || !base || !(base.naturalWidth || base.width)) { toast("Open a picture first"); return; }
-      var inf = 0.15; try { inf = +(localStorage.getItem("vs.pwinf") || 0.15); } catch (z) {}
+      var inf = 0;      // Dec 2026: starts at 0 (the bend stays close to the line); the slider spreads it
       var cv = document.createElement("canvas"); cv.className = "s-warpcv";
       var f = Math.min(1, 1400 / Math.max(this.w, this.h)); cv.width = Math.round(this.w * f); cv.height = Math.round(this.h * f);
       this.svg.parentNode.insertBefore(cv, this.svg); this.svg.style.zIndex = 41;
@@ -1983,15 +1985,34 @@
     warpEnd: function () {
       var W = this.warp; if (!W) return; this.warp = null;
       if (W.cv) W.cv.remove(); this.svg.style.zIndex = "";
-      var el = this.svg && this.svg.parentNode && this.svg.parentNode.querySelector(".s-penpill"); if (el) el.remove();
+      var el = document.querySelector("#c-view .s-penpill"); if (el) el.remove();
       this.svg.innerHTML = ""; this.hint();
     },
     warpDown: function (e) {
       var W = this.warp, pt = this.point(e), k = this.scale(), best = null, bd = 14 * k;
       W.nodes.forEach(function (n, i) { var d = Math.hypot(n.x - pt[0], n.y - pt[1]); if (d < bd) { bd = d; best = i; } });
-      if (best === null) return;
+      if (best === null) {
+        if (W.adding || e.altKey) this.warpAdd(pt);
+        return;
+      }
       W.drag = { i: best, x: pt[0], y: pt[1] };
       try { (e.target && e.target.setPointerCapture ? e.target : this.canvas).setPointerCapture(e.pointerId); } catch (z) {}
+    },
+    // A new point on the line where you click (it starts where the line is now, and where it was).
+    warpAdd: function (pt) {
+      var W = this.warp, k = this.scale(), best = null, bd = 16 * k;
+      var at = function (N, i, t) { var a = N[i - 1], b = N[i], u = 1 - t, c2x = 2 * b.x - b.hx, c2y = 2 * b.y - b.hy;
+        return [u * u * u * a.x + 3 * u * u * t * a.hx + 3 * u * t * t * c2x + t * t * t * b.x, u * u * u * a.y + 3 * u * u * t * a.hy + 3 * u * t * t * c2y + t * t * t * b.y]; };
+      for (var i = 1; i < W.nodes.length; i++) for (var s = 1; s < 40; s++) {
+        var q = at(W.nodes, i, s / 40), d = Math.hypot(q[0] - pt[0], q[1] - pt[1]);
+        if (d < bd) { bd = d; best = [i, s / 40]; }
+      }
+      if (!best) { toast("Click on the line to add a point"); return; }
+      var mk = function (N) { var q = at(N, best[0], best[1]), q2 = at(N, best[0], Math.min(1, best[1] + 0.02)), tx = (q2[0] - q[0]) * 4, ty = (q2[1] - q[1]) * 4;
+        return { x: q[0], y: q[1], hx: q[0] + tx, hy: q[1] + ty }; };
+      W.orig.splice(best[0], 0, mk(W.orig)); W.nodes.splice(best[0], 0, mk(W.nodes));
+      W.adding = false; var el = document.querySelector("#c-view .s-penpill"); if (el) el.setAttribute("data-k", "");
+      this.warpDraw(); this.warpLive(); this.hint("Point added · drag it to bend");
     },
     warpMove: function (e) {
       var W = this.warp; if (!W.drag) return;
@@ -2012,7 +2033,7 @@
       var L = N[N.length - 1]; out.push([L.x, L.y]); return out;
     },
     warpField: function () {
-      var W = this.warp, A = this.warpSamples(W.orig), B = this.warpSamples(W.nodes), R = W.inf * Math.hypot(this.w, this.h), R2 = R * R;
+      var W = this.warp, A = this.warpSamples(W.orig), B = this.warpSamples(W.nodes), R = (0.03 + 0.45 * W.inf) * Math.hypot(this.w, this.h), R2 = R * R;
       return function (x, y) {
         var sw = 0, sx = 0, sy = 0, best = Infinity;
         for (var i = 0; i < A.length; i++) {

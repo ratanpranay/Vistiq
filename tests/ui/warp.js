@@ -29,6 +29,21 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.mouse.move(...at(0.37, 0.17)); await p.mouse.down(); await p.mouse.move(...at(0.37, 0.12), { steps: 6 }); await p.mouse.move(...at(0.37, 0.10), { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(200);
   const after = await p.evaluate(() => document.querySelector(".s-warpcv").toDataURL().length);
   check("dragging a point bends the picture live", before !== after, before + " " + after);
+  check("Influence starts at 0", await p.evaluate(() => +document.getElementById("s-pwinf").value === 0), "");
+  // ＋ Point: click the line to add a point
+  const n0 = await p.evaluate(() => window.VS.painter.warp.nodes.length);
+  await p.click('.s-penpill [data-pw="add"]'); await p.waitForTimeout(100);
+  const mid = await p.evaluate(() => { const W = window.VS.painter.warp, a = W.nodes[2], b = W.nodes[3]; return [(a.x + b.x) / 2 / window.VS.painter.w, (a.y + b.y) / 2 / window.VS.painter.h]; });
+  await p.mouse.click(...at(mid[0], mid[1])); await p.waitForTimeout(150);
+  check("＋ Point then a click on the line adds a point", await p.evaluate((n0) => window.VS.painter.warp.nodes.length === n0 + 1 && window.VS.painter.warp.orig.length === n0 + 1, n0), "");
+  await p.mouse.move(...at(mid[0], mid[1])); await p.mouse.down(); await p.mouse.move(...at(mid[0] + 0.02, mid[1] - 0.04), { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(150);
+  const ba = await p.evaluate(() => { const r = document.querySelector('.s-penpill [data-pw="ba"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await p.mouse.move(...ba); await p.mouse.down(); await p.waitForTimeout(100);
+  check("holding Before / After shows the picture before the warp", await p.evaluate(() => document.querySelector(".s-warpcv").style.visibility === "hidden"), "");
+  await p.mouse.up(); await p.waitForTimeout(100);
+  check("letting go shows the warp again", await p.evaluate(() => document.querySelector(".s-warpcv").style.visibility === ""), "");
+  check("the warp bar sits under the top toolbar, not on the picture", await p.evaluate(() => { const r = document.querySelector(".s-penpill").getBoundingClientRect(), v = document.getElementById("c-view").getBoundingClientRect(); return r.top - v.top < 140; }), "");
+  await p.mouse.move(...at(0.5, 0.95));
   await p.screenshot({ path: "warp_2.png" });
   await p.keyboard.press("Enter"); await p.waitForTimeout(400);
   check("Enter saves the bent picture as a new result, and Warp closes", await p.evaluate(() => window.__saved.length === 1 && /warped/.test(window.__saved[0][1]) && window.VS.S.create.results.some((r) => r.meta && r.meta.kind === "warp") && !document.querySelector(".s-warpcv") && !document.querySelector(".s-penpill")), await p.evaluate(() => JSON.stringify(window.__saved)));
