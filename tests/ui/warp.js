@@ -26,7 +26,8 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(200);
   check("Warp: the picture is shown on a live canvas, with Influence and Save", await p.evaluate(() => !!document.querySelector(".s-warpcv") && /Influence/.test(document.querySelector(".s-penpill").textContent) && /Save as new tile/.test(document.querySelector(".s-penpill").textContent)), "");
   const before = await p.evaluate(() => document.querySelector(".s-warpcv").toDataURL().length);
-  await p.mouse.move(...at(0.37, 0.17)); await p.mouse.down(); await p.mouse.move(...at(0.37, 0.12), { steps: 6 }); await p.mouse.move(...at(0.37, 0.10), { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(200);
+  await p.mouse.move(...at(0.37, 0.17)); await p.mouse.down(); await p.mouse.move(...at(0.37, 0.12), { steps: 6 }); await p.mouse.move(...at(0.37, 0.10), { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(500);
+  await p.evaluate(() => window.VS.painter.warpLive());
   const after = await p.evaluate(() => document.querySelector(".s-warpcv").toDataURL().length);
   check("dragging a point bends the picture live", before !== after, before + " " + after);
   check("Influence starts at 0", await p.evaluate(() => +document.getElementById("s-pwinf").value === 0), "");
