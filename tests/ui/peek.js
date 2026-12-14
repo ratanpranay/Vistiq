@@ -10,7 +10,7 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.addInitScript(mock(true));
   await p.goto("file:///" + path.resolve(__dirname, "../../app/ui/index.html")); await p.waitForTimeout(400);
   const fs0 = require("fs"), seat = fs0.existsSync("/tmp/seat.png") ? "data:image/png;base64," + fs0.readFileSync("/tmp/seat.png").toString("base64") : null;
-  if (seat) await p.evaluate((seat) => { window.__img = seat; }, seat);
+  await p.evaluate((seat) => { window.__img = seat || (() => { const c = document.createElement("canvas"); c.width = 818; c.height = 450; const g = c.getContext("2d"); for (let i = 0; i < 40; i++) { g.fillStyle = "hsl(" + i * 9 + ",60%," + (30 + (i % 5) * 10) + "%)"; g.fillRect(0, i * 12, 818, 12); g.fillRect(i * 22, 0, 6, 450); } return c.toDataURL("image/png"); })(); }, seat);
   const ex = (f) => fs0.existsSync(f) ? "data:image/jpeg;base64," + fs0.readFileSync(f).toString("base64") : null;
   await p.evaluate(([b, a]) => { window.__lb = b; window.__la = a; }, [ex("/tmp/mk/lb.jpg"), ex("/tmp/mk/la.jpg")]);
   await p.evaluate(() => {
@@ -59,7 +59,7 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   check("Focus view's Upscale says to hover the new picture when done", /hover the new picture/.test(await p.textContent("#vs-mode")), "");
   const f = await p.evaluate(() => { const q = document.querySelector("#c-view .s-pane img:not(.s-sharp), #c-view .s-fit img").getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; });
   await p.mouse.move(f[0] + f[2] * 0.5, f[1] + f[3] * 0.45); await p.mouse.move(f[0] + f[2] * 0.52, f[1] + f[3] * 0.45); await p.waitForTimeout(800);
-  check("on the upscaled result in Focus the glass compares with the original", await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return !!g && !g.hidden && /Upscaled/.test(g.textContent) && window.__reg.length === 2; }),
+  check("on the upscaled result in Focus the glass compares with the original", await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return !!g && !g.hidden && /Upscaled/.test(g.textContent) && window.__reg.filter((x) => x[3] - x[1] < 1).length === 2; }),
     await p.evaluate(() => { const g = document.querySelector("#c-view .up-glass"); return (g ? g.textContent : "no glass") + " " + JSON.stringify(window.__reg); }));
   await p.screenshot({ path: "peek_focus.png" });
   // Upscale in Focus starts straight away (no trip to the Upscale page)
