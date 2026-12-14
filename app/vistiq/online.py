@@ -41,7 +41,7 @@ FAMILIES = {
                  "pro": ("Seedream 5.5 · 2K", ("seedream-5.5-edit",), {"resolution": "2K"}, _R7 + ("21:9",), 0.028, None)},
     # Nano Banana through MuAPI (Dec 2026): the same Google models when there's no Google key
     "nb_mu": {"label": "Nano Banana",
-              "standard": ("Nano Banana 2", ("nano-banana-2-edit",), {"resolution": "2k"}, _R7 + ("21:9", "5:4", "4:5"), 0.06, None),
+              "standard": ("Nano Banana 3 Lite", ("nano-banana-3-edit-cheap",), {"resolution": "2K", "_ratio_key": "size"}, _R7 + ("21:9", "5:4", "4:5"), 0.03, None),
               "pro": ("Nano Banana 3", ("nano-banana-3-edit",), {"resolution": "2K", "_ratio_key": "size"}, _R7 + ("21:9", "5:4", "4:5"), 0.045, None)},
     "flux": {"label": "FLUX",
              "standard": ("FLUX Kontext Pro", ("flux-kontext-pro-i2i",), {}, _R7 + ("21:9",), 0.03, None),
