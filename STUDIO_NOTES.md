@@ -1,3 +1,9 @@
+## 0.9.41
+- Nano Banana Standard on MuAPI: Nano Banana 3 Lite (half the price of Nano Banana 2).
+- Pen path always shows above layers (it hid after a cancelled warp).
+- Ctrl/Cmd Z inside a pen path or warp undoes one step.
+- Focus strip: Original always shows the original picture.
+
 ## 0.9.40
 - Warp: several warp lines on one picture; Ctrl/Cmd click a line adds a point; click elsewhere starts a new line.
 - Warp bends what you see (all visible layers), not only the Background.
