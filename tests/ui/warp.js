@@ -31,12 +31,23 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   check("dragging a point bends the picture live", before !== after, before + " " + after);
   check("Influence starts at 0", await p.evaluate(() => +document.getElementById("s-pwinf").value === 0), "");
   // ＋ Point: click the line to add a point
-  const n0 = await p.evaluate(() => window.VS.painter.warp.nodes.length);
+  const n0 = await p.evaluate(() => window.VS.painter.warp.paths[0].nodes.length);
   await p.click('.s-penpill [data-pw="add"]'); await p.waitForTimeout(100);
-  const mid = await p.evaluate(() => { const W = window.VS.painter.warp, a = W.nodes[2], b = W.nodes[3]; return [(a.x + b.x) / 2 / window.VS.painter.w, (a.y + b.y) / 2 / window.VS.painter.h]; });
+  const mid = await p.evaluate(() => { const W = window.VS.painter.warp.paths[0], a = W.nodes[2], b = W.nodes[3]; return [(a.x + b.x) / 2 / window.VS.painter.w, (a.y + b.y) / 2 / window.VS.painter.h]; });
   await p.mouse.click(...at(mid[0], mid[1])); await p.waitForTimeout(150);
-  check("＋ Point then a click on the line adds a point", await p.evaluate((n0) => window.VS.painter.warp.nodes.length === n0 + 1 && window.VS.painter.warp.orig.length === n0 + 1, n0), "");
+  check("＋ Point then a click on the line adds a point", await p.evaluate((n0) => window.VS.painter.warp.paths[0].nodes.length === n0 + 1 && window.VS.painter.warp.paths[0].orig.length === n0 + 1, n0), "");
   await p.mouse.move(...at(mid[0], mid[1])); await p.mouse.down(); await p.mouse.move(...at(mid[0] + 0.02, mid[1] - 0.04), { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(150);
+  // Ctrl / Cmd click on the line adds a point too
+  const m2 = await p.evaluate(() => { const W = window.VS.painter.warp.paths[0], a = W.nodes[0], b = W.nodes[1]; return [(a.x + b.x) / 2 / window.VS.painter.w, (a.y + b.y) / 2 / window.VS.painter.h]; });
+  await p.keyboard.down(process.platform === "darwin" ? "Meta" : "Control"); await p.mouse.click(...at(m2[0], m2[1])); await p.keyboard.up(process.platform === "darwin" ? "Meta" : "Control"); await p.waitForTimeout(150);
+  check("Ctrl / Cmd click on the line adds a point", await p.evaluate((n0) => window.VS.painter.warp.paths[0].nodes.length === n0 + 2, n0), "");
+  // clicking elsewhere starts a second warp line on the same picture
+  for (const q of [[0.25, 0.62], [0.45, 0.66], [0.62, 0.64]]) { await p.mouse.click(...at(...q)); await p.waitForTimeout(80); }
+  check("clicks away from the lines make a second warp line", await p.evaluate(() => window.VS.painter.warp.paths.length === 2 && window.VS.painter.warp.paths[1].nodes.length === 3), "");
+  const b2 = await p.evaluate(() => document.querySelector(".s-warpcv").toDataURL().length);
+  await p.mouse.move(...at(0.45, 0.66)); await p.mouse.down(); await p.mouse.move(...at(0.45, 0.72), { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400);
+  await p.evaluate(() => window.VS.painter.warpLive());
+  check("dragging a point of the second line bends there too, the first bend stays", await p.evaluate((b2) => document.querySelector(".s-warpcv").toDataURL().length !== b2 && window.VS.painter.warp.paths[0].nodes.some((n, i) => n.y !== window.VS.painter.warp.paths[0].orig[i].y), b2), "");
   const ba = await p.evaluate(() => { const r = document.querySelector('.s-penpill [data-pw="ba"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await p.mouse.move(...ba); await p.mouse.down(); await p.waitForTimeout(100);
   check("holding Before / After shows the picture before the warp", await p.evaluate(() => document.querySelector(".s-warpcv").style.visibility === "hidden"), "");
