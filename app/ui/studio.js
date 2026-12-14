@@ -1972,7 +1972,7 @@
       if (el.getAttribute("data-k") !== (this.warp ? "w" : "p")) { el.innerHTML = html; el.setAttribute("data-k", this.warp ? "w" : "p"); }
     },
     warpStart: function () {
-      var P = this.path, base = document.querySelector(".sk-fit .sk-base") || document.querySelector("#c-view .s-fit img");
+      var P = this.path, base = (window.VSSketch && window.VSSketch.flatShown && window.VSSketch.flatShown()) || document.querySelector(".sk-fit .sk-base") || document.querySelector("#c-view .s-fit img");
       if (!P || !base || !(base.naturalWidth || base.width)) { toast("Open a picture first"); return; }
       var inf = 0;      // Dec 2026: starts at 0 (the bend stays close to the line); the slider spreads it
       var cv = document.createElement("canvas"); cv.className = "s-warpcv";

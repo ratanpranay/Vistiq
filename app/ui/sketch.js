@@ -1463,6 +1463,10 @@
     } catch (e) { return ""; }
   }
   window.VSSketch = { look: look,
+    // Dec 2026: what you see, flattened (Path Warp bends this, not only the Background layer); null when
+    // the picture is just its Background
+    flatShown: function () { if (!fit || !doc || !doc.layers) return null; var extra = doc.layers.some(function (L) { return L.kind !== "base" && shown(doc, L) && (L.adj || hasPaint(L)); });
+      var b = doc.layers.filter(function (L) { return L.kind === "base"; })[0]; return extra || (b && !shown(doc, b)) ? flatten() : null; },
     mount: mount, key: key, payload: payload, addImageLayer: addImageLayer, branch: branch, edited: function (src) { var d = docs[keyOf(src)]; return !!(d && edited(d)); },
     flip: function () { return { h: T.flipH, v: T.flipV }; }, tool: function () { return T.tool; },
     isSelTool: function () { return isSel(T.tool); }, unmount: function () { if (tf) applyTf(); if (saveT && doc) { clearTimeout(saveT); saveT = 0; try { save(doc); } catch (e) {} } view = fit = catcher = null; },

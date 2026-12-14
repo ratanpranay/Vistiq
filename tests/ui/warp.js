@@ -70,6 +70,16 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.mouse.move(...at(0.5, 0.9)); await p.waitForTimeout(100);
   await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(150); await p.keyboard.press("Escape"); await p.waitForTimeout(150);
   check("Esc cancels the warp", await p.evaluate(() => !document.querySelector(".s-warpcv") && window.__saved.length === 1), "");
+  // what you see on top (painted layers, a picture placed on a layer) is what bends, not only the Background
+  await p.evaluate(() => { window.VS.S.create.sel = -1; window.VS.render(); }); await p.waitForTimeout(600);
+  await p.keyboard.press("b"); await p.waitForTimeout(100);
+  await p.evaluate(() => window.VS.painter.clear());
+  await p.mouse.move(...at(0.8, 0.8)); await p.mouse.down(); await p.mouse.move(...at(0.9, 0.85), { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(200);
+  await p.keyboard.press("p"); await p.waitForTimeout(100);
+  for (const q of [[0.75, 0.7], [0.95, 0.72]]) { await p.mouse.click(...at(...q)); await p.waitForTimeout(80); }
+  await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(200);
+  check("Warp bends the picture with its layers (the brush stroke on a layer is in it)", await p.evaluate(() => { const W = window.VS.painter.warp; return W && W.base && W.base.tagName === "CANVAS"; }), "");
+  await p.keyboard.press("Escape");
   // Save + Clean up: one run, only where the picture moved, with the shape lock on
   await p.evaluate(() => { window.__runs = []; const a = window.pywebview.api, o = a.studio_run; a.studio_run = (j) => { window.__runs.push(j); return o ? o(j) : Promise.resolve({ id: "x" }); }; window.VS.S.create.sel = -1; window.VS.render(); });
   await p.waitForTimeout(600);
