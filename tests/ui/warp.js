@@ -9,7 +9,7 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.addInitScript(mock(true));
   await p.goto("file:///" + path.resolve(__dirname, "../../app/ui/index.html")); await p.waitForTimeout(400);
-  const f = fs.existsSync("/tmp/car_warp.png") ? "/tmp/car_warp.png" : path.resolve(__dirname, "../../app/ui/assets/logo.png");
+  const f = fs.existsSync("/tmp/car_warp.png") ? "/tmp/car_warp.png" : path.resolve(__dirname, "../../app/ui/assets/icon.png");
   const img = "data:image/png;base64," + fs.readFileSync(f).toString("base64");
   await p.evaluate((img) => { window.__img = img; const a = window.pywebview.api; window.__saved = [];
     a.studio_save_layer = (png, name) => { window.__saved.push([png.length, name]); return Promise.resolve({ path: "C:/s/warped.png", name: "warped.png", w: 818, h: 450, preview: png }); };
