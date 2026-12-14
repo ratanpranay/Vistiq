@@ -96,6 +96,28 @@ def juicy_finish(im):
     return Image.composite(Image.new("RGB", im.size, (250, 249, 252)), im, edge)
 
 
+def shape_lock(warped, result, mask=None):
+    """Path Warp's Clean up (Dec 2026): the new render may change surfaces (reflections, light, texture),
+    not the shape you bent. Where the render agrees with the warped picture (seen softly, as tones and
+    shapes) it is used; where it moved an outline back or reshaped something, the warped pixels stay,
+    with the change faded in between. Outside the marked area: the warped picture as it is."""
+    import numpy as np
+    w = warped.convert("RGB"); r = result.convert("RGB").resize(w.size, Image.LANCZOS)
+    k = max(2, int(max(w.size) / 300))
+    lw = np.asarray(w.convert("L").filter(ImageFilter.GaussianBlur(k)), dtype=np.float32)
+    lr = np.asarray(r.convert("L").filter(ImageFilter.GaussianBlur(k)), dtype=np.float32)
+    diff = np.abs(lw - lr)
+    agree = np.clip((60.0 - diff) / 35.0, 0.0, 1.0)              # same within ~25 levels: render; over ~60: warped
+    agree = np.asarray(Image.fromarray((agree * 255).astype("uint8")).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(k)), dtype=np.float32) / 255.0
+    if mask is not None:
+        m = np.asarray(mask.convert("L").resize(w.size).filter(ImageFilter.GaussianBlur(k * 2)), dtype=np.float32) / 255.0
+    else:
+        m = np.ones(agree.shape, np.float32)
+    use = (m * agree)[..., None]
+    out = np.asarray(w, dtype=np.float32) * (1 - use) + np.asarray(r, dtype=np.float32) * use
+    return Image.fromarray(np.clip(out, 0, 255).astype("uint8"))
+
+
 def composite(original, result, mask, box, blend_px, grow=False):
     """Put the model's result back into the original: inside the paint only,
     with soft edges. Outside the paint the original's pixels are untouched.
@@ -1373,6 +1395,11 @@ class Studio:
                         k = max(3, int(max(box[2] - box[0], box[3] - box[1]) * 0.03) | 1)
                         cmask = mask.filter(ImageFilter.MinFilter(min(k, 61)))
                     result = composite(original, result, cmask, box, blend, grow=bool(ADD_WORDS.search(words)))
+                if job.get("shape_lock"):
+                    try:
+                        result = shape_lock(original, result.resize(original.size, Image.LANCZOS), mask)
+                    except Exception:
+                        log.exception("shape lock failed; the picture as made")
                 if job.get("light") == "juicy":
                     result = juicy_finish(result)
                 buf = io.BytesIO()
@@ -1989,6 +2016,11 @@ class Studio:
                         cmask = mask.filter(ImageFilter.MinFilter(min(k, 61)))
                     result = composite(original, result, cmask, box, blend,
                                        grow=bool(ADD_WORDS.search(job.get("said") or job.get("text") or "")))
+                if job.get("shape_lock"):
+                    try:
+                        result = shape_lock(original, result.resize(original.size, Image.LANCZOS), mask)
+                    except Exception:
+                        log.exception("shape lock failed; the picture as made")
                 if job.get("light") == "juicy":
                     result = juicy_finish(result)
                 buf = io.BytesIO()

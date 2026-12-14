@@ -2098,6 +2098,16 @@
       var out = document.createElement("canvas"); out.width = iw; out.height = ih;
       var box = this.warpRender(out.getContext("2d"), iw, ih, img);
       if (!box) { toast("Drag a point first: nothing is bent yet"); return; }
+      // Clean up re-renders only where the picture moved (the bands round your warp lines), not a box
+      var mk = null;
+      if (clean) {
+        var F = this.warpField(), mw = this.w, mh = this.h, st = Math.max(4, Math.round(Math.max(mw, mh) / 160));
+        mk = document.createElement("canvas"); mk.width = mw; mk.height = mh;
+        var mx = mk.getContext("2d"); mx.fillStyle = "#8A2BF2"; mx.filter = "blur(" + st + "px)";
+        for (var yy = 0; yy < mh; yy += st) for (var xx = 0; xx < mw; xx += st) {
+          var dd = F(xx, yy); if (Math.abs(dd[0]) + Math.abs(dd[1]) > 0.75) { mx.fillRect(xx + dd[0] - st * 1.5, yy + dd[1] - st * 1.5, st * 3, st * 3); mx.fillRect(xx - st, yy - st, st * 2, st * 2); }
+        }
+      }
       var p = S.create, src = p.src || {}, cur = current(p), stem = ((cur && cur.name) || src.name || "picture").replace(/\.[^.]+$/, ""), self = this;
       this.warpEnd(); toast("Saving the warp…");
       api().studio_save_layer(out.toDataURL("image/png"), stem + " · warped").then(function (info) {
@@ -2105,11 +2115,8 @@
         p.results.push({ path: info.path, name: info.name, w: info.w, h: info.h, preview: info.preview, made: Date.now(), meta: { kind: "warp" } });
         p.sel = p.results.length - 1; render();
         if (!clean) { toast("Warped · saved as a new picture"); return; }
-        // Clean up: only the bent area (grown a little) is re-rendered and blended back.
-        var m = document.createElement("canvas"); m.width = self.w; m.height = self.h;
-        var pad = 0.04, x0 = Math.max(0, box[0] - pad), y0 = Math.max(0, box[1] - pad), x1 = Math.min(1, box[2] + pad), y1 = Math.min(1, box[3] + pad);
-        var mc = m.getContext("2d"); mc.fillStyle = "#8A2BF2"; mc.fillRect(x0 * self.w, y0 * self.h, (x1 - x0) * self.w, (y1 - y0) * self.h);
-        job("c", { image: info.path, name: info.name, from_result: true, preset: "photo", live_app: "", mask: m.toDataURL("image/png"), blend: p.blend, instant: false,
+        // Clean up: only the moved bands are re-rendered, and the shape lock keeps your bent outlines.
+        job("c", { image: info.path, name: info.name, from_result: true, preset: "photo", live_app: "", mask: mk.toDataURL("image/png"), blend: p.blend, instant: false, shape_lock: true,
                    text: "Keep this design exactly as it is, the same shape and lines. Only fix stretched or warped reflections, highlights, textures and details so the surfaces look naturally rendered and consistent with the rest of the picture." });
       });
     },

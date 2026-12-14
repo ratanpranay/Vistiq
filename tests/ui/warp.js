@@ -70,6 +70,15 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.mouse.move(...at(0.5, 0.9)); await p.waitForTimeout(100);
   await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(150); await p.keyboard.press("Escape"); await p.waitForTimeout(150);
   check("Esc cancels the warp", await p.evaluate(() => !document.querySelector(".s-warpcv") && window.__saved.length === 1), "");
+  // Save + Clean up: one run, only where the picture moved, with the shape lock on
+  await p.evaluate(() => { window.__runs = []; const a = window.pywebview.api, o = a.studio_run; a.studio_run = (j) => { window.__runs.push(j); return o ? o(j) : Promise.resolve({ id: "x" }); }; window.VS.S.create.sel = -1; window.VS.render(); });
+  await p.waitForTimeout(600);
+  for (const q of [[0.15, 0.4], [0.4, 0.38], [0.6, 0.42]]) { await p.mouse.click(...at(...q)); await p.waitForTimeout(80); }
+  await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(150);
+  await p.mouse.move(...at(0.4, 0.38)); await p.mouse.down(); await p.mouse.move(...at(0.4, 0.33), { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(300);
+  await p.click('.s-penpill [data-pw="clean"]'); await p.waitForTimeout(900);
+  const run = await p.evaluate(() => { const j = (window.__runs || [])[0]; if (!j || !j.mask) return null; return new Promise((res) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let on = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) on++; res({ lock: j.shape_lock, share: on / (c.width * c.height), image: j.image }); }; im.src = j.mask; }); });
+  check("Save + Clean up runs once, on the warped picture, with the shape lock and only the moved area marked", !!run && run.lock === true && run.share > 0.005 && run.share < 0.35 && /warped/.test(run.image), JSON.stringify(run));
   check("no page errors", !errs.length, errs.join(" | "));
   await b.close();
   console.log(failed ? failed + " warp test(s) failed" : "all warp tests passed"); process.exit(failed ? 1 : 0);
