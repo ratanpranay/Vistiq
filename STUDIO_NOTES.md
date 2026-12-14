@@ -1,3 +1,6 @@
+## 0.9.39
+- Warp: the bar sits under the top toolbar; Influence starts at 0; ＋ Point adds control points on the line; hold Before / After to compare.
+
 ## 0.9.38
 - Pictures: Seedream 5.5 (Standard 1K, Pro 2K) and Nano Banana 3 as Nano Banana's Pro.
 - Pen: draw a path, then Warp (drag points, the picture bends live; Influence; save as a new picture, optional Clean up) or Selection.
