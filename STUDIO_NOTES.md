@@ -1,3 +1,7 @@
+## 0.9.38
+- Pictures: Seedream 5.5 (Standard 1K, Pro 2K) and Nano Banana 3 as Nano Banana's Pro.
+- Pen: draw a path, then Warp (drag points, the picture bends live; Influence; save as a new picture, optional Clean up) or Selection.
+
 ## 0.9.37
 - 3D tiles: right-click shows only model options; "Export 3D model ›" opens GLB, FBX, OBJ, IGES on hover.
 - Export in Focus view now works for models opened from the board.
