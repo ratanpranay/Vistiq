@@ -2808,7 +2808,7 @@
         } else if (origPrev && mine.length) strip += '<span class="s-tilewrap"><img data-i="-2" class="' + (p.sel === -2 ? "sel" : "") + '" src="' + origPrev + '" alt="" title="The sketch these were made from">' +
           "<em>Sketch</em></span>";
       } else {
-        strip += '<span class="s-tilewrap"><img data-i="-1" class="' + (p.sel < 0 ? "sel" : "") + '" src="' + (p.src.edited || p.src.preview) + '" alt="">' +
+        strip += '<span class="s-tilewrap"><img data-i="-1" class="' + (p.sel < 0 ? "sel" : "") + '" src="' + p.src.preview + '" alt="">' +
           "<em>Original</em></span>";
       }
       strip += '<span class="s-div" aria-hidden="true"></span></span>';
