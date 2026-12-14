@@ -1104,6 +1104,8 @@
     if (!doc || !view) return false;
     if (textOpen || (document.activeElement && document.activeElement.isContentEditable)) return false;
     var k = e.key.toLowerCase();
+    // Dec 2026: while a pen path or a warp is open, Ctrl/Cmd Z steps back inside it (one point / one drag)
+    if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey && isSel(T.tool) && V().painter.stepBack && V().painter.stepBack()) { e.preventDefault(); return true; }
     if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return true; }
     if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); redo(); return true; }
     if ((e.ctrlKey || e.metaKey) && k === "d") { e.preventDefault(); deselect(); return true; }

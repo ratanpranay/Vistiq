@@ -80,6 +80,18 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(200);
   check("Warp bends the picture with its layers (the brush stroke on a layer is in it)", await p.evaluate(() => { const W = window.VS.painter.warp; return W && W.base && W.base.tagName === "CANVAS"; }), "");
   await p.keyboard.press("Escape");
+  // after a cancelled warp (with layers on the picture), a new pen path is drawn above everything
+  for (const q of [[0.3, 0.3], [0.5, 0.28], [0.6, 0.35]]) { await p.mouse.click(...at(...q)); await p.waitForTimeout(80); }
+  check("a new pen path shows above the layers", await p.evaluate(() => { const sv = window.VS.painter.svg, z = +getComputedStyle(sv).zIndex; const top = Math.max(...[...document.querySelectorAll(".sk-fit > *")].filter((e) => e !== sv && !e.classList.contains("s-penpill")).map((e) => +getComputedStyle(e).zIndex || 0)); return sv.innerHTML.length > 50 && z > top; }), "");
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  await p.keyboard.press(mod + "+z"); await p.waitForTimeout(100);
+  check("Ctrl/Cmd Z on a pen path takes back the last point only", await p.evaluate(() => window.VS.painter.path && window.VS.painter.path.nodes.length === 2), "");
+  await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(150);
+  await p.mouse.move(...at(0.5, 0.28)); await p.mouse.down(); await p.mouse.move(...at(0.5, 0.2), { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(150);
+  await p.mouse.move(...at(0.3, 0.3)); await p.mouse.down(); await p.mouse.move(...at(0.3, 0.25), { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(150);
+  await p.keyboard.press(mod + "+z"); await p.waitForTimeout(150);
+  check("Ctrl/Cmd Z in a warp takes back the last drag only", await p.evaluate(() => { const W = window.VS.painter.warp; if (!W) return false; const P = W.paths[0]; return P.nodes[0].y === P.orig[0].y && P.nodes[1].y !== P.orig[1].y; }), "");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // Save + Clean up: one run, only where the picture moved, with the shape lock on
   await p.evaluate(() => { window.__runs = []; const a = window.pywebview.api, o = a.studio_run; a.studio_run = (j) => { window.__runs.push(j); return o ? o(j) : Promise.resolve({ id: "x" }); }; window.VS.S.create.sel = -1; window.VS.render(); });
   await p.waitForTimeout(600);

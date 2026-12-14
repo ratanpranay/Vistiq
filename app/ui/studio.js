@@ -1977,11 +1977,19 @@
       var inf = 0;      // Dec 2026: starts at 0 (the bend stays close to the line); the slider spreads it
       var cv = document.createElement("canvas"); cv.className = "s-warpcv";
       var f = Math.min(1, 1400 / Math.max(this.w, this.h)); cv.width = Math.round(this.w * f); cv.height = Math.round(this.h * f);
-      this.svg.parentNode.insertBefore(cv, this.svg); this.svg.style.zIndex = 41;
+      this.svg.parentNode.insertBefore(cv, this.svg); 
       var cp = function (n) { return { x: n.x, y: n.y, hx: n.hx, hy: n.hy }; };
       this.warp = { base: base, cv: cv, inf: inf, paths: [{ orig: P.nodes.map(cp), nodes: P.nodes.map(cp) }], cur: null, drag: null };
       this.path = null; this.warpLive(); this.warpDraw(); this.hint("Drag the points to bend · Ctrl/Cmd click a line: new point · click elsewhere: another warp line · Enter saves");
     },
+    // Ctrl/Cmd Z inside a warp or a pen path: the last step only (true when used)
+    stepBack: function () {
+      var W = this.warp;
+      if (W) { var h = (W.hist || []).pop(); if (!h) { toast("Nothing more to undo in this warp · Esc cancels it"); return true; } W.paths = h; W.cur = null; this.warpDraw(); this.warpLive(); return true; }
+      if (this.path) { this.dropPoint(); return true; }
+      return false;
+    },
+    warpSnap: function () { var W = this.warp; if (!W) return; W.hist = W.hist || []; W.hist.push(JSON.parse(JSON.stringify(W.paths))); if (W.hist.length > 60) W.hist.shift(); },
     warpEnd: function () {
       var W = this.warp; if (!W) return; this.warp = null;
       if (W.cv) W.cv.remove(); this.svg.style.zIndex = "";
@@ -1993,7 +2001,8 @@
       W.paths.forEach(function (P, j) { P.nodes.forEach(function (n, i) { var d = Math.hypot(n.x - pt[0], n.y - pt[1]); if (d < bd) { bd = d; best = [j, i]; } }); });
       if (best === null) {
         // Ctrl / Cmd / Alt click (or ＋ Point) on a line: a new point there
-        if ((W.adding || e.altKey || e.ctrlKey || e.metaKey) && this.warpAdd(pt, true)) return;
+        if (W.adding || e.altKey || e.ctrlKey || e.metaKey) { this.warpSnap(); if (this.warpAdd(pt, true)) return; W.hist.pop(); }
+        this.warpSnap();
         // anywhere else: the points of a new warp line (one more path on the same picture)
         var n = { x: pt[0], y: pt[1], hx: pt[0], hy: pt[1] };
         if (W.cur === null || !W.paths[W.cur]) { W.paths.push({ orig: [Object.assign({}, n)], nodes: [n] }); W.cur = W.paths.length - 1; }
@@ -2001,7 +2010,7 @@
         this.warpDraw(); this.hint("New warp line · click more points, then drag any point to bend");
         return;
       }
-      W.cur = null;
+      W.cur = null; this.warpSnap();
       W.drag = { j: best[0], i: best[1], x: pt[0], y: pt[1] };
       try { (e.target && e.target.setPointerCapture ? e.target : this.canvas).setPointerCapture(e.pointerId); } catch (z) {}
     },
