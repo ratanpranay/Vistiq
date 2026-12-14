@@ -1,0 +1,50 @@
+// Dec 2026: Pen → Warp (bend the picture along a path) and Pen → Selection. Run: node tests/ui/warp.js
+const path = require("path"), fs = require("fs");
+const { chromium } = require("playwright");
+const { mock } = require("./mock");
+let failed = 0;
+function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? "" : "  -> " + d)); if (!ok) failed++; }
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1400, height: 950 }, deviceScaleFactor: 1 });
+  const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  await p.addInitScript(mock(true));
+  await p.goto("file:///" + path.resolve(__dirname, "../../app/ui/index.html")); await p.waitForTimeout(400);
+  const f = fs.existsSync("/tmp/car_warp.png") ? "/tmp/car_warp.png" : path.resolve(__dirname, "../../app/ui/assets/logo.png");
+  const img = "data:image/png;base64," + fs.readFileSync(f).toString("base64");
+  await p.evaluate((img) => { window.__img = img; const a = window.pywebview.api; window.__saved = [];
+    a.studio_save_layer = (png, name) => { window.__saved.push([png.length, name]); return Promise.resolve({ path: "C:/s/warped.png", name: "warped.png", w: 818, h: 450, preview: png }); };
+    window.VS.go("create"); const S = window.VS.S.create; S.source = "image";
+    window.VS.setImage(S, "src", { path: "C:/a/car.png", name: "car.png", w: 818, h: 450, preview: img }); window.VS.render(); }, img);
+  await p.waitForTimeout(700);
+  await p.keyboard.press("p"); await p.waitForTimeout(150);
+  const R = await p.evaluate(() => { const e = document.querySelector(".sk-fit .sk-base, #c-view .s-fit img").getBoundingClientRect(); return [e.left, e.top, e.width, e.height]; });
+  const at = (u, v) => [R[0] + R[2] * u, R[1] + R[3] * v];
+  for (const q of [[0.16, 0.19], [0.37, 0.17], [0.64, 0.24], [0.72, 0.33]]) { await p.mouse.click(...at(...q)); await p.waitForTimeout(80); }
+  await p.mouse.move(...at(0.5, 0.6)); await p.waitForTimeout(100);
+  check("a pen path shows Warp and Selection", await p.evaluate(() => { const e = document.querySelector(".s-penpill"); return !!e && /Warp/.test(e.textContent) && /Selection/.test(e.textContent); }), "");
+  await p.screenshot({ path: "warp_1.png" });
+  await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(200);
+  check("Warp: the picture is shown on a live canvas, with Influence and Save", await p.evaluate(() => !!document.querySelector(".s-warpcv") && /Influence/.test(document.querySelector(".s-penpill").textContent) && /Save as new tile/.test(document.querySelector(".s-penpill").textContent)), "");
+  const before = await p.evaluate(() => document.querySelector(".s-warpcv").toDataURL().length);
+  await p.mouse.move(...at(0.37, 0.17)); await p.mouse.down(); await p.mouse.move(...at(0.37, 0.12), { steps: 6 }); await p.mouse.move(...at(0.37, 0.10), { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(200);
+  const after = await p.evaluate(() => document.querySelector(".s-warpcv").toDataURL().length);
+  check("dragging a point bends the picture live", before !== after, before + " " + after);
+  await p.screenshot({ path: "warp_2.png" });
+  await p.keyboard.press("Enter"); await p.waitForTimeout(400);
+  check("Enter saves the bent picture as a new result, and Warp closes", await p.evaluate(() => window.__saved.length === 1 && /warped/.test(window.__saved[0][1]) && window.VS.S.create.results.some((r) => r.meta && r.meta.kind === "warp") && !document.querySelector(".s-warpcv") && !document.querySelector(".s-penpill")), await p.evaluate(() => JSON.stringify(window.__saved)));
+  await p.waitForTimeout(600);
+  await p.evaluate(() => { window.VS.S.create.sel = -1; window.VS.render(); }); await p.waitForTimeout(700);
+  // Selection: a path closes into a normal selection
+  for (const q of [[0.45, 0.25], [0.65, 0.26], [0.65, 0.55]]) { await p.mouse.click(...at(...q)); await p.waitForTimeout(80); }
+  await p.mouse.move(...at(0.5, 0.8)); await p.waitForTimeout(100);
+  await p.click('.s-penpill [data-pw="sel"]'); await p.waitForTimeout(300);
+  check("Selection turns the path into a selection", await p.evaluate(() => window.VS.painter.any === true && !document.querySelector(".s-penpill")), "");
+  // Esc cancels a warp
+  for (const q of [[0.2, 0.7], [0.5, 0.72]]) { await p.mouse.click(...at(...q)); await p.waitForTimeout(80); }
+  await p.mouse.move(...at(0.5, 0.9)); await p.waitForTimeout(100);
+  await p.click('.s-penpill [data-pw="warp"]'); await p.waitForTimeout(150); await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+  check("Esc cancels the warp", await p.evaluate(() => !document.querySelector(".s-warpcv") && window.__saved.length === 1), "");
+  check("no page errors", !errs.length, errs.join(" | "));
+  await b.close();
+  console.log(failed ? failed + " warp test(s) failed" : "all warp tests passed"); process.exit(failed ? 1 : 0);
+})();

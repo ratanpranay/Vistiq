@@ -63,6 +63,7 @@ jobs:
           node tests/ui/peek.js
           node tests/ui/group.js
           node tests/ui/make3d.js
+          node tests/ui/warp.js
 
       - name: Package the app
         shell: pwsh

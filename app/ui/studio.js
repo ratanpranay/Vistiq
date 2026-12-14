@@ -1655,7 +1655,7 @@
     },
     pointerMove: function (e) {
       if (this.rect) { this.rect.b = this.point(e); this.rect.shift = e.shiftKey; this.drawRect(); return; }
-      if (this.path) this.pathMove(e);
+      if (this.path || this.warp) this.pathMove(e);
     },
     pointerUp: function (e) {
       if (this.rect) {
@@ -1665,7 +1665,7 @@
         this.fillShape("M" + x + " " + y + "h" + w + "v" + h + "h" + -w + "Z", R.cut || e.altKey);
         return;
       }
-      if (this.path) this.pathUp(e);
+      if (this.path || this.warp) this.pathUp(e);
     },
     dblclick: function (e) { if (this.path) { e.preventDefault(); e.stopPropagation(); this.close(e.altKey); } },
     drawRect: function () {
@@ -1794,6 +1794,8 @@
     export: function () { this.check(); return this.any ? this.canvas.toDataURL("image/png") : null; },
     // Keys while a selection tool is on; true when the key was used.
     key: function (e) {
+      if (this.warp && e.key === "Enter") { e.preventDefault(); this.warpSave(false); return true; }
+      if (this.warp && e.key === "Escape") { e.preventDefault(); this.cancelPath(); return true; }
       if (e.key === "Escape" && (this.path || this.rect)) { e.preventDefault(); this.cancelPath(); this.rect = null; this.svg.innerHTML = ""; return true; }
       if (e.key === "Enter" && this.path) { e.preventDefault(); this.close(e.altKey); return true; }
       if (e.key === "Backspace" && this.path) { e.preventDefault(); this.dropPoint(); return true; }
@@ -1817,6 +1819,7 @@
     // -- lasso (snaps to edges) and pen (corners and curves) ------------------------
     near: function (a, b) { var k = this.scale(); return Math.hypot(a[0] - b[0], a[1] - b[1]) < 9 * k; },
     pathDown: function (e) {
+      if (this.warp) { this.warpDown(e); return; }
       var pt = this.point(e);
       if (e.button === 2) { this.dropPoint(); return; }
       if (!this.path) {
@@ -1835,10 +1838,11 @@
       var P = this.path, first = P.kind === "pen" ? [P.nodes[0].x, P.nodes[0].y] : P.pts[0];
       if ((P.kind === "pen" ? P.nodes.length > 2 : P.pts.length > 3) && this.near(pt, first)) { this.close(e.altKey); return; }
       if (P.kind === "lasso") { P.pts = P.pts.concat(P.live.length ? P.live.slice(1) : [pt]); P.live = []; }
-      else { P.nodes.push({ x: pt[0], y: pt[1], hx: pt[0], hy: pt[1] }); P.down = pt; this.canvas.setPointerCapture(e.pointerId); }
+      else { P.nodes.push({ x: pt[0], y: pt[1], hx: pt[0], hy: pt[1] }); P.down = pt; try { (e.target && e.target.setPointerCapture ? e.target : this.canvas).setPointerCapture(e.pointerId); } catch (x) {} }
       this.drawPath();
     },
     pathMove: function (e) {
+      if (this.warp) { this.warpMove(e); return; }
       var P = this.path, pt = this.point(e);
       if (P.kind === "free") {
         if (!P.drawing) return;
@@ -1862,7 +1866,8 @@
       this.drawPath();
     },
     pathUp: function (e) {
-      if (this.path && this.path.kind === "pen") this.path.down = null;
+      if (this.warp) { this.warp.drag = null; return; }
+      if (this.path && this.path.kind === "pen") { this.path.down = null; this.drawPath(); }
       if (this.path && this.path.kind === "free" && this.path.drawing) {
         this.path.drawing = false;
         if (this.path.pts.length > 3) this.close(false); else this.cancelPath();
@@ -1874,7 +1879,7 @@
       else { P.pts.splice(Math.max(1, P.pts.length - 12)); P.live = []; if (P.pts.length < 2) this.path = null; }
       this.drawPath();
     },
-    cancelPath: function () { this.path = null; if (this.svg) this.drawPath(); },
+    cancelPath: function () { if (this.warp) this.warpEnd(); this.path = null; if (this.svg) this.drawPath(); },
     shape: function (closed) {
       var P = this.path, d = "";
       if (!P) return "";
@@ -1918,7 +1923,7 @@
     drawPath: function () {
       if (!this.svg) return;
       var P = this.path, k = this.scale() || 1;
-      if (!P) { this.svg.innerHTML = ""; return; }
+      if (!P) { if (this.warp) { this.warpDraw(); return; } this.svg.innerHTML = ""; this.pathPill(); return; }
       var d = this.shape(false), sw = 1.6 * k;
       var marks = (P.kind === "pen" ? P.nodes.map(function (n) { return [n.x, n.y]; }) : P.kind === "poly" ? P.pts : [P.pts[0]]).map(function (q, i) {
         var r = (i ? 3.2 : 4.5) * k;
@@ -1930,6 +1935,152 @@
       }).join("") : "";
       this.svg.innerHTML = '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="' + 2.6 * k + '"/>' +
         '<path d="' + d + '" fill="none" stroke="#14161f" stroke-width="' + sw + '" stroke-dasharray="' + 5 * k + " " + 4 * k + '" class="ants"/>' + handles + marks;
+      this.pathPill();
+    },
+    // -- Path Warp (Dec 2026): a pen path gets two choices: Warp (bend the picture along it, free,
+    // live, on this computer) or Selection (the path closes into a normal selection).
+    pathPill: function () {
+      var P = this.path, host = this.svg && this.svg.parentNode, el = host && host.querySelector(".s-penpill");
+      var want = (P && P.kind === "pen" && P.nodes.length >= 2 && !P.down) || this.warp;
+      if (!want) { if (el) el.remove(); return; }
+      if (!el) {
+        el = document.createElement("div"); el.className = "s-penpill"; host.appendChild(el);
+        var self = this;
+        ["pointerdown", "mousedown", "click", "dblclick"].forEach(function (ev) { el.addEventListener(ev, function (x) { x.stopPropagation(); }); });
+        el.addEventListener("click", function (x) {
+          var b = x.target.closest("[data-pw]"); if (!b) return;
+          var a = b.getAttribute("data-pw");
+          if (a === "warp") self.warpStart();
+          else if (a === "sel") self.close(false);
+          else if (a === "cancel") self.cancelPath();
+          else if (a === "save") self.warpSave(false);
+          else if (a === "clean") self.warpSave(true);
+        });
+        el.addEventListener("input", function (x) { if (x.target.id === "s-pwinf" && self.warp) { self.warp.inf = +x.target.value; try { localStorage.setItem("vs.pwinf", x.target.value); } catch (z) {} self.warpLive(); } });
+      }
+      var nodes = this.warp ? this.warp.nodes : P.nodes, ys = nodes.map(function (n) { return n.y; }), xs = nodes.map(function (n) { return n.x; });
+      var cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, by = Math.max.apply(null, ys);
+      el.style.left = Math.max(12, Math.min(88, cx / this.w * 100)) + "%";
+      el.style.top = Math.min(88, by / this.h * 100 + 6) + "%";
+      var html = this.warp
+        ? '<label>Influence <input type="range" id="s-pwinf" min="0.04" max="0.5" step="0.01" value="' + this.warp.inf + '"></label>' +
+          '<button type="button" data-pw="cancel" class="g">Cancel</button><button type="button" data-pw="clean" title="Save, then re-render only the bent area so light and reflections look right (uses the engine you picked)">✨ Save + Clean up</button>' +
+          '<button type="button" data-pw="save" class="k" title="Enter">Save as new tile ↵</button>'
+        : '<button type="button" data-pw="warp" title="Drag the points: the picture bends with the line (free, instant)">⤳ Warp</button><button type="button" data-pw="sel" class="g">⬚ Selection</button>';
+      if (el.getAttribute("data-k") !== (this.warp ? "w" : "p")) { el.innerHTML = html; el.setAttribute("data-k", this.warp ? "w" : "p"); }
+    },
+    warpStart: function () {
+      var P = this.path, base = document.querySelector(".sk-fit .sk-base") || document.querySelector("#c-view .s-fit img");
+      if (!P || !base || !(base.naturalWidth || base.width)) { toast("Open a picture first"); return; }
+      var inf = 0.15; try { inf = +(localStorage.getItem("vs.pwinf") || 0.15); } catch (z) {}
+      var cv = document.createElement("canvas"); cv.className = "s-warpcv";
+      var f = Math.min(1, 1400 / Math.max(this.w, this.h)); cv.width = Math.round(this.w * f); cv.height = Math.round(this.h * f);
+      this.svg.parentNode.insertBefore(cv, this.svg); this.svg.style.zIndex = 41;
+      var cp = function (n) { return { x: n.x, y: n.y, hx: n.hx, hy: n.hy }; };
+      this.warp = { base: base, cv: cv, inf: inf, orig: P.nodes.map(cp), nodes: P.nodes.map(cp), drag: null };
+      this.path = null; this.warpLive(); this.warpDraw(); this.hint("Drag the points: the picture bends with the line · Enter saves · Esc cancels");
+    },
+    warpEnd: function () {
+      var W = this.warp; if (!W) return; this.warp = null;
+      if (W.cv) W.cv.remove(); this.svg.style.zIndex = "";
+      var el = this.svg && this.svg.parentNode && this.svg.parentNode.querySelector(".s-penpill"); if (el) el.remove();
+      this.svg.innerHTML = ""; this.hint();
+    },
+    warpDown: function (e) {
+      var W = this.warp, pt = this.point(e), k = this.scale(), best = null, bd = 14 * k;
+      W.nodes.forEach(function (n, i) { var d = Math.hypot(n.x - pt[0], n.y - pt[1]); if (d < bd) { bd = d; best = i; } });
+      if (best === null) return;
+      W.drag = { i: best, x: pt[0], y: pt[1] };
+      try { (e.target && e.target.setPointerCapture ? e.target : this.canvas).setPointerCapture(e.pointerId); } catch (z) {}
+    },
+    warpMove: function (e) {
+      var W = this.warp; if (!W.drag) return;
+      var pt = this.point(e), n = W.nodes[W.drag.i], dx = pt[0] - W.drag.x, dy = pt[1] - W.drag.y;
+      n.x += dx; n.y += dy; n.hx += dx; n.hy += dy; W.drag.x = pt[0]; W.drag.y = pt[1];
+      this.warpDraw();
+      var self = this; if (!W.raf) W.raf = requestAnimationFrame(function () { W.raf = 0; if (self.warp) self.warpLive(); });
+    },
+    // Points along the path, before and after: the bend anywhere is the bend of the nearby part
+    // of the line, fading out with distance (Influence = how far, as a share of the picture size).
+    warpSamples: function (N) {
+      var out = [];
+      for (var i = 1; i < N.length; i++) {
+        var a = N[i - 1], b = N[i], c1x = a.hx, c1y = a.hy, c2x = 2 * b.x - b.hx, c2y = 2 * b.y - b.hy;
+        for (var s = 0; s < 24; s++) { var t = s / 24, u = 1 - t;
+          out.push([u * u * u * a.x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * b.x, u * u * u * a.y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * b.y]); }
+      }
+      var L = N[N.length - 1]; out.push([L.x, L.y]); return out;
+    },
+    warpField: function () {
+      var W = this.warp, A = this.warpSamples(W.orig), B = this.warpSamples(W.nodes), R = W.inf * Math.hypot(this.w, this.h), R2 = R * R;
+      return function (x, y) {
+        var sw = 0, sx = 0, sy = 0, best = Infinity;
+        for (var i = 0; i < A.length; i++) {
+          var ex = x - A[i][0], ey = y - A[i][1], d2 = ex * ex + ey * ey;
+          if (d2 < best) best = d2;
+          var w = 1 / (d2 + R2 * 0.002); sw += w; sx += w * (B[i][0] - A[i][0]); sy += w * (B[i][1] - A[i][1]);
+        }
+        var fall = Math.exp(-best / R2 * 2.2); return [sx / sw * fall, sy / sw * fall];
+      };
+    },
+    // The bent picture: a fine grid of triangles, each drawn from the picture with its own transform.
+    // Returns the bent area (0–1 box) or null when nothing moved.
+    warpRender: function (ctx, cw, ch, img) {
+      var F = this.warpField(), gx = 64, gy = Math.max(8, Math.round(gx * ch / cw)), sx = this.w / cw, sy = this.h / ch;
+      var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, kx = iw / cw, ky = ih / ch, P = [], mv = [Infinity, Infinity, -Infinity, -Infinity], i, j;
+      for (j = 0; j <= gy; j++) for (i = 0; i <= gx; i++) {
+        var x = i / gx * cw, y = j / gy * ch, d = F(x * sx, y * sy), q = [x + d[0] / sx, y + d[1] / sy], m = Math.abs(d[0]) + Math.abs(d[1]) > 0.5;
+        if (m) { mv[0] = Math.min(mv[0], x, q[0]); mv[1] = Math.min(mv[1], y, q[1]); mv[2] = Math.max(mv[2], x, q[0]); mv[3] = Math.max(mv[3], y, q[1]); }
+        P.push([x, y, q[0], q[1], m]);
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cw, ch); ctx.drawImage(img, 0, 0, cw, ch);
+      var tri = function (a, b, c) {
+        var x0 = a[0] * kx, y0 = a[1] * ky, x1 = b[0] * kx, y1 = b[1] * ky, x2 = c[0] * kx, y2 = c[1] * ky;
+        var den = x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1); if (!den) return;
+        var m11 = (a[2] * (y1 - y2) + b[2] * (y2 - y0) + c[2] * (y0 - y1)) / den, m12 = (a[3] * (y1 - y2) + b[3] * (y2 - y0) + c[3] * (y0 - y1)) / den;
+        var m21 = (a[2] * (x2 - x1) + b[2] * (x0 - x2) + c[2] * (x1 - x0)) / den, m22 = (a[3] * (x2 - x1) + b[3] * (x0 - x2) + c[3] * (x1 - x0)) / den;
+        var tx = (a[2] * (x1 * y2 - x2 * y1) + b[2] * (x2 * y0 - x0 * y2) + c[2] * (x0 * y1 - x1 * y0)) / den, ty = (a[3] * (x1 * y2 - x2 * y1) + b[3] * (x2 * y0 - x0 * y2) + c[3] * (x0 * y1 - x1 * y0)) / den;
+        var mx = (a[2] + b[2] + c[2]) / 3, my = (a[3] + b[3] + c[3]) / 3, g = function (px, py) { var vx = px - mx, vy = py - my, l = Math.hypot(vx, vy) || 1; return [px + vx / l * 0.8, py + vy / l * 0.8]; };
+        var pa = g(a[2], a[3]), pb = g(b[2], b[3]), pc = g(c[2], c[3]);
+        ctx.save(); ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.lineTo(pc[0], pc[1]); ctx.closePath(); ctx.clip();
+        ctx.setTransform(m11, m12, m21, m22, tx, ty); ctx.drawImage(img, 0, 0); ctx.restore();
+      };
+      for (j = 0; j < gy; j++) for (i = 0; i < gx; i++) {
+        var p00 = P[j * (gx + 1) + i], p10 = P[j * (gx + 1) + i + 1], p01 = P[(j + 1) * (gx + 1) + i], p11 = P[(j + 1) * (gx + 1) + i + 1];
+        if (!(p00[4] || p10[4] || p01[4] || p11[4])) continue;
+        tri(p00, p10, p11); tri(p00, p11, p01);
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      return mv[0] < Infinity ? [mv[0] / cw, mv[1] / ch, mv[2] / cw, mv[3] / ch] : null;
+    },
+    warpLive: function () { var W = this.warp; if (!W) return; W.box = this.warpRender(W.cv.getContext("2d"), W.cv.width, W.cv.height, W.base); },
+    warpDraw: function () {
+      var W = this.warp, k = this.scale() || 1, line = function (N) { var d = "M" + N[0].x + " " + N[0].y; for (var i = 1; i < N.length; i++) { var a = N[i - 1], b = N[i]; d += "C" + a.hx + " " + a.hy + " " + (2 * b.x - b.hx) + " " + (2 * b.y - b.hy) + " " + b.x + " " + b.y; } return d; };
+      this.svg.innerHTML = '<path d="' + line(W.orig) + '" fill="none" stroke="#6d5df5" stroke-opacity=".4" stroke-dasharray="' + 4 * k + " " + 4 * k + '" stroke-width="' + 1.4 * k + '"/>' +
+        '<path d="' + line(W.nodes) + '" fill="none" stroke="#6d5df5" stroke-width="' + 2.4 * k + '"/>' +
+        W.nodes.map(function (n) { var r = 5 * k; return '<rect x="' + (n.x - r) + '" y="' + (n.y - r) + '" width="' + 2 * r + '" height="' + 2 * r + '" fill="#fff" stroke="#6d5df5" stroke-width="' + 2 * k + '"/>'; }).join("");
+      this.pathPill();
+    },
+    warpSave: function (clean) {
+      var W = this.warp; if (!W) return;
+      var img = W.base, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+      var out = document.createElement("canvas"); out.width = iw; out.height = ih;
+      var box = this.warpRender(out.getContext("2d"), iw, ih, img);
+      if (!box) { toast("Drag a point first: nothing is bent yet"); return; }
+      var p = S.create, src = p.src || {}, cur = current(p), stem = ((cur && cur.name) || src.name || "picture").replace(/\.[^.]+$/, ""), self = this;
+      this.warpEnd(); toast("Saving the warp…");
+      api().studio_save_layer(out.toDataURL("image/png"), stem + " · warped").then(function (info) {
+        if (!info) { toast("Couldn't save the warp"); return; }
+        p.results.push({ path: info.path, name: info.name, w: info.w, h: info.h, preview: info.preview, made: Date.now(), meta: { kind: "warp" } });
+        p.sel = p.results.length - 1; render();
+        if (!clean) { toast("Warped · saved as a new picture"); return; }
+        // Clean up: only the bent area (grown a little) is re-rendered and blended back.
+        var m = document.createElement("canvas"); m.width = self.w; m.height = self.h;
+        var pad = 0.04, x0 = Math.max(0, box[0] - pad), y0 = Math.max(0, box[1] - pad), x1 = Math.min(1, box[2] + pad), y1 = Math.min(1, box[3] + pad);
+        var mc = m.getContext("2d"); mc.fillStyle = "#8A2BF2"; mc.fillRect(x0 * self.w, y0 * self.h, (x1 - x0) * self.w, (y1 - y0) * self.h);
+        job("c", { image: info.path, name: info.name, from_result: true, preset: "photo", live_app: "", mask: m.toDataURL("image/png"), blend: p.blend, instant: false,
+                   text: "Keep this design exactly as it is, the same shape and lines. Only fix stretched or warped reflections, highlights, textures and details so the surfaces look naturally rendered and consistent with the rest of the picture." });
+      });
     },
     close: function (cut) {
       var P = this.path; if (!P) return;
