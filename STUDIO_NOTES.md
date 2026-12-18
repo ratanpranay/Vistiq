@@ -1,3 +1,8 @@
+## 0.9.44
+- Relight: the light now falls on the design itself (not only on the background), for every preset and your own words.
+- With a new environment, the design picks up its colours, reflections and shadows.
+- Balanced, gentle contrast: nothing blown out or too dark.
+
 ## 0.9.43
 - Relight keeps a clean white background unless your words ask for a background.
 - Compare: 4 pictures in a row, then the next row; scrolls when there are many; long names no longer overlap.
