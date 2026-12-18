@@ -937,13 +937,16 @@ body.studio .s-vars>.s-ph.sel{border-color:var(--ink)}
 .b-group button{border:0;background:#f3f4f8;border-radius:9px;padding:7px 12px;font:inherit;cursor:pointer;color:#14161f;text-align:left}
 .b-group button small{display:block;font-size:10.5px;color:#80869a}
 .b-group button:hover{background:#ecebff}
-.b-compare{position:fixed;inset:0;z-index:300;background:rgba(14,16,32,.86);display:flex;align-items:center;justify-content:center;padding:40px}
-.b-compare .row{display:flex;gap:14px;width:100%;height:100%;align-items:center}
-.b-compare figure{flex:1;margin:0;min-width:0;display:flex;flex-direction:column;gap:8px;align-items:center}
-.b-compare img{max-width:100%;max-height:calc(100vh - 140px);object-fit:contain;border-radius:10px;background:#222}
-.b-compare figcaption{color:#fff;font-size:12.5px;display:flex;gap:8px;align-items:center}
+.b-compare{position:fixed;inset:0;z-index:300;background:rgba(14,16,32,.86);padding:84px 40px 30px;overflow-y:auto}
+/* Dec 2026 (18th): up to 4 in a row (1 2 3 4, then the next row), the page scrolls when there are more */
+.b-compare .row{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:18px 14px;width:100%;min-height:100%;align-content:center;align-items:center}
+.b-compare figure{margin:0;min-width:0;display:flex;flex-direction:column;gap:8px;align-items:center}
+.b-compare img{width:100%;max-height:calc(100vh - 160px);object-fit:contain;border-radius:10px;background:#222}
+.b-compare.many img{max-height:calc((100vh - 200px) / 2)}
+.b-compare figcaption{color:#fff;font-size:12.5px;display:flex;gap:8px;align-items:center;max-width:100%;min-width:0}
+.b-compare figcaption span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .b-compare figcaption b{background:#5b4ce0;border-radius:10px;min-width:20px;text-align:center;font-size:11px;padding:1px 6px}
-.b-compare .x{position:absolute;right:18px;top:14px;width:36px;height:36px;border-radius:18px;border:0;background:#fff;font-size:20px;cursor:pointer}
+.b-compare .x{position:fixed;right:18px;top:14px;width:36px;height:36px;border-radius:18px;border:0;background:#fff;font-size:20px;cursor:pointer}
 
 .s-engines{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
 .s-engines .s-tier[disabled]{opacity:.55;cursor:default}

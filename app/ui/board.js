@@ -408,8 +408,9 @@
     var el = document.createElement("div"); el.id = "b-compare"; el.className = "b-compare";
     el.innerHTML = '<button type="button" class="x" title="Close (Esc)">×</button>' + (tiles.length > 1 ? lookSeg("side") : "") + '<div class="row">' + tiles.map(function (t, i) {
       var th = thumbs[t.path];
-      return '<figure><img alt="" data-p="' + esc(t.path) + '" src="' + (th && th !== "missing" ? th : "") + '"><figcaption><b>' + (i + 1) + "</b>" + esc(VS().short(t.name || "")) + "</figcaption></figure>";
+      return '<figure><img alt="" data-p="' + esc(t.path) + '" src="' + (th && th !== "missing" ? th : "") + '"><figcaption><b>' + (i + 1) + "</b><span title=\"" + esc(t.name || "") + "\">" + esc(VS().short(t.name || "")) + "</span></figcaption></figure>";
     }).join("") + "</div>";
+    el.style.setProperty("--cols", Math.min(4, tiles.length)); if (tiles.length > 4) el.classList.add("many");
     document.body.appendChild(el);
     // Full pictures, not the board's small ones.
     tiles.forEach(function (t) { call("studio_image_shown", t.path).then(function (info) { var im = el.querySelector('img[data-p="' + CSS.escape(t.path) + '"]'); if (im && info && info.preview) im.src = info.preview; }); });
@@ -3001,7 +3002,7 @@
 
   var LOAD3D = {}, l3T = 0;
   function loading3d(path, f) { if (f == null) delete LOAD3D[path]; else LOAD3D[path] = f; clearTimeout(l3T); l3T = setTimeout(render, f == null ? 0 : 120); }
-  window.VSBoard = { focusUp: focusUp, loading3d: loading3d, load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, madeAgain: madeAgain, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
+  window.VSBoard = { look: function (ts) { look(ts, "side"); }, B: function () { return B; }, focusUp: focusUp, loading3d: loading3d, load: load, project: function () { return { id: P.id, name: P.name }; }, paste: pasteTiles, multi: function () { return multi.slice(); }, build: build, render: render, addImages: addImages, upStart: upStart, upProgress: upProgress, upDone: upDone, upFail: upFail, addResult: addResult, has: has, organize: organize, add: add, addAndOpen: addAndOpen, addFrom: addFrom, addBeside: addBeside, refreshThumb: refreshThumb, madeAgain: madeAgain, animEvent: animEvent, videoReset: function () { VMODELS = null; }, open: function (id) { var t = byId(id); if (t) open(t); },
                      _state: function () { return B; }, _runs: function () { return RUNS; },
     isBoardUp: function (it) { return !!(it && (boardUps[upNorm(it.path)])); },
     unmarkUp: function (pa) { delete boardUps[upNorm(pa)]; },

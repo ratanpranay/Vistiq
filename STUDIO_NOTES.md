@@ -1,3 +1,7 @@
+## 0.9.43
+- Relight keeps a clean white background unless your words ask for a background.
+- Compare: 4 pictures in a row, then the next row; scrolls when there are many; long names no longer overlap.
+
 ## 0.9.42
 - Compare shows pictures as they are now (with their layers), not the bare original.
 - Tap Space on picked pictures to preview them (Quick Look style); switch between Side by side and Pile.

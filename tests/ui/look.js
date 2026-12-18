@@ -37,6 +37,16 @@ function check(n, ok, d) { console.log((ok ? "ok    " : "FAIL  ") + n + (ok ? ""
   await p.keyboard.press("Space"); await p.waitForTimeout(250);
   check("the last choice (pile) is kept", await p.evaluate(() => !!document.getElementById("b-deck")), "");
   await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+  // many pictures: 4 in a row, then the next row, scrolling
+  await p.evaluate(() => { const T = window.VSBoard.B().tiles; for (let i = 0; i < 9; i++) T.push({ id: "m" + i, kind: "image", path: "C:/a/m" + i + ".png", name: "a very long picture name number " + i + " 2K_create_v1_NanoBanana3Lite.png", w: 800, h: 600, x: 2200 + i * 700, y: 0 }); });
+  await p.evaluate(() => window.VSBoard.render()); await p.waitForTimeout(300);
+  await p.evaluate(() => { localStorage.setItem("vs.look", "side"); });
+  await p.evaluate(() => { const ids = ["a", "b", "c"].concat([...Array(9).keys()].map((i) => "m" + i)); window.__lookIds = ids; });
+  await p.evaluate(() => window.VSBoard.look && window.VSBoard.look(window.__lookIds.map((i) => window.VSBoard.B().tiles.find((t) => t.id === i))));
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: "look_grid.png" });
+  check("12 pictures: 4 in a row, 3 rows, captions don't spill", await p.evaluate(() => { const f = [...document.querySelectorAll("#b-compare figure")]; if (f.length !== 12) return false; const tops = [...new Set(f.map((x) => Math.round(x.getBoundingClientRect().top)))]; return tops.length === 3 && f.every((x) => x.querySelector("figcaption").scrollWidth <= x.getBoundingClientRect().width + 2); }), await p.evaluate(() => document.querySelectorAll("#b-compare figure").length));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150);
   const S = await c("s");
   await p.mouse.click(...S); await p.waitForTimeout(400);
   check("one click on a stack just picks it", await p.evaluate(() => !document.getElementById("b-deck")), "");
