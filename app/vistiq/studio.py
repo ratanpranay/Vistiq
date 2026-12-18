@@ -2498,9 +2498,14 @@ WHITE_PRESET = {
     "night": "night mood: a soft ambient glow gently lights the design out of deep soft shadow, a cool rim light; only lights the "
              "design already has (lamps, screens) glow, softly; add no glowing strips, tubes or outlines; the design stays readable",
 }
-WHITE_BG = ("Background: a clean, seamless white studio background with a soft natural floor shadow; no sky, landscape, room, "
-            "city or coloured backdrop behind the design. If it is an interior seen from inside, the view through the windows is "
-            "soft bright white. The light's colour and mood show only on the design itself.")
+WHITE_BG = ("Background: a plain, seamless white studio background with a soft natural floor shadow; no sky, landscape, room, "
+            "city, coloured glow or light effect behind the design. If it is an interior seen from inside, the view through the "
+            "windows is soft bright white.")
+# Dec 2026 (18th): with a white background the models lit only the backdrop and left the design as it was; the light
+# now has to visibly fall on the design itself.
+ON_OBJECT = ("The new light must clearly fall on the design itself: the side facing the light is brighter with new highlights "
+             "along its edges and curves, the far side falls into soft shade, it casts a new shadow on the floor, and its surfaces "
+             "take on the light's colour and warmth. The change in light is obvious on the design, not only around it.")
 _BG_WORDS = re.compile(r"\b(background|backdrop|scene|scenery|setting|environment|surroundings?|outside|outdoors?|landscape|sky|city|"
                        r"street|road|beach|sea|ocean|lake|mountains?|forest|desert|field|garden|park|room|garage|showroom|studio wall|"
                        r"in front of|behind it|on a|in a)\b", re.I)
@@ -2548,10 +2553,11 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
             # Dec 2026: the person's own words lead; the preset only gives the mood, and loses wherever they disagree
             out.append("Relight the picture. Most important, follow these words exactly: %s. Lighting mood: %s. Where the words and "
                        "the mood disagree (where the sun or light is, what is outside), the words win. Change only the lighting and "
-                       "the view outside; keep the shapes, materials and camera exactly the same. %s%s%s" % (more, base, fill + " " if fill else "", KEEP_FINISH, (" " + WHITE_BG) if white else ""))
+                       "the view outside; keep the shapes, materials and camera exactly the same. %s%s%s" % (more, base, fill + " " if fill else "", KEEP_FINISH, (" " + ON_OBJECT + " " + WHITE_BG) if white else ""))
             continue
-        out.append("Relight the picture: %s; %s. Change only the lighting%s; keep the shapes, materials and "
-                   "camera exactly the same. %s%s%s" % (base, "; ".join(bits), "" if white else " and the view outside", fill + " " if fill else "", KEEP_FINISH, (" " + WHITE_BG) if white else ""))
+        out.append("Relight the design in the picture: %s; %s. %sKeep the shapes, materials and camera exactly the same; only the "
+                   "light on them changes%s. %s%s%s" % (base, "; ".join(bits), (ON_OBJECT + " ") if white else "", "" if white else " and the view outside",
+                                                       fill + " " if fill else "", KEEP_FINISH, (" " + WHITE_BG) if white else ""))
     return out
 
 
