@@ -2504,8 +2504,9 @@ WHITE_BG = ("Background: a plain, seamless white studio background with a soft n
 # Dec 2026 (18th): with a white background the models lit only the backdrop and left the design as it was; the light
 # now has to visibly fall on the design itself.
 ON_OBJECT = ("The new light must clearly fall on the design itself: the side facing the light is brighter with new highlights "
-             "along its edges and curves, the far side falls into soft shade, it casts a new shadow on the floor, and its surfaces "
-             "take on the light's colour and warmth. The change in light is obvious on the design, not only around it.")
+             "along its edges and curves, the far side falls into a gentle, soft shade, it casts a new shadow on the floor, and its surfaces "
+             "take on the light's colour and warmth. The change in light is obvious on the design, not only around it."
+          " Keep it balanced: gentle, natural contrast, never blown-out highlights or crushed dark areas; every surface, colour and detail of the design stays clearly readable.")
 _BG_WORDS = re.compile(r"\b(background|backdrop|scene|scenery|setting|environment|surroundings?|outside|outdoors?|landscape|sky|city|"
                        r"street|road|beach|sea|ocean|lake|mountains?|forest|desert|field|garden|park|room|garage|showroom|studio wall|"
                        r"in front of|behind it|on a|in a)\b", re.I)
@@ -2514,7 +2515,8 @@ _BG_WORDS = re.compile(r"\b(background|backdrop|scene|scenery|setting|environmen
 # Dec 2026 (18th): with a new environment, the design must show it too (colour cast, reflections, shadows)
 ON_ENV = ("The new light and surroundings must clearly show on the design itself: it is lit from the same direction as the "
           "scene, its surfaces pick up the colours of the sky and surroundings, glossy and metal parts reflect the new "
-          "environment, and its shadows match the scene. The design looks truly placed in this light, not pasted in front of it.")
+          "environment, and its shadows match the scene. The design looks truly placed in this light, not pasted in front of it."
+          " Keep it balanced: gentle, natural contrast, never blown-out highlights or crushed dark areas; every surface, colour and detail of the design stays clearly readable.")
 
 
 def wants_background(more):
