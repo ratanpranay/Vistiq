@@ -83,3 +83,12 @@ def test_night_is_a_soft_glow_never_led_lines_for_anything():
             assert "light lines" not in low and "light strips" not in low and "street lamp" not in low
             assert "soft ambient glow" in t
     assert "strips" not in studio.LIGHT_NIGHT.replace("neon strips", "")
+
+
+def test_relight_keeps_white_background_unless_asked():
+    from vistiq import studio
+    for key in ("studio", "airy", "golden", "overcast", "sunset", "city", "night", "juicy"):
+        t = studio.light_texts(key, "", 2)[0]
+        assert "white" in t.lower() and "surroundings:" not in t, key
+    t = studio.light_texts("golden", "", 1, more="on a mountain road at the coast")[0]
+    assert "seamless white studio background" not in t

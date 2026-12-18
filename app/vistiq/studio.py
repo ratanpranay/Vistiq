@@ -2486,6 +2486,30 @@ _SUN_KEYS = ("golden", "sunset", "airy")
 _SCENE_KEYS = ("golden", "sunset", "airy", "overcast")
 
 
+# Dec 2026 (18th): every relight keeps a clean white background unless the person's own words ask for one;
+# the preset's mood shows in the light on the design, not as a sky or landscape behind it.
+WHITE_PRESET = {
+    "studio": "studio lighting, a soft even key light, crisp highlights, neutral white balance",
+    "airy": "bright and airy light, soft even daylight feel, delicate soft shadows, a high-key clean airy look",
+    "golden": "golden-hour light: a low warm key light, warm golden highlights running along the surfaces, long soft shadows on the floor",
+    "overcast": "soft overcast light, even diffuse light, gentle soft shadows",
+    "sunset": "sunset light: a warm orange and pink key light, a warm rim light along the edges",
+    "city": "city-dusk light: colourful reflections and a cool and warm rim light on the glossy surfaces",
+    "night": "night mood: a soft ambient glow gently lights the design out of deep soft shadow, a cool rim light; only lights the "
+             "design already has (lamps, screens) glow, softly; add no glowing strips, tubes or outlines; the design stays readable",
+}
+WHITE_BG = ("Background: a clean, seamless white studio background with a soft natural floor shadow; no sky, landscape, room, "
+            "city or coloured backdrop behind the design. If it is an interior seen from inside, the view through the windows is "
+            "soft bright white. The light's colour and mood show only on the design itself.")
+_BG_WORDS = re.compile(r"\b(background|backdrop|scene|scenery|setting|environment|surroundings?|outside|outdoors?|landscape|sky|city|"
+                       r"street|road|beach|sea|ocean|lake|mountains?|forest|desert|field|garden|park|room|garage|showroom|studio wall|"
+                       r"in front of|behind it|on a|in a)\b", re.I)
+
+
+def wants_background(more):
+    return bool(_BG_WORDS.search(more or ""))
+
+
 def light_texts(key, kind, n, start=0, more="", fill=False):
     """One relight instruction per variation: the preset, plus a different light direction and surroundings each time."""
     import random
@@ -2501,9 +2525,14 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
     vs = rnd.sample(vary, min(n, len(vary))) if vary else []
     if key == "juicy":
         ls, cs = rnd.sample(JUICY_LIGHT, min(n, len(JUICY_LIGHT))), rnd.sample(JUICY_COLOURS, min(n, len(JUICY_COLOURS)))
-        return [JUICY % (ls[i % len(ls)], cs[i % len(cs)], JUICY_KIND[k]) + ((" Most important, also follow these words: " + more + ".") if more else "")
+        jz = JUICY if wants_background(more) else JUICY.replace("Background: a soft painterly gradient in %s, kept quiet behind the design and fading softly at the far edges.",
+                                                                 "Background: clean white, with only a faint soft glow of %s right behind the design, fading to white.")
+        return [jz % (ls[i % len(ls)], cs[i % len(cs)], JUICY_KIND[k]) + ((" Most important, also follow these words: " + more + ".") if more else "")
                 for i in range(n)]
     fill = (INTERIOR_FILL_NIGHT if key in ("night", "city") else INTERIOR_FILL) if fill else ""
+    white = not wants_background(more)
+    if white:
+        base = WHITE_PRESET.get(key, base)
     out = []
     for i in range(n):
         bits = []
@@ -2513,16 +2542,16 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
             bits.append(vs[i % len(vs)])
         else:
             bits.append("%s, %s light and shadows" % (rnd.choice(LIGHT_DIRS), rnd.choice(LIGHT_MOODS)))
-        if key in _SCENE_KEYS and not more:
+        if key in _SCENE_KEYS and not more and not white:
             bits.append("the surroundings: " + scenes[i % len(scenes)])
         if more:
             # Dec 2026: the person's own words lead; the preset only gives the mood, and loses wherever they disagree
             out.append("Relight the picture. Most important, follow these words exactly: %s. Lighting mood: %s. Where the words and "
                        "the mood disagree (where the sun or light is, what is outside), the words win. Change only the lighting and "
-                       "the view outside; keep the shapes, materials and camera exactly the same. %s%s" % (more, base, fill + " " if fill else "", KEEP_FINISH))
+                       "the view outside; keep the shapes, materials and camera exactly the same. %s%s%s" % (more, base, fill + " " if fill else "", KEEP_FINISH, (" " + WHITE_BG) if white else ""))
             continue
-        out.append("Relight the picture: %s; %s. Change only the lighting and the view outside; keep the shapes, materials and "
-                   "camera exactly the same. %s%s" % (base, "; ".join(bits), fill + " " if fill else "", KEEP_FINISH))
+        out.append("Relight the picture: %s; %s. Change only the lighting%s; keep the shapes, materials and "
+                   "camera exactly the same. %s%s%s" % (base, "; ".join(bits), "" if white else " and the view outside", fill + " " if fill else "", KEEP_FINISH, (" " + WHITE_BG) if white else ""))
     return out
 
 
