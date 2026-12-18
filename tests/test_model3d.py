@@ -92,3 +92,11 @@ def test_relight_keeps_white_background_unless_asked():
         assert "white" in t.lower() and "surroundings:" not in t, key
     t = studio.light_texts("golden", "", 1, more="on a mountain road at the coast")[0]
     assert "seamless white studio background" not in t
+
+
+def test_relight_light_always_falls_on_the_design():
+    from vistiq import studio
+    for key in ("studio", "airy", "golden", "overcast", "sunset", "city", "night", "juicy"):
+        for more in ("", "on a beach at sunset"):
+            t = studio.light_texts(key, "", 1, more=more)[0]
+            assert "fall on the design itself" in t or "show on the design itself" in t, (key, more)

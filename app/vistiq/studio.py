@@ -2511,6 +2511,12 @@ _BG_WORDS = re.compile(r"\b(background|backdrop|scene|scenery|setting|environmen
                        r"in front of|behind it|on a|in a)\b", re.I)
 
 
+# Dec 2026 (18th): with a new environment, the design must show it too (colour cast, reflections, shadows)
+ON_ENV = ("The new light and surroundings must clearly show on the design itself: it is lit from the same direction as the "
+          "scene, its surfaces pick up the colours of the sky and surroundings, glossy and metal parts reflect the new "
+          "environment, and its shadows match the scene. The design looks truly placed in this light, not pasted in front of it.")
+
+
 def wants_background(more):
     return bool(_BG_WORDS.search(more or ""))
 
@@ -2532,7 +2538,7 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
         ls, cs = rnd.sample(JUICY_LIGHT, min(n, len(JUICY_LIGHT))), rnd.sample(JUICY_COLOURS, min(n, len(JUICY_COLOURS)))
         jz = JUICY if wants_background(more) else JUICY.replace("Background: a soft painterly gradient in %s, kept quiet behind the design and fading softly at the far edges.",
                                                                  "Background: clean white, with only a faint soft glow of %s right behind the design, fading to white.")
-        return [jz % (ls[i % len(ls)], cs[i % len(cs)], JUICY_KIND[k]) + ((" Most important, also follow these words: " + more + ".") if more else "")
+        return [jz % (ls[i % len(ls)], cs[i % len(cs)], JUICY_KIND[k]) + " " + (ON_ENV if wants_background(more) else ON_OBJECT) + ((" Most important, also follow these words: " + more + ".") if more else "")
                 for i in range(n)]
     fill = (INTERIOR_FILL_NIGHT if key in ("night", "city") else INTERIOR_FILL) if fill else ""
     white = not wants_background(more)
@@ -2553,10 +2559,10 @@ def light_texts(key, kind, n, start=0, more="", fill=False):
             # Dec 2026: the person's own words lead; the preset only gives the mood, and loses wherever they disagree
             out.append("Relight the picture. Most important, follow these words exactly: %s. Lighting mood: %s. Where the words and "
                        "the mood disagree (where the sun or light is, what is outside), the words win. Change only the lighting and "
-                       "the view outside; keep the shapes, materials and camera exactly the same. %s%s%s" % (more, base, fill + " " if fill else "", KEEP_FINISH, (" " + ON_OBJECT + " " + WHITE_BG) if white else ""))
+                       "the view outside; keep the shapes, materials and camera exactly the same. %s%s%s" % (more, base, fill + " " if fill else "", KEEP_FINISH, (" " + ON_OBJECT + " " + WHITE_BG) if white else (" " + ON_ENV)))
             continue
         out.append("Relight the design in the picture: %s; %s. %sKeep the shapes, materials and camera exactly the same; only the "
-                   "light on them changes%s. %s%s%s" % (base, "; ".join(bits), (ON_OBJECT + " ") if white else "", "" if white else " and the view outside",
+                   "light on them changes%s. %s%s%s" % (base, "; ".join(bits), (ON_OBJECT if white else ON_ENV) + " ", "" if white else " and the view outside",
                                                        fill + " " if fill else "", KEEP_FINISH, (" " + WHITE_BG) if white else ""))
     return out
 
