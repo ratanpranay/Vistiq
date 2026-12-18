@@ -290,7 +290,7 @@
     if (a === "dl") { download(tiles); return; }
     if (a === "exp") { exportMenu(); return; }
     if (tiles.length > 4) { VS().toast("Up to 4 pictures for this"); return; }
-    if (a === "compare") { compare(tiles); return; }
+    if (a === "compare") { look(tiles); return; }
     if (a === "mix" || a === "create") mixNode(tiles);
   }
   // ---------------------------------------------------------------- stacks, stars, downloads (Dec 2026)
@@ -327,11 +327,12 @@
   }
   // The stack opens as a big deck: pictures fill the screen, → / ← flip, double-click opens Focus, Esc or a click outside closes.
   var deck = null;
-  function deckOpen(t) {
-    var list = [t].concat(stackOf(t)); deck = { top: t, list: list, i: 0 };
+  function deckOpen(t, list0) {
+    var list = list0 || [t].concat(stackOf(t)); deck = { top: t, list: list, i: 0, look: !!list0 };
     var el = document.createElement("div"); el.className = "b-deck"; el.id = "b-deck";
     document.body.appendChild(el); deckDraw();
     el.addEventListener("pointerdown", function (e) {
+      var sg = e.target.closest("[data-look]"); if (sg) { var L0 = deck.list.slice(deck.i).concat(deck.list.slice(0, deck.i)); setLook(sg.getAttribute("data-look"), L0); return; }
       if (!e.target.closest(".bd-card,.bd-ic")) { deckClose(); return; }
       var st = e.target.closest("[data-dstar]"); if (st) { var k = deck.list[deck.i]; k.star = !k.star; save(); lastHTML = null; render(); deckDraw(); return; }
       if (e.target.closest("[data-ddl]")) { download([deck.list[deck.i]]); return; }
@@ -351,10 +352,11 @@
     }
     var c = deck.list[deck.i];
     h += '<div class="bd-ic"><button type="button" data-dstar class="' + (c.star ? "on" : "") + '" title="Star">' + (c.star ? "★" : "☆") + '</button><button type="button" data-ddl title="Download">⤓</button></div>' +
-      '<div class="bd-cap">' + esc((c.info && c.info.what) || VS().short(c.name || "")) + " · " + (deck.i + 1) + " of " + n + '<small>← → to flip · double-click for Focus · Esc to close</small></div>';
+      '<div class="bd-cap">' + esc((c.info && c.info.what) || VS().short(c.name || "")) + " · " + (deck.i + 1) + " of " + n + '<small>← → to flip · double-click for Focus · Space or Esc to close</small></div>' +
+      (deck.look && n > 1 ? lookSeg("pile") : "");
     el.innerHTML = h;
     var f = el.querySelector(".bd-card.front img");      // the full picture for the front card
-    if (f) call("studio_image", c.path).then(function (info) { if (info && info.preview && deck && deck.list[deck.i] === c) { var g = el.querySelector(".bd-card.front img"); if (g) g.src = info.preview; } });
+    if (f) call("studio_image_shown", c.path).then(function (info) { if (info && info.preview && deck && deck.list[deck.i] === c) { var g = el.querySelector(".bd-card.front img"); if (g) g.src = info.preview; } });
     var fr = el.querySelector(".bd-card.front"); if (fr && deck.dir) { fr.classList.add(deck.dir > 0 ? "in-r" : "in-l"); deck.dir = 0; }
   }
   document.addEventListener("keydown", function (e) {
@@ -404,15 +406,21 @@
   function compare(tiles) {
     var old = document.getElementById("b-compare"); if (old) old.remove();
     var el = document.createElement("div"); el.id = "b-compare"; el.className = "b-compare";
-    el.innerHTML = '<button type="button" class="x" title="Close (Esc)">×</button><div class="row">' + tiles.map(function (t, i) {
+    el.innerHTML = '<button type="button" class="x" title="Close (Esc)">×</button>' + (tiles.length > 1 ? lookSeg("side") : "") + '<div class="row">' + tiles.map(function (t, i) {
       var th = thumbs[t.path];
       return '<figure><img alt="" data-p="' + esc(t.path) + '" src="' + (th && th !== "missing" ? th : "") + '"><figcaption><b>' + (i + 1) + "</b>" + esc(VS().short(t.name || "")) + "</figcaption></figure>";
     }).join("") + "</div>";
     document.body.appendChild(el);
     // Full pictures, not the board's small ones.
-    tiles.forEach(function (t) { call("studio_image", t.path).then(function (info) { var im = el.querySelector('img[data-p="' + CSS.escape(t.path) + '"]'); if (im && info && info.preview) im.src = info.preview; }); });
-    el.addEventListener("click", function (e) { if (e.target === el || e.target.closest(".x")) el.remove(); });
+    tiles.forEach(function (t) { call("studio_image_shown", t.path).then(function (info) { var im = el.querySelector('img[data-p="' + CSS.escape(t.path) + '"]'); if (im && info && info.preview) im.src = info.preview; }); });
+    el.addEventListener("click", function (e) { var sg = e.target.closest("[data-look]"); if (sg) { setLook(sg.getAttribute("data-look"), tiles); return; } if (e.target === el || e.target.closest(".x")) el.remove(); });
   }
+  // Dec 2026: the picked pictures side by side or as a pile of cards; the last choice is kept
+  function lookSeg(on) { return '<div class="b-lookseg"><button type="button" data-look="side" class="' + (on === "side" ? "on" : "") + '">▥ Side by side</button><button type="button" data-look="pile" class="' + (on === "pile" ? "on" : "") + '">❏ Pile</button></div>'; }
+  function lookMode() { try { return localStorage.getItem("vs.look") || "side"; } catch (e) { return "side"; } }
+  function closeLook() { var c = document.getElementById("b-compare"); if (c) c.remove(); if (deck) deckClose(); }
+  function look(tiles, mode) { mode = mode || (tiles.length > 1 ? lookMode() : "pile"); closeLook(); if (mode === "pile") deckOpen(tiles[0], tiles); else compare(tiles); }
+  function setLook(mode, tiles) { try { localStorage.setItem("vs.look", mode); } catch (e) {} look(tiles, mode); }
   // Dec 2026: where the world's 0,0 is on screen, measured from the world itself
   function org() { var cv = root.querySelector("#b-cv"), r = cv.getBoundingClientRect(), w = world, x = r.left, y = r.top;
     if (w && w.offsetParent) { var wr = w.getBoundingClientRect(), t = getComputedStyle(w).transform;
@@ -2104,7 +2112,10 @@
     if (!isLive) items.push(["star", t.star ? "Unstar" : "Star"], ["dl", "Download"]);
     if (!isLive) items.push(["ref", "Use as reference"], ["folder", "Show in folder"], ["export", "Save a copy…"], ["-"],
                             ["copy", "Copy<k>Ctrl C</k>"], ["move", "Move to project…"], ["cover", "Use as project cover"], ["-"], ["remove", "Remove from board"]);
-    if (t.model && !isLive) items = [["open", "Open in Focus view"], ["m3sub"], ["star", t.star ? "Unstar" : "Star"], ["-"],
+    // Dec 2026 (18th): a stack gets only what makes sense for a stack
+    if (!isLive && stackOf(t).length) items = [["sopen", "Open stack"], ["scmp", "Compare side by side"], ["unstack", "Unstack"], ["-"],
+                                               ["sdl", "Download all (" + (stackOf(t).length + 1) + ")"], ["smove", "Move stack to project…"], ["-"], ["sremove", "Remove stack from board"]];
+    else     if (t.model && !isLive) items = [["open", "Open in Focus view"], ["m3sub"], ["star", t.star ? "Unstar" : "Star"], ["-"],
                                     ["copy", "Copy<k>Ctrl C</k>"], ["move", "Move to project…"], ["-"], ["remove", "Remove from board"]];
     menu.onclick = null;
     menu.innerHTML = items.map(function (i) { return i[0] === "-" ? "<hr>" : i[0] === "m3sub" ? M3SUB : '<button type="button" data-m="' + i[0] + '">' + i[1] + "</button>"; }).join("");
@@ -2143,6 +2154,11 @@
     else if (a === "move") moveMenu(chosen(t));
     else if (a === "remove") { removeTiles([t]); }
     else if (a === "unstack") unstack(t);
+    else if (a === "sopen") deckOpen(t);
+    else if (a === "scmp") look([t].concat(stackOf(t)), "side");
+    else if (a === "sdl") download([t].concat(stackOf(t)));
+    else if (a === "smove") moveMenu([t].concat(stackOf(t)));
+    else if (a === "sremove") removeTiles([t].concat(stackOf(t)));
     else if (a === "star") { t.star = !t.star; save(); lastHTML = null; render(); }
     else if (a === "dl") download([t]);
   }
@@ -2339,10 +2355,17 @@
     Object.keys(ANG3).forEach(function (k) { var d = Math.abs(((a - ANG3[k]) + 540) % 360 - 180); if (d < bd) { bd = d; best = k; } });
     if (best && best !== n.view) { n.view = best; save(); renderNodes(); }
   }
-  var spaceDown = false, userSel = false;     // a tile picked by the user (not just the newest)
+  var spaceDown = false, spaceAt = 0, spacePanned = false, userSel = false;     // a tile picked by the user (not just the newest)
   function wire() {
     var cv = root.querySelector("#b-cv"), drag = null;
-    document.addEventListener("keyup", function (e) { if (e.key === " ") { spaceDown = false; cv.classList.remove("pan"); } });
+    // Dec 2026: a quick tap of Space (no panning) opens the picked pictures, like Quick Look on a Mac; a tap closes it again
+    document.addEventListener("keyup", function (e) { if (e.key === " ") {
+      var tap = spaceDown && !spacePanned && Date.now() - spaceAt < 350; spaceDown = false; cv.classList.remove("pan");
+      if (!tap || VS().S.page !== "board") return;
+      if (document.getElementById("b-compare") || deck) { closeLook(); return; }
+      var sel = (multi.length ? multi.map(byId) : [byId(B.sel)]).filter(function (k) { return k && k.path && k.kind !== "live" && k.kind !== "frame"; });
+      if (sel.length) look(sel);
+    } });
     // Dec 2026 (11th): Animate timeline: hover the ruler for a "+" at that second, click to add a keyframe there;
     // drag a keyframe picture along to change its time.
     function rulAt(rul, x) { var r = rul.getBoundingClientRect(), d = +rul.getAttribute("data-dur") || 10, sec = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * d); return { sec: sec, f: sec / d, d: d }; }
@@ -2682,7 +2705,7 @@
     cv.addEventListener("dblclick", function (e) {
       // The canvas holds the pointer while dragging, so find the tile under it.
       var hit = document.elementFromPoint(e.clientX, e.clientY), el = hit && hit.closest(".b-tile");
-      if (el) { var ot = byId(el.getAttribute("data-id")); if (ot && ot.path && missing[ot.path]) { VS().toast("That file is missing: Find it, or Remove the picture"); return; } if (upPair(ot)) { upView(ot); return; } open(ot); }
+      if (el) { var ot = byId(el.getAttribute("data-id")); if (ot && ot.path && missing[ot.path]) { VS().toast("That file is missing: Find it, or Remove the picture"); return; } if (upPair(ot)) { upView(ot); return; } if (ot && stackOf(ot).length) { deckOpen(ot); return; } open(ot); }
     });
     cv.addEventListener("contextmenu", function (e) {
       e.preventDefault();
@@ -2770,7 +2793,7 @@
       if (t) userSel = true;
       if (t) { B.sel = t.id; B.nodeLast = false; el.parentNode && world.querySelectorAll(".b-tile.sel").forEach(function (n) { n.classList.remove("sel"); }); el.classList.add("sel"); }
       // Empty canvas: drag selects (a box); Space or the middle button pans.
-      var pan = !t && (e.button === 1 || spaceDown);
+      var pan = !t && (e.button === 1 || spaceDown); if (pan && spaceDown) spacePanned = true;
       var group = t && multi.indexOf(t.id) >= 0 && (multi.length + multiNodes.length) > 1 ? selGroup() : null;
       drag = { t: t, group: group, box: !t && !pan, add: e.shiftKey || e.ctrlKey, keep: multi.slice(), sx: e.clientX, sy: e.clientY,
                x: t ? t.x : B.view.x, y: t ? t.y : B.view.y, moved: false };
@@ -2904,7 +2927,7 @@
           else if (!addRefTo(unn, drag.t)) render();
         } else save();
       } else if (drag && drag.moved) save();
-      else if (drag && drag.t && !drag.moved && !drag.group && stackOf(drag.t).length && !(e.ctrlKey || e.shiftKey || e.metaKey)) { var dt = drag.t; setTimeout(function () { deckOpen(dt); }, 0); }
+      // Dec 2026: a stack opens with a double-click, like any tile (one click just picks it)
       guidesOff();
       world.querySelectorAll(".b-tile.b-dragging").forEach(function (el) { el.classList.remove("b-dragging"); });
       drag = null; cv.classList.remove("grab");
@@ -2943,7 +2966,8 @@
       if (e.key === "Escape") { menu.hidden = true; var cmp = document.getElementById("b-compare"); if (cmp) cmp.remove(); else clearMulti(); return; }
       var inText = /^(TEXTAREA|INPUT|SELECT)$/.test((document.activeElement || {}).tagName || "");
       if (inText) return;
-      if (e.key === " " && !spaceDown) { spaceDown = true; cv.classList.add("pan"); e.preventDefault(); return; }
+      if (e.key === " " && (document.getElementById("b-compare") || deck)) { e.preventDefault(); spaceDown = true; spaceAt = Date.now(); spacePanned = false; return; }
+      if (e.key === " " && !spaceDown) { spaceDown = true; spaceAt = Date.now(); spacePanned = false; cv.classList.add("pan"); e.preventDefault(); return; }
       if ((e.key === "q" || e.key === "Q") && !e.ctrlKey && multi.length > 1) { e.preventDefault(); groupAction("mix"); return; }
       if ((e.key === "Delete" || e.key === "Backspace") && (multi.length > 1 || multiNodes.length)) { deleteSelection(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { var sel = multi.length ? multi.map(byId).filter(Boolean) : (B.sel && byId(B.sel) ? [byId(B.sel)] : []); if (sel.length || multiNodes.length) { e.preventDefault(); copyTiles(sel); } return; }

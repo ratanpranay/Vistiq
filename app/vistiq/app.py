@@ -335,6 +335,19 @@ class Api:
     def studio_image(self, path):
         return _image_info(path)
 
+    def studio_image_shown(self, path):
+        """The picture as you see it on the board: its layers flattened, when it has any (Dec 2026)."""
+        try:
+            flat = os.path.join(self._doc_dir(path), "flat.jpg")
+            if os.path.isfile(flat):
+                info = _image_info(flat)
+                if info:
+                    info["path"] = path
+                    return info
+        except Exception:
+            pass
+        return _image_info(path)
+
     # Dec 2026: Photoshop files with their layers (read and written by PhotoCraft's engine in the window).
     def studio_psd_pick(self):
         picked = self._app.window.create_file_dialog(
