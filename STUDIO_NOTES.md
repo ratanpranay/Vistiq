@@ -1,3 +1,9 @@
+## 0.9.42
+- Compare shows pictures as they are now (with their layers), not the bare original.
+- Tap Space on picked pictures to preview them (Quick Look style); switch between Side by side and Pile.
+- Stacks open with a double-click; one click just picks them.
+- Right-click on a stack shows only stack options.
+
 ## 0.9.41
 - Nano Banana Standard on MuAPI: Nano Banana 3 Lite (half the price of Nano Banana 2).
 - Pen path always shows above layers (it hid after a cancelled warp).
